@@ -31,6 +31,7 @@ import { PRIORITY_VALUES } from "../maintenance";
 import { EMERGENCY_REPORT_LIMIT, REPORT_LIMIT, reportLimitProblem, windowStart } from "../abuse-limits";
 import { oneAtATime } from "./limiter";
 import { storedLocation } from "../fault-location";
+import { NEW_HOURS } from "../admin-today";
 import { recordEvent } from "./events";
 
 
@@ -212,11 +213,16 @@ function overdueQueries(now: Date): string[] {
   ];
 }
 
+/** Reports submitted after this moment count as new. */
+const freshSince = (now: Date): string => new Date(now.getTime() - NEW_HOURS * 60 * 60 * 1000).toISOString();
+
 function filterQueries(actor: Actor, filter: ReportFilter, now: Date): string[] {
   return [
     ...(filter.status ? [Query.equal("status", filter.status)] : []),
     ...(filter.priority ? [Query.equal("priority", filter.priority)] : []),
     ...(filter.overdue ? overdueQueries(now) : []),
+    ...(filter.fresh ? [Query.greaterThan("createdAt", freshSince(now))] : []),
+    ...(filter.active ? [Query.notEqual("status", "closed")] : []),
     ...(filter.assigned === "me" ? [assignedTo(actor)] : []),
     ...(filter.assigned === "none" ? [Query.equal("status", "open"), Query.isNull("assignedTo"), Query.isNull("assignedToId")] : []),
     ...(filter.q ? [Query.or([Query.contains("title", filter.q), Query.contains("studentName", filter.q), Query.contains("roomNumber", filter.q)])] : []),
@@ -247,8 +253,16 @@ export async function summarise(actor: Actor, now: Date = new Date()): Promise<R
     staff ? count([Query.equal("status", "open"), Query.isNull("assignedTo"), Query.isNull("assignedToId")]) : 0,
     mine ? count(mine) : 0, mine ? status("open", mine) : 0, mine ? status("assigned", mine) : 0, mine ? status("in-progress", mine) : 0, mine ? status("resolved", mine) : 0, mine ? count([...mine, ...overdueQueries(now)]) : 0,
   ]);
+  // The administrator's main page: unfinished emergencies and what came in during the last 24 hours.
+  const [emergencies, fresh] = staff
+    ? await Promise.all([
+        count([Query.equal("status", ["open", "assigned", "in-progress"]), Query.equal("priority", "critical")]),
+        count([Query.greaterThan("createdAt", freshSince(now))]),
+      ])
+    : [0, 0];
   return {
     ...EMPTY_SUMMARY, total: open + assigned + inProgress + resolved + closed, open, assigned, inProgress, resolved, closed, overdue, unassignedOpen,
+    today: staff ? { emergencies, fresh, withoutTechnician: unassignedOpen, overdue, awaitingConfirmation: resolved } : null,
     mine: mine ? { total: myTotal, open: myOpen, assigned: myAssigned, inProgress: myInProgress, resolved: myResolved, overdue: myOverdue } : null,
   };
 }

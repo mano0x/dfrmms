@@ -10,6 +10,7 @@
 import { z } from "zod";
 import type { Actor } from "./access";
 import { PRIORITY_VALUES, STATUS_VALUES, TARGET_HOURS, type Priority } from "./maintenance";
+import type { TodayCounts } from "./admin-today";
 
 export const ASSIGNED_VALUES = ["me", "none"] as const;
 
@@ -20,12 +21,16 @@ export const reportFilterSchema = z.object({
   overdue: z.literal("1", { message: "Invalid filter." }).optional(),
   /** "me": assigned to the caller (technicians). "none": open reports without a technician. */
   assigned: z.enum(ASSIGNED_VALUES, { message: "Invalid filter." }).optional(),
+  /** "1" shows only reports submitted in the last 24 hours. */
+  fresh: z.literal("1", { message: "Invalid filter." }).optional(),
+  /** "1" leaves out closed reports. */
+  active: z.literal("1", { message: "Invalid filter." }).optional(),
   /** Text looked for in the title, the reporter's name and the room number. */
   q: z.string().trim().min(2, "Type at least 2 characters to search.").max(60, "The search text must be at most 60 characters.").optional(),
 });
 export type ReportFilter = z.infer<typeof reportFilterSchema>;
 
-export const REPORT_FILTER_KEYS = ["status", "priority", "overdue", "assigned", "q"] as const;
+export const REPORT_FILTER_KEYS = ["status", "priority", "overdue", "assigned", "fresh", "active", "q"] as const;
 
 /** Why this caller may not use this filter, or null. */
 export function filterProblem(actor: Actor, filter: ReportFilter): string | null {
@@ -58,6 +63,8 @@ export type ReportSummary = {
   unassignedOpen: number;
   /** The same counts over the reports assigned to the caller. Technicians only. */
   mine: { total: number; open: number; assigned: number; inProgress: number; resolved: number; overdue: number } | null;
+  /** What needs action today, for the administrator's main page (lib/admin-today.ts). Staff only; null for a resident. */
+  today: TodayCounts | null;
 };
 
-export const EMPTY_SUMMARY: ReportSummary = { total: 0, open: 0, assigned: 0, inProgress: 0, resolved: 0, closed: 0, overdue: 0, unassignedOpen: 0, mine: null };
+export const EMPTY_SUMMARY: ReportSummary = { total: 0, open: 0, assigned: 0, inProgress: 0, resolved: 0, closed: 0, overdue: 0, unassignedOpen: 0, mine: null, today: null };

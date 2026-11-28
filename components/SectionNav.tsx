@@ -28,7 +28,7 @@ const GROUPS: Record<Role, NavGroup[]> = {
   admin: [
     { name: "Maintenance", links: [{ href: "/admin", label: "Fault reports" }] },
     { name: "Community", links: [{ href: "/admin/neighbour", label: "Neighbour notices" }, { href: "/admin/free", label: "Free stuff" }] },
-    { name: "Residents", links: [{ href: "/admin/accommodation", label: "Rooms and residents" }] },
+    { name: "Residents", links: [{ href: "/admin/accommodation", label: "Rooms and residents" }, { href: "/admin/users", label: "Users" }] },
     { name: "System", links: [{ href: "/admin/events", label: "Security events" }] },
     { links: [{ href: "/notifications", label: "Notifications" }] },
   ],

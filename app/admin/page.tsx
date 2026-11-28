@@ -1,57 +1,55 @@
 "use client";
 import { message } from "@/lib/messages/en";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ApiError, api } from "@/lib/api";
-import { fetchAccommodation } from "@/lib/rooms";
+import { api } from "@/lib/api";
 import { useReportList } from "@/lib/useReportList";
 import { useAuth } from "@/lib/AuthContext";
+import { allowedNextStatuses, priorityForClassification, type Priority, type Status } from "@/lib/maintenance";
 import {
-  allowedNextStatuses, firstError, newUserSchema, priorityForClassification,
-  type Priority, type Status,
-} from "@/lib/maintenance";
+  ADMIN_VIEWS, DEFAULT_VIEW, EMPTY_TODAY, VIEW_LABEL,
+  formatDay, leadSentence, locationText, needsAction, rowMarks, todayCards, viewFilter, waitingText, type AdminView,
+} from "@/lib/admin-today";
 import {
-  assignTechnician, changeStatus, errorMessage, formatDate, formatDateTime, overridePriority, photoUrl, toDate,
+  assignTechnician, changeStatus, errorMessage, formatDateTime, overridePriority, photoUrl, toDate,
   type Report,
 } from "@/lib/reports";
 import { TargetBadge, Timeline } from "@/components/Timeline";
 import { EntryAuthorise } from "@/components/EntryAuthorise";
-import { isSharedArea, placeLabel, placeShort } from "@/lib/fault-location";
+import { isSharedArea } from "@/lib/fault-location";
 import {
-  Alert, AppShell, Card, Detail, Field, Icon, LoadingScreen, PRIORITIES, PageHeader, PriorityBadge,
-  STATUSES, Spinner, StatGrid, StatusBadge, Tabs, Tag, URGENCIES, btn, categoryLabel, cx, inputCls,
-  selectCls, selectInlineCls, statusLabel,
+  Alert, AppShell, Card, Detail, Icon, LoadingScreen, PRIORITIES, PageHeader, PriorityBadge,
+  Spinner, StatusBadge, Tag, URGENCIES, btn, categoryLabel, cx, inputCls, selectCls, selectInlineCls, statusLabel,
 } from "@/components/ui";
 
-type UserRecord = {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  dormitory?: string;
-  roomNumber?: string;
-  specialization?: string;
-};
+type Technician = { id: string; name: string };
+/** A change that waits for the administrator's "yes": what it is, in words, and what it does. */
+type Pending = { text: string; apply: () => Promise<Report> };
 
-const ROLE_TONE: Record<string, string> = {
-  admin: "bg-ink text-on-brand ring-ink",
-  technician: "bg-surface-2 text-ink ring-line-strong",
-  student: "bg-transparent text-ink-2 ring-line",
-};
+/** A label for the technician of a report: a name, or a dashed "No technician". */
+function TechnicianLabel({ name }: { name: string | null }) {
+  return name ? (
+    <span className="inline-flex items-center gap-1 text-sm text-ink"><Icon.Wrench width={13} height={13} className="shrink-0 text-muted" />{name}</span>
+  ) : (
+    <span className="inline-flex rounded-full border border-dashed border-line-strong px-2.5 py-0.5 text-xs font-medium text-ink-2">No technician</span>
+  );
+}
 
-const tableSelect =
-  "ui-select rounded-md border border-line bg-surface py-1.5 pl-2.5 text-xs font-medium text-ink transition hover:border-line-strong focus:border-brand focus:outline-none focus:ring-4 focus:ring-ring disabled:opacity-60";
-
-export default function AdminDashboard() {
+/**
+ * The administrator's main page: what needs action today, four cards that
+ * filter the list, and the reports. Status and technician are shown as
+ * labels in the list and changed inside a report, with a confirmation.
+ * The counts and the list come from the server (lib/admin-today.ts says
+ * what each number means); the server checks the role on every request.
+ */
+export default function FaultReportsPage() {
   const { user, role, loading, signOut } = useAuth();
   const router = useRouter();
-  const [users, setUsers] = useState<UserRecord[]>([]);
-  const [activeTab, setActiveTab] = useState<"reports" | "users" | "create-user">("reports");
+  const [view, setView] = useState<AdminView>(DEFAULT_VIEW);
   const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState("all");
   const [filterPriority, setFilterPriority] = useState("all");
-  const [overdueOnly, setOverdueOnly] = useState(false);
-  const [dataLoading, setDataLoading] = useState(true);
+  const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [loadError, setLoadError] = useState("");
 
   // The list is searched, filtered and cut into pages on the server. Typing waits a moment before it searches.
@@ -61,253 +59,234 @@ export default function AdminDashboard() {
     return () => clearTimeout(timer);
   }, [search]);
   const list = useReportList(!!user && role === "admin", {
-    status: filterStatus === "all" ? undefined : (filterStatus as Status),
-    priority: filterPriority === "all" ? undefined : (filterPriority as Priority),
-    overdue: overdueOnly ? "1" : undefined,
+    ...viewFilter(view),
+    ...(filterPriority !== "all" && view !== "emergency" ? { priority: filterPriority as Priority } : {}),
     q: appliedSearch || undefined,
   });
   const reports = list.reports;
+  const today = list.summary.today ?? EMPTY_TODAY;
 
-  // Report actions
-  const [busyId, setBusyId] = useState<string | null>(null);
+  // One report open in the dialog, and a change inside it that waits for confirmation.
+  const [selected, setSelected] = useState<Report | null>(null);
+  const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [historyVersion, setHistoryVersion] = useState(0);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [nextStatus, setNextStatus] = useState("");
+  const [nextTechnician, setNextTechnician] = useState("");
   const [triagePriority, setTriagePriority] = useState<Priority>("low");
   const [triageReason, setTriageReason] = useState("");
-
-  // Create user form
-  const [newName, setNewName] = useState("");
-  const [newEmail, setNewEmail] = useState("");
-  const [newRole, setNewRole] = useState("student");
-  // A resident's room is chosen from the rooms that exist; the server makes the allocation.
-  const [newRoomId, setNewRoomId] = useState("");
-  const [roomOptions, setRoomOptions] = useState<{ id: string; label: string }[]>([]);
-  const [newSpec, setNewSpec] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [creating, setCreating] = useState(false);
-  const [createMsg, setCreateMsg] = useState("");
 
   useEffect(() => {
     if (!loading && (!user || role !== "admin")) router.push("/");
   }, [user, role, loading, router]);
 
-  const fetchData = async () => {
-    try {
-      // Both come from server routes that only answer administrators.
-      const [userList, accommodation] = await Promise.all([
-        api<{ users: UserRecord[] }>("/api/users"),
-        fetchAccommodation(),
-      ]);
-      setUsers(userList.users);
-      const dormitoryName = new Map(accommodation.dormitories.map((d) => [d.id, d.name]));
-      setRoomOptions(
-        accommodation.rooms
-          .filter((r) => r.active)
-          .map((r) => ({ id: r.id, label: `${dormitoryName.get(r.dormitoryId) ?? ""}, room ${r.number} (${r.occupiedToday} of ${r.capacity} taken)` })),
-      );
-      setLoadError("");
-    } catch (err) {
-      console.error("Could not load the admin data:", err);
-      setLoadError("The data could not be loaded. Please refresh the page.");
-    } finally {
-      setDataLoading(false);
-    }
-  };
-
   useEffect(() => {
-    // Load data only once an administrator is signed in.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads data once after sign-in; state is only set after the request finishes
-    if (user && role === "admin") fetchData();
+    if (!user || role !== "admin") return;
+    let active = true;
+    // The technicians for the "assign" list, from a route that only answers administrators.
+    api<{ users: { id: string; name: string; role: string }[] }>("/api/users")
+      .then(({ users }) => active && setTechnicians(users.filter((u) => u.role === "technician").map((u) => ({ id: u.id, name: u.name }))))
+      .catch(() => active && setLoadError("The list of technicians could not be loaded. Please refresh the page."));
+    return () => {
+      active = false;
+    };
   }, [user, role]);
 
-  // Run one change on a report; show a message if it fails.
-  const run = async (reportId: string, action: () => Promise<Report>) => {
-    setBusyId(reportId);
+  const open = (report: Report) => {
+    setSelected(report);
+    setPending(null);
+    setNextStatus("");
+    setNextTechnician(report.assignedToId ?? "");
+    setTriagePriority((PRIORITIES.find((p) => p.value === report.priority)?.value ?? "low") as Priority);
+    setTriageReason("");
+    setActionError("");
+  };
+  const close = () => {
+    setSelected(null);
+    setPending(null);
+  };
+
+  // Close the details dialog with Escape
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected]);
+
+  // Run one change on the open report; show a message if it fails. The list and the counts are read again afterwards.
+  const run = async (action: () => Promise<Report>) => {
+    setBusy(true);
     setActionError("");
     try {
       const updated = await action();
-      list.replace(updated);
+      setSelected(updated);
+      setNextStatus("");
+      setNextTechnician(updated.assignedToId ?? "");
       setHistoryVersion((v) => v + 1);
+      list.reload();
       return true;
     } catch (err) {
       console.error("Report update failed:", err);
       setActionError(errorMessage(err));
       return false;
     } finally {
-      setBusyId(null);
+      setBusy(false);
+      setPending(null);
     }
   };
 
-  const updateStatus = (report: Report, status: Status) => run(report.id, () => changeStatus(report.id, status));
-
-  // Only the technician's ID is sent; the server looks up the name itself.
-  const assignTech = (report: Report, technicianId: string) =>
-    run(report.id, () => assignTechnician(report.id, technicianId || null));
-
-  const savePriority = async (report: Report) => {
-    const saved = await run(report.id, () => overridePriority(report.id, triagePriority, triageReason));
-    if (saved) setTriageReason("");
-  };
-
-  const openDetails = (report: Report) => {
-    setSelectedId(report.id);
-    setTriagePriority((PRIORITIES.find((p) => p.value === report.priority)?.value ?? "low") as Priority);
-    setTriageReason("");
-    setActionError("");
-  };
-
-  const handleCreateUser = async () => {
-    const parsed = newUserSchema.safeParse({ name: newName, email: newEmail, password: newPassword, role: newRole });
-    if (!parsed.success) { setCreateMsg(firstError(parsed)); return; }
-    const { name, email } = parsed.data;
-
-    setCreating(true);
-    setCreateMsg("");
-    try {
-      // The server creates the sign-in account, applies the role and saves
-      // the profile. It checks again that the caller is an administrator.
-      await api("/api/users", {
-        method: "POST",
-        body: { ...parsed.data, roomId: newRole === "student" ? newRoomId || null : null, specialization: newSpec },
-      });
-      setCreateMsg(`✓ User "${name}" created. They can now sign in with ${email}.`);
-      setNewName(""); setNewEmail(""); setNewRoomId(""); setNewSpec(""); setNewPassword("");
-      fetchData();
-    } catch (err) {
-      setCreateMsg(err instanceof ApiError ? err.message : "Could not create the user. Please try again.");
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  const technicians = users.filter((u) => u.role === "technician");
-  const createdDate = (r: Report): Date | null => toDate(r.createdAt);
-
-  // The select needs an ID; reports assigned before IDs were stored only have a name.
-  const assignedTechId = (r: Report) =>
-    r.assignedToId || technicians.find((t) => t.name === r.assignedTo)?.id || "";
-
-  // The server has already applied the search and the filters.
-  const filtered = reports;
-
-  // Counts over all reports, from the server, whatever filter is set.
-  const stats = { total: list.summary.total, open: list.summary.open, inProgress: list.summary.inProgress, overdue: list.summary.overdue };
-
-  const selected = reports.find((r) => r.id === selectedId) ?? null;
-
-  // Close the details dialog with Escape
-  useEffect(() => {
-    if (!selectedId) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelectedId(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selectedId]);
-
-  if (loading || dataLoading || list.loading) {
-    return <LoadingScreen label="Loading the admin console…" />;
+  if (loading || !user || role !== "admin" || (list.loading && reports.length === 0 && !list.error)) {
+    return <LoadingScreen label="Loading fault reports…" />;
   }
 
-  const unassigned = list.summary.unassignedOpen;
-  const filtersActive = search || filterStatus !== "all" || filterPriority !== "all" || overdueOnly;
+  const filtersActive = !!search || filterPriority !== "all" || view !== DEFAULT_VIEW;
+  const actions = needsAction(today);
+  const cardIcon: Record<string, React.ReactNode> = {
+    fresh: <Icon.Inbox width={16} height={16} />,
+    unassigned: <Icon.Users width={16} height={16} />,
+    overdue: <Icon.Clock width={16} height={16} />,
+    awaiting: <Icon.Check width={16} height={16} />,
+  };
+  const technicianName = (id: string) => technicians.find((t) => t.id === id)?.name ?? "";
+  const statusChoices = selected ? allowedNextStatuses("admin", selected.status, !!(selected.assignedToId || selected.assignedTo)) : [];
 
-  const statusOptions = (r: Report) => [r.status, ...allowedNextStatuses("admin", r.status, !!(r.assignedToId || r.assignedTo))];
+  /** The marks, the title and the small print of a report, the same in the table and on a card. */
+  const describe = (r: Report) => {
+    const marks = rowMarks(r);
+    const waiting = waitingText(r);
+    return { marks, small: `${r.studentName || "—"} · ${formatDay(r.createdAt)}${waiting ? ` · ${waiting}` : ""}` };
+  };
+  const titleOf = (r: Report, standsOut: boolean) => (
+    <span className={cx("flex min-w-0 items-center gap-1.5 text-ink", standsOut ? "font-bold" : "font-medium")}>
+      {standsOut && <Icon.Alert width={15} height={15} strokeWidth={2.4} className="shrink-0" aria-hidden />}
+      <span className="truncate">{r.title}</span>
+      {standsOut && <span className="sr-only"> (needs attention)</span>}
+    </span>
+  );
 
   return (
-    <AppShell
-      role="admin"
-      name={user?.name || user?.email || "Administrator"}
-      detail="Administrator"
-      onSignOut={() => signOut().then(() => router.push("/"))}
-    >
+    <AppShell role="admin" name={user.name || user.email || "Administrator"} onSignOut={() => signOut().then(() => router.push("/"))}>
       <PageHeader
-        title="Admin console"
-        subtitle={
-          unassigned > 0
-            ? `${unassigned} open report${unassigned === 1 ? "" : "s"} waiting for a technician.`
-            : "Every open report has a technician assigned."
-        }
-        action={
-          activeTab !== "create-user" && (
-            <button className={btn.primary} onClick={() => setActiveTab("create-user")}>
-              <Icon.UserPlus width={16} height={16} /> Add user
-            </button>
-          )
-        }
+        title="Fault reports"
+        subtitle={leadSentence(today)}
+        action={<Link href="/admin/users" className={btn.secondary}><Icon.Users width={16} height={16} /> Users</Link>}
       />
 
-      <StatGrid
-        items={[
-          { label: "Total reports", value: stats.total, tone: "solid", icon: <Icon.Chart width={16} height={16} /> },
-          { label: "Open", value: stats.open, tone: "plain", icon: <Icon.Inbox width={16} height={16} /> },
-          { label: "In progress", value: stats.inProgress, tone: "plain", icon: <Icon.Clock width={16} height={16} /> },
-          { label: "Overdue", value: stats.overdue, tone: "plain", icon: <Icon.Alert width={16} height={16} /> },
-        ]}
-      />
-
-      {(loadError || list.error) && (
-        <div className="mb-5">
-          <Alert tone="error">{loadError || list.error}</Alert>
-        </div>
+      {/* Today: what needs action, most pressing first. Each line shows the reports it counts. */}
+      {actions.length > 0 && (
+        <Card className="mb-5 p-4 sm:p-5">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Needs action today</h2>
+          <ul className="mt-2 grid gap-1.5">
+            {actions.map((item) => (
+              <li key={item.view}>
+                <button
+                  type="button"
+                  onClick={() => setView(item.view)}
+                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-semibold text-ink underline-offset-4 hover:bg-surface-2 hover:underline focus:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+                >
+                  <Icon.Alert width={15} height={15} strokeWidth={2.4} className="shrink-0" aria-hidden />
+                  {item.text.charAt(0).toUpperCase() + item.text.slice(1)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
 
-      <div className="mb-5">
-        <Tabs
-          active={activeTab}
-          onChange={setActiveTab}
-          tabs={[
-            { value: "reports", label: "Reports", icon: <Icon.Clipboard width={16} height={16} />, count: reports.length },
-            { value: "users", label: "Users", icon: <Icon.Users width={16} height={16} />, count: users.length },
-            { value: "create-user", label: "Create user", icon: <Icon.UserPlus width={16} height={16} /> },
-          ]}
-        />
+      {/* The four cards. Clicking one filters the list to what it counts; clicking it again shows the active reports. */}
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {todayCards(today).map((card) => {
+          const on = view === card.view;
+          return (
+            <button
+              key={card.view}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setView(on ? DEFAULT_VIEW : card.view)}
+              className={cx(
+                "rounded-xl border bg-surface p-4 text-left shadow-card transition focus:outline-none focus-visible:ring-4 focus-visible:ring-ring sm:p-5",
+                on ? "border-ink ring-1 ring-ink" : "border-line hover:border-line-strong",
+              )}
+            >
+              <span className="flex items-start justify-between gap-2">
+                <span className="text-sm font-medium text-ink-2">{card.label}</span>
+                <span className={cx("grid h-8 w-8 shrink-0 place-items-center rounded-lg", on ? "bg-ink text-on-brand" : "bg-surface-2 text-ink-2")}>{cardIcon[card.view]}</span>
+              </span>
+              <span className="mt-2 block text-3xl font-bold tabular-nums tracking-tight text-ink">{card.count}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Reports */}
-      {activeTab === "reports" && (
-        <div className="ui-fade-up">
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <div className="relative min-w-[220px] flex-1">
-              <Icon.Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" width={16} height={16} />
-              <input
-                aria-label="Search reports"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by title, student or room…"
-                className={cx(inputCls, "pl-10")}
-              />
-            </div>
-            <select aria-label="Filter by status" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className={cx(selectInlineCls, "min-w-40")}>
-              <option value="all">All statuses</option>
-              {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
-            <select aria-label="Filter by priority" value={filterPriority} onChange={(e) => setFilterPriority(e.target.value)} className={cx(selectInlineCls, "min-w-40")}>
-              <option value="all">All priorities</option>
-              {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-            </select>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink-2">
-              <input type="checkbox" checked={overdueOnly} onChange={(e) => setOverdueOnly(e.target.checked)} className="h-4 w-4 accent-black" />
-              Overdue only
-            </label>
-            {filtersActive && (
-              <button
-                className={btn.ghost}
-                onClick={() => { setSearch(""); setFilterStatus("all"); setFilterPriority("all"); setOverdueOnly(false); }}
-              >
-                <Icon.X width={16} height={16} /> Clear
-              </button>
-            )}
-          </div>
+      {(loadError || list.error) && <div className="mb-5"><Alert tone="error">{loadError || list.error}</Alert></div>}
 
-          {actionError && !selected && (
-            <div className="mb-4">
-              <Alert tone="error">{actionError}</Alert>
-            </div>
-          )}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[200px] flex-1">
+          <Icon.Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" width={16} height={16} />
+          <input aria-label="Search reports" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by title, resident or room…" className={cx(inputCls, "pl-10")} />
+        </div>
+        <select aria-label="Which reports to show" value={view} onChange={(e) => setView(e.target.value as AdminView)} className={cx(selectInlineCls, "min-w-44")}>
+          {ADMIN_VIEWS.map((v) => <option key={v} value={v}>{VIEW_LABEL[v]}</option>)}
+        </select>
+        <select aria-label="Filter by priority" value={view === "emergency" ? "critical" : filterPriority} disabled={view === "emergency"} onChange={(e) => setFilterPriority(e.target.value)} className={cx(selectInlineCls, "min-w-36")}>
+          <option value="all">All priorities</option>
+          {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+        </select>
+        {filtersActive && (
+          <button className={btn.ghost} onClick={() => { setSearch(""); setFilterPriority("all"); setView(DEFAULT_VIEW); }}>
+            <Icon.X width={16} height={16} /> Clear
+          </button>
+        )}
+      </div>
 
-          <Card className="overflow-hidden">
+      <p className="mb-3 text-sm text-ink-2" aria-live="polite">
+        <span className="font-semibold text-ink">{VIEW_LABEL[view]}</span>
+        {view === DEFAULT_VIEW && " · closed reports are hidden"}
+      </p>
+
+      {reports.length === 0 ? (
+        <Card className="px-4 py-14 text-center">
+          <p className="font-medium text-ink">{message("empty.admin.reports.title")}</p>
+          <p className="mt-1 text-sm text-muted">{message("empty.admin.reports.body")}</p>
+        </Card>
+      ) : (
+        <>
+          {/* On a phone each report is a card. */}
+          <ul className="space-y-3 md:hidden">
+            {reports.map((r) => {
+              const { marks, small } = describe(r);
+              return (
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    onClick={() => open(r)}
+                    aria-label={`Open ${r.title}`}
+                    className={cx(
+                      "w-full rounded-xl border bg-surface p-4 text-left shadow-card transition focus:outline-none focus-visible:ring-4 focus-visible:ring-ring",
+                      marks.standsOut ? "border-ink" : "border-line",
+                    )}
+                  >
+                    {titleOf(r, marks.standsOut)}
+                    <span className="mt-1 block text-xs text-muted">{small}</span>
+                    <span className="mt-1 block text-sm text-ink-2">{locationText(r)}</span>
+                    <span className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <StatusBadge status={r.status} />
+                      <PriorityBadge priority={r.priority} />
+                      <TargetBadge createdAt={toDate(r.createdAt)} priority={r.priority} status={r.status} />
+                    </span>
+                    <span className="mt-2.5 block"><TechnicianLabel name={r.assignedTo} /></span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* From medium width a table. Status and technician are labels here; they are changed inside the report. */}
+          <Card className="hidden overflow-hidden md:block">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-sm">
+              <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-line bg-surface-2/70 text-left text-xs font-semibold uppercase tracking-wide text-muted">
                     <th className="px-4 py-3">Report</th>
@@ -315,218 +294,48 @@ export default function AdminDashboard() {
                     <th className="px-4 py-3">Priority</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3">Technician</th>
-                    <th className="px-4 py-3"><span className="sr-only">Details</span></th>
+                    <th className="px-4 py-3"><span className="sr-only">Open</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {filtered.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-14 text-center text-muted">
-                        <span className="block font-medium text-ink">{message("empty.admin.reports.title")}</span>
-                        <span className="mt-1 block">{message("empty.admin.reports.body")}</span>
-                      </td>
-                    </tr>
-                  )}
-                  {filtered.map((r) => (
-                    <tr key={r.id} className="transition hover:bg-surface-2/50">
-                      <td className="max-w-[280px] px-4 py-3">
-                        <p className="truncate font-medium text-ink">{r.title}</p>
-                        <p className="truncate text-xs text-muted">
-                          {r.studentName} · {formatDate(r.createdAt)}
-                        </p>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-ink-2">
-                        {r.dormitory} · {isSharedArea(r) ? placeShort(r) : r.roomNumber}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col items-start gap-1.5">
-                          <PriorityBadge priority={r.priority} />
-                          <TargetBadge createdAt={createdDate(r)} priority={r.priority} status={r.status} />
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <select
-                          aria-label={`Status for ${r.title}`}
-                          value={r.status}
-                          disabled={busyId === r.id}
-                          onChange={(e) => updateStatus(r, e.target.value as Status)}
-                          className={tableSelect}
-                        >
-                          {statusOptions(r).map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
-                        </select>
-                      </td>
-                      <td className="px-4 py-3">
-                        <select
-                          aria-label={`Technician for ${r.title}`}
-                          value={assignedTechId(r)}
-                          disabled={busyId === r.id || r.status === "closed"}
-                          onChange={(e) => assignTech(r, e.target.value)}
-                          className={cx(tableSelect, !r.assignedTo && "border-dashed text-muted")}
-                        >
-                          <option value="">Unassigned</option>
-                          {technicians.map((t) => (
-                            <option key={t.id} value={t.id}>{t.name}</option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button className={btn.secondary} onClick={() => openDetails(r)}>
-                          View
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {reports.map((r) => {
+                    const { marks, small } = describe(r);
+                    return (
+                      <tr key={r.id} className={cx("transition hover:bg-surface-2/50", marks.standsOut && "bg-surface-2/40")}>
+                        <td className="max-w-[300px] px-4 py-3">
+                          {titleOf(r, marks.standsOut)}
+                          <p className="truncate text-xs text-muted">{small}</p>
+                        </td>
+                        <td className="px-4 py-3 text-ink-2">{locationText(r)}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-col items-start gap-1.5">
+                            <PriorityBadge priority={r.priority} />
+                            <TargetBadge createdAt={toDate(r.createdAt)} priority={r.priority} status={r.status} />
+                          </div>
+                        </td>
+                        <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
+                        <td className="px-4 py-3"><TechnicianLabel name={r.assignedTo} /></td>
+                        <td className="px-4 py-3 text-right">
+                          <button className={btn.secondary} onClick={() => open(r)} aria-label={`Open ${r.title}`}>Open</button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-xs text-muted">
-              <span>
-                Showing {filtered.length} {filtersActive ? `matching report${filtered.length === 1 ? "" : "s"}` : `of ${stats.total} reports`}, newest first
-              </span>
-              {list.nextCursor && (
-                <button type="button" className={btn.secondary} disabled={list.loadingMore} onClick={list.loadMore}>Show older reports</button>
-              )}
-            </div>
           </Card>
-        </div>
-      )}
 
-      {/* Users */}
-      {activeTab === "users" && (
-        <Card className="ui-fade-up overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className="border-b border-line bg-surface-2/70 text-left text-xs font-semibold uppercase tracking-wide text-muted">
-                  <th className="px-4 py-3">Name</th>
-                  <th className="px-4 py-3">Email</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Details</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {users.map((u) => (
-                  <tr key={u.id} className="transition hover:bg-surface-2/50">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold text-ink-2">
-                          {(u.name || "?").split(" ").map((s) => s[0]).slice(0, 2).join("").toUpperCase()}
-                        </span>
-                        <span className="font-medium text-ink">{u.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-ink-2">{u.email}</td>
-                    <td className="px-4 py-3">
-                      <span className={cx("inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ring-1 ring-inset", ROLE_TONE[u.role] ?? ROLE_TONE.student)}>
-                        {u.role}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted">
-                      {u.role === "student" && `${u.dormitory} · Room ${u.roomNumber}`}
-                      {u.role === "technician" && u.specialization}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
+            <span>Showing {reports.length} {reports.length === 1 ? "report" : "reports"}, newest first</span>
+            {list.nextCursor && <button type="button" className={btn.secondary} disabled={list.loadingMore} onClick={list.loadMore}>Show older reports</button>}
           </div>
-        </Card>
+        </>
       )}
 
-      {/* Create user */}
-      {activeTab === "create-user" && (
-        <div className="ui-fade-up grid gap-6 lg:grid-cols-[minmax(0,560px)_1fr]">
-          <Card className="p-5 sm:p-7">
-            <h2 className="text-lg font-semibold text-ink">Create a user profile</h2>
-            <p className="mt-1 text-sm text-muted">The profile decides which dashboard the person sees after signing in.</p>
-            <form
-              className="mt-6 space-y-5"
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleCreateUser();
-              }}
-            >
-              <Field label="Role">
-                <div role="radiogroup" className="grid grid-cols-3 gap-2">
-                  {[
-                    { value: "student", label: "Student" },
-                    { value: "technician", label: "Technician" },
-                    { value: "admin", label: "Admin" },
-                  ].map((r) => (
-                    <label
-                      key={r.value}
-                      className={cx(
-                        "cursor-pointer rounded-lg border px-3 py-2.5 text-center text-sm font-semibold transition focus-within:ring-4 focus-within:ring-ring",
-                        newRole === r.value ? "border-brand bg-brand-soft text-brand-ink" : "border-line text-ink-2 hover:border-line-strong"
-                      )}
-                    >
-                      <input type="radio" name="role" value={r.value} checked={newRole === r.value} onChange={() => setNewRole(r.value)} className="sr-only" />
-                      {r.label}
-                    </label>
-                  ))}
-                </div>
-              </Field>
-              <Field label="Full name" required htmlFor="new-name">
-                <input id="new-name" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} className={inputCls} placeholder="Jonas Petraitis" />
-              </Field>
-              <Field label="Email" required htmlFor="new-email">
-                <input id="new-email" type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className={inputCls} placeholder="user@example.com" />
-              </Field>
-              <Field label="Starting password" required htmlFor="new-password" hint="At least 8 characters. Share it with the user privately.">
-                <input
-                  id="new-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className={inputCls}
-                  placeholder="••••••••"
-                />
-              </Field>
-              {newRole === "student" && (
-                <Field label="Room" htmlFor="new-room" hint="The resident lives there from today. Leave empty to give a room later, under Rooms and residents.">
-                  <select id="new-room" value={newRoomId} onChange={(e) => setNewRoomId(e.target.value)} className={selectCls}>
-                    <option value="">No room yet</option>
-                    {roomOptions.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-                  </select>
-                </Field>
-              )}
-              {newRole === "technician" && (
-                <Field label="Specialization" htmlFor="new-spec">
-                  <input id="new-spec" value={newSpec} onChange={(e) => setNewSpec(e.target.value)} maxLength={80} className={inputCls} placeholder="Electrical / Plumbing / HVAC" />
-                </Field>
-              )}
-              {createMsg && (
-                <Alert tone={createMsg.startsWith("✓") ? "success" : "error"}>
-                  {createMsg.replace(/^✓\s*/, "")}
-                </Alert>
-              )}
-              <button type="submit" disabled={creating} className={cx(btn.primary, "w-full py-3")}>
-                {creating ? (<><Spinner /> Creating…</>) : (<><Icon.UserPlus width={16} height={16} /> Create user</>)}
-              </button>
-            </form>
-          </Card>
-          <Card className="h-fit p-5">
-            <div className="flex items-center gap-2 text-ink">
-              <Icon.Shield width={16} height={16} />
-              <p className="text-sm font-semibold">About user profiles</p>
-            </div>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              This creates the person&apos;s sign-in account (email and starting password) and their
-              profile. The role is applied on the server and decides which dashboard they see after
-              signing in.
-            </p>
-          </Card>
-        </div>
-      )}
-
-      {/* Report details and triage */}
+      {/* One report: details, and every change, each with a confirmation. */}
       {selected && (
-        <div
-          className="fixed inset-0 z-30 flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
-          role="presentation"
-          onClick={() => setSelectedId(null)}
-        >
+        <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="presentation" onClick={close}>
           <section
             role="dialog"
             aria-modal="true"
@@ -539,38 +348,34 @@ export default function AdminDashboard() {
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted">Report details</p>
                 <h2 id="admin-report-title" className="mt-1 truncate text-lg font-bold text-ink">{selected.title}</h2>
               </div>
-              <button type="button" onClick={() => setSelectedId(null)} className={btn.ghost} aria-label="Close report details">
-                <Icon.X />
-              </button>
+              <button type="button" onClick={close} className={btn.ghost} aria-label="Close report details"><Icon.X /></button>
             </div>
 
             <div className="grid gap-8 px-5 py-5 sm:px-6 md:grid-cols-[1.2fr_1fr]">
-              <div>
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={selected.status} />
                   <PriorityBadge priority={selected.priority} />
-                  <TargetBadge createdAt={createdDate(selected)} priority={selected.priority} status={selected.status} />
+                  <TargetBadge createdAt={toDate(selected.createdAt)} priority={selected.priority} status={selected.status} />
                   <Tag>{categoryLabel(selected.category)}</Tag>
                 </div>
 
                 <dl className="mt-5 grid gap-4 sm:grid-cols-2">
                   <Detail label="Reported by">{selected.studentName || "—"}</Detail>
-                  <Detail label="Location">{placeLabel(selected)}{isSharedArea(selected) && ` · reporter's room ${selected.roomNumber || "—"}`}</Detail>
+                  <Detail label="Location">{locationText(selected)}{isSharedArea(selected) && ` · reporter's room ${selected.roomNumber || "—"}`}</Detail>
                   {(selected.rating || selected.notFixedCount > 0) && (
                     <Detail label="Resident's answer">
                       {selected.rating ? `Rated ${selected.rating} of 5` : "No rating"}
                       {selected.notFixedCount > 0 && ` · sent back as not fixed ${selected.notFixedCount} time${selected.notFixedCount === 1 ? "" : "s"}`}
                     </Detail>
                   )}
-                  <Detail label="Submitted">{formatDateTime(selected.createdAt)}</Detail>
-                  <Detail label="Classification">
-                    {URGENCIES.find((u) => u.value === selected.urgency)?.label ?? "—"}
-                  </Detail>
+                  <Detail label="Submitted">{formatDateTime(selected.createdAt)}{waitingText(selected) && ` · ${waitingText(selected)}`}</Detail>
+                  <Detail label="Classification">{URGENCIES.find((u) => u.value === selected.urgency)?.label ?? "—"}</Detail>
                   <Detail label="Technician">{selected.assignedTo || "Not assigned"}</Detail>
                   <Detail label="Report ID"><span className="break-all font-mono text-xs text-ink-2">{selected.id}</span></Detail>
                 </dl>
 
-                <EntryAuthorise key={selected.id} report={selected} busy={busyId === selected.id} run={(action) => run(selected.id, action)} />
+                <EntryAuthorise key={selected.id} report={selected} busy={busy} run={run} />
 
                 <div className="mt-5">
                   <p className="text-xs font-medium uppercase tracking-wide text-muted">Description</p>
@@ -594,47 +399,109 @@ export default function AdminDashboard() {
                 )}
               </div>
 
-              <div className="space-y-6">
+              <div className="min-w-0 space-y-6">
                 {actionError && <Alert tone="error">{actionError}</Alert>}
 
+                {/* A change that waits for "yes". Nothing is sent before it. */}
+                {pending && (
+                  <div role="alertdialog" aria-labelledby="confirm-change" className="rounded-xl border-2 border-ink p-4">
+                    <p id="confirm-change" className="text-sm font-semibold text-ink">{pending.text}</p>
+                    <p className="mt-1 text-xs text-muted">The resident and the technician are told, and the change is kept in the history.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" className={btn.primary} disabled={busy} onClick={() => run(pending.apply)}>{busy ? <Spinner /> : "Yes, change it"}</button>
+                      <button type="button" className={btn.ghost} disabled={busy} onClick={() => setPending(null)}>Cancel</button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="rounded-xl border border-line p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">Triage: priority</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">Status</p>
+                  <p className="mt-2 text-sm text-ink-2">Now: <span className="font-medium text-ink">{statusLabel(selected.status)}</span></p>
+                  {statusChoices.length === 0 ? (
+                    <p className="mt-2 text-sm text-muted">No status change is available from here.</p>
+                  ) : (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <select aria-label="New status" value={nextStatus} onChange={(e) => setNextStatus(e.target.value)} className={cx(selectCls, "min-w-0 flex-1")}>
+                        <option value="">Choose a new status</option>
+                        {statusChoices.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
+                      </select>
+                      <button
+                        type="button"
+                        className={btn.secondary}
+                        disabled={busy || !nextStatus}
+                        onClick={() => {
+                          const id = selected.id, to = nextStatus as Status;
+                          setPending({ text: `Change the status from "${statusLabel(selected.status)}" to "${statusLabel(to)}"?`, apply: () => changeStatus(id, to) });
+                        }}
+                      >
+                        Change
+                      </button>
+                    </div>
+                  )}
+                  {selected.status === "assigned" && <p className="mt-2 text-xs text-muted">Work starts through the technician&apos;s visit, not from here.</p>}
+                </div>
+
+                <div className="rounded-xl border border-line p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">Technician</p>
+                  <p className="mt-2 text-sm text-ink-2">Now: <span className="font-medium text-ink">{selected.assignedTo || "nobody"}</span></p>
+                  {selected.status === "closed" ? (
+                    <p className="mt-2 text-sm text-muted">A closed report cannot be assigned. Reopen it first.</p>
+                  ) : (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <select aria-label="Technician" value={nextTechnician} onChange={(e) => setNextTechnician(e.target.value)} className={cx(selectCls, "min-w-0 flex-1")}>
+                        <option value="">Nobody</option>
+                        {technicians.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      </select>
+                      <button
+                        type="button"
+                        className={btn.secondary}
+                        disabled={busy || nextTechnician === (selected.assignedToId ?? "")}
+                        onClick={() => {
+                          const id = selected.id, to = nextTechnician;
+                          // Only the technician's ID is sent; the server looks up the name itself.
+                          setPending({
+                            text: to ? `Give this report to ${technicianName(to)}?` : `Take this report away from ${selected.assignedTo || "its technician"}?`,
+                            apply: () => assignTechnician(id, to || null),
+                          });
+                        }}
+                      >
+                        Change
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-line p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">Priority</p>
                   <p className="mt-2 text-sm text-ink-2">
                     {selected.priorityOverridden
                       ? <>Set by an administrator. Reason: <span className="text-ink">{selected.priorityReason || "—"}</span></>
                       : <>Calculated from the resident&apos;s classification ({priorityForClassification(selected.urgency ?? "normal")}). Change it if the report was classified too high or too low.</>}
                   </p>
-                  <form
-                    className="mt-3 space-y-3"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      savePriority(selected);
-                    }}
-                  >
-                    <select
-                      aria-label="New priority"
-                      value={triagePriority}
-                      onChange={(e) => setTriagePriority(e.target.value as Priority)}
-                      className={selectCls}
-                    >
+                  <div className="mt-3 space-y-3">
+                    <select aria-label="New priority" value={triagePriority} onChange={(e) => setTriagePriority(e.target.value as Priority)} className={selectCls}>
                       {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
                     </select>
-                    <input
-                      aria-label="Reason for the priority change"
-                      value={triageReason}
-                      onChange={(e) => setTriageReason(e.target.value)}
-                      maxLength={300}
-                      placeholder="Reason for the change"
-                      className={inputCls}
-                    />
+                    <input aria-label="Reason for the priority change" value={triageReason} onChange={(e) => setTriageReason(e.target.value)} maxLength={300} placeholder="Reason for the change" className={inputCls} />
                     <button
-                      type="submit"
-                      disabled={busyId === selected.id || triagePriority === selected.priority || triageReason.trim().length < 5}
-                      className={cx(btn.primary, "w-full")}
+                      type="button"
+                      disabled={busy || triagePriority === selected.priority || triageReason.trim().length < 5}
+                      className={cx(btn.secondary, "w-full")}
+                      onClick={() => {
+                        const id = selected.id, to = triagePriority, reason = triageReason;
+                        setPending({
+                          text: `Change the priority from ${selected.priority} to ${to}?`,
+                          apply: async () => {
+                            const updated = await overridePriority(id, to, reason);
+                            setTriageReason("");
+                            return updated;
+                          },
+                        });
+                      }}
                     >
-                      {busyId === selected.id ? <Spinner /> : "Save priority"}
+                      Change priority
                     </button>
-                  </form>
+                  </div>
                 </div>
 
                 <div>

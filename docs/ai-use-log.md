@@ -395,3 +395,34 @@ the declaration as well.
   described as reviewed.
 - The API tests had not been run since this change when this entry was
   written.
+
+## 2026-11-28: U8, the administrator's main page
+
+**Module:** U8 (FR-UX-10 and FR-UX-26 to 35 of the owner's add-ons).
+
+**What the AI generated or changed**
+
+- Wrote `lib/admin-today.ts` with 17 unit tests.
+- Added the counts for the page and two filters to the report list on the
+  server, with 13 API tests.
+- Rewrote `app/admin/page.tsx` and moved users to `app/admin/users/page.tsx`.
+- Made the API tests clean up after a failed run (`scripts/test-cleanup.mjs`,
+  `scripts/run-api-tests.mjs`), after the owner saw test rows in the list.
+- Wrote `docs/admin-main-page.md`.
+
+**What the AI decided under D43 (recorded as D47 and D48)**
+
+- What "New" counts, the order of the modules, the views of the list, and
+  what makes a row stand out. The owner was asked the first two and gave no
+  preference.
+
+**What the author must review and verify**
+
+- Open the page with real data and check that the first sentence and the
+  four numbers say what you expect; each number is defined in section 2 of
+  the module document.
+- The confirmation step prevents mistakes; it is not what protects the
+  data. Be able to say where the real check is (`lib/access.ts`, on the
+  server).
+- The API tests of this module had not been run when this entry was
+  written.
