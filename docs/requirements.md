@@ -109,7 +109,7 @@ answers. Nothing here is built.
 | FR-UX-07 | U2 | "What to do right now" tip after the fault type is chosen; written by administrators; two or three seeded tips marked SAMPLE; the one fixed tip: if you are in danger, leave and call 112 | To build |
 | FR-UX-08 | U3 | The resident marks when they are in the room (morning, afternoon, evening, by day); the technician sees it and sets the visit time; the resident is notified; the visit code still applies | To build |
 | FR-UX-09 | U4 | First-week checklist that each dormitory can edit (SAMPLE items); the student ticks what is done; only the student sees their own ticks | To build |
-| FR-UX-10 | U8 | "Today" screen for administrators: emergencies, new reports, reports without a technician and overdue reports on top, each one click from the filtered list | Built with U8; API tests written, not yet run; pages not yet seen in a browser. `docs/admin-main-page.md` |
+| FR-UX-10 | U8 | "Today" screen for administrators: emergencies, new reports, reports without a technician and overdue reports on top, each one click from the filtered list | Built with U8, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
 | FR-UX-11 | U5 | Announcements by an administrator for one dormitory or all, with a start and an end time; residents see them on their home page | To build |
 | FR-UX-12 | B10 | An administrator links reports as the same problem as one main report; when the main report changes every linked resident is told; residents never see each other's names | To build |
 | FR-UX-13 | B7b | An administrator adds students from a CSV file: preview of what will be created and what is wrong before anything is saved; at most 200 rows; each new student sets their own password at first sign-in; everything in the security event log | To build |
@@ -141,16 +141,16 @@ Built together with FR-UX-10 as module U8.
 
 | ID | Module (proposed) | Requirement | Status |
 |----|-------------------|-------------|--------|
-| FR-UX-26 | U8 | The administrator's main page leads with what needs action, for example "1 report is overdue" | Built; API tests written, not yet run; pages not yet seen in a browser. `docs/admin-main-page.md` |
-| FR-UX-27 | U8 | Active reports are shown first; closed ones are hidden by default | Built; API tests written, not yet run; pages not yet seen in a browser. `docs/admin-main-page.md` |
-| FR-UX-28 | U8 | Four cards: New, Without technician, Overdue, Waiting for confirmation; clicking a card filters the list | Built; API tests written, not yet run; pages not yet seen in a browser. `docs/admin-main-page.md` |
-| FR-UX-29 | U8 | The location never shows ".": dormitory and room, or "No location" | Built; API tests written, not yet run; pages not yet seen in a browser. `docs/admin-main-page.md` |
-| FR-UX-30 | U8 | Dates are shown as "28 Nov 2026", with how long the report has been waiting | Built; API tests written, not yet run; pages not yet seen in a browser. `docs/admin-main-page.md` |
-| FR-UX-31 | U8 | Status and technician are labels in the list; they are changed inside the report, with a confirmation | Built; API tests written, not yet run; pages not yet seen in a browser. `docs/admin-main-page.md` |
-| FR-UX-32 | U8 | Urgent and overdue rows stand out without colour: weight, a filled label or an icon | Built; API tests written, not yet run; pages not yet seen in a browser. `docs/admin-main-page.md` |
-| FR-UX-33 | U8 | Users are in their own section with one "Add user" button | Built; API tests written, not yet run; pages not yet seen in a browser. `docs/admin-main-page.md` |
-| FR-UX-34 | U8 | "Admin console" is renamed "Fault reports"; the role is shown once in the header | Built; API tests written, not yet run; pages not yet seen in a browser. `docs/admin-main-page.md` |
-| FR-UX-35 | U8 | On a phone each report is shown as a card instead of a table row | Built; API tests written, not yet run; pages not yet seen in a browser. `docs/admin-main-page.md` |
+| FR-UX-26 | U8 | The administrator's main page leads with what needs action, for example "1 report is overdue" | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
+| FR-UX-27 | U8 | Active reports are shown first; closed ones are hidden by default | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
+| FR-UX-28 | U8 | Four cards: New, Without technician, Overdue, Waiting for confirmation; clicking a card filters the list | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
+| FR-UX-29 | U8 | The location never shows ".": dormitory and room, or "No location" | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
+| FR-UX-30 | U8 | Dates are shown as "28 Nov 2026", with how long the report has been waiting | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
+| FR-UX-31 | U8 | Status and technician are labels in the list; they are changed inside the report, with a confirmation | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
+| FR-UX-32 | U8 | Urgent and overdue rows stand out without colour: weight, a filled label or an icon | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
+| FR-UX-33 | U8 | Users are in their own section with one "Add user" button | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
+| FR-UX-34 | U8 | "Admin console" is renamed "Fault reports"; the role is shown once in the header | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
+| FR-UX-35 | U8 | On a phone each report is shown as a card instead of a table row | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
 
 
 

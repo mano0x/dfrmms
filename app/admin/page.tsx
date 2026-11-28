@@ -25,7 +25,7 @@ import {
 
 type Technician = { id: string; name: string };
 /** A change that waits for the administrator's "yes": what it is, in words, and what it does. */
-type Pending = { text: string; apply: () => Promise<Report> };
+type Pending = { where: "status" | "technician" | "priority"; text: string; apply: () => Promise<Report> };
 
 /** A label for the technician of a report: a name, or a dashed "No technician". */
 function TechnicianLabel({ name }: { name: string | null }) {
@@ -151,6 +151,19 @@ export default function FaultReportsPage() {
   };
   const technicianName = (id: string) => technicians.find((t) => t.id === id)?.name ?? "";
   const statusChoices = selected ? allowedNextStatuses("admin", selected.status, !!(selected.assignedToId || selected.assignedTo)) : [];
+
+  /** A change that waits for "yes", shown right under the button that was pressed. Nothing is sent before it. */
+  const confirmation = (where: Pending["where"]) =>
+    pending?.where === where && (
+      <div role="alertdialog" aria-labelledby="confirm-change" className="mt-3 rounded-lg border-2 border-ink p-3">
+        <p id="confirm-change" className="text-sm font-semibold text-ink">{pending.text}</p>
+        <p className="mt-1 text-xs text-muted">The resident and the technician are told, and the change is kept in the history.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" autoFocus className={btn.primary} disabled={busy} onClick={() => run(pending.apply)}>{busy ? <Spinner /> : "Yes, change it"}</button>
+          <button type="button" className={btn.ghost} disabled={busy} onClick={() => setPending(null)}>Cancel</button>
+        </div>
+      </div>
+    );
 
   /** The marks, the title and the small print of a report, the same in the table and on a card. */
   const describe = (r: Report) => {
@@ -402,18 +415,6 @@ export default function FaultReportsPage() {
               <div className="min-w-0 space-y-6">
                 {actionError && <Alert tone="error">{actionError}</Alert>}
 
-                {/* A change that waits for "yes". Nothing is sent before it. */}
-                {pending && (
-                  <div role="alertdialog" aria-labelledby="confirm-change" className="rounded-xl border-2 border-ink p-4">
-                    <p id="confirm-change" className="text-sm font-semibold text-ink">{pending.text}</p>
-                    <p className="mt-1 text-xs text-muted">The resident and the technician are told, and the change is kept in the history.</p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button type="button" className={btn.primary} disabled={busy} onClick={() => run(pending.apply)}>{busy ? <Spinner /> : "Yes, change it"}</button>
-                      <button type="button" className={btn.ghost} disabled={busy} onClick={() => setPending(null)}>Cancel</button>
-                    </div>
-                  </div>
-                )}
-
                 <div className="rounded-xl border border-line p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted">Status</p>
                   <p className="mt-2 text-sm text-ink-2">Now: <span className="font-medium text-ink">{statusLabel(selected.status)}</span></p>
@@ -431,13 +432,14 @@ export default function FaultReportsPage() {
                         disabled={busy || !nextStatus}
                         onClick={() => {
                           const id = selected.id, to = nextStatus as Status;
-                          setPending({ text: `Change the status from "${statusLabel(selected.status)}" to "${statusLabel(to)}"?`, apply: () => changeStatus(id, to) });
+                          setPending({ where: "status", text: `Change the status from "${statusLabel(selected.status)}" to "${statusLabel(to)}"?`, apply: () => changeStatus(id, to) });
                         }}
                       >
                         Change
                       </button>
                     </div>
                   )}
+                  {confirmation("status")}
                   {selected.status === "assigned" && <p className="mt-2 text-xs text-muted">Work starts through the technician&apos;s visit, not from here.</p>}
                 </div>
 
@@ -460,6 +462,7 @@ export default function FaultReportsPage() {
                           const id = selected.id, to = nextTechnician;
                           // Only the technician's ID is sent; the server looks up the name itself.
                           setPending({
+                            where: "technician",
                             text: to ? `Give this report to ${technicianName(to)}?` : `Take this report away from ${selected.assignedTo || "its technician"}?`,
                             apply: () => assignTechnician(id, to || null),
                           });
@@ -469,6 +472,7 @@ export default function FaultReportsPage() {
                       </button>
                     </div>
                   )}
+                  {confirmation("technician")}
                 </div>
 
                 <div className="rounded-xl border border-line p-4">
@@ -490,6 +494,7 @@ export default function FaultReportsPage() {
                       onClick={() => {
                         const id = selected.id, to = triagePriority, reason = triageReason;
                         setPending({
+                          where: "priority",
                           text: `Change the priority from ${selected.priority} to ${to}?`,
                           apply: async () => {
                             const updated = await overridePriority(id, to, reason);
@@ -501,6 +506,7 @@ export default function FaultReportsPage() {
                     >
                       Change priority
                     </button>
+                    {confirmation("priority")}
                   </div>
                 </div>
 

@@ -6,8 +6,8 @@ Everything under a heading exists in the code. Section 6 says exactly which
 tests were run and what was not tested.
 
 Status on 2026-11-28: implemented; unit tests, lint, type-check and build
-pass. **Not yet done:** the API tests are written and have not been run;
-the pages have not been looked at in a browser. Not merged into `main` and
+pass. All 350 API tests of the project passed on this code in one run on
+2026-11-28, and the pages were checked by hand in a browser (section 6). Not merged into `main` and
 not deployed.
 
 ## 1. Purpose
@@ -72,7 +72,8 @@ says "No location" for such a row, and the test gives its rows a place.
 ## 4. Changes inside the report, with a confirmation
 
 Opening a report shows three boxes: status, technician, priority. Each has
-a list and a "Change" button. The button sends nothing: it asks, in words,
+a list and a "Change" button. The button sends nothing: it asks, directly
+under itself and in words,
 for example "Change the status from "Open" to "Closed"?" or "Give this
 report to Tomas Tomaitis?". Only "Yes, change it" sends the request. The
 server applies its own rules as before (`lib/access.ts`); the page only
@@ -99,15 +100,25 @@ every view gives a filter the server accepts; the default view; the
 location in every case including none; the date; the waiting time at its
 boundaries; which rows stand out.
 
-API tests: `tests/api/admin-today.test.ts` (13 tests) is written and **has
-not been run**. It covers: no list or counts without a session; invalid
+API tests: `tests/api/admin-today.test.ts` (13 tests; 13 of 13 on
+2026-11-28 against a local development server and the Appwrite project;
+the full run of that day: 350 of 350 in one run). It covers: no list or counts without a session; invalid
 filter values; a resident using the new filters still gets only their own
 reports and no counts; each view against four reports of a test resident,
 one of them put in place as thirty hours old; each count against the
 database; and that a card's number equals what its view lists.
 
-Not tested: the pages in a browser; the confirmation step by clicking; a
-screen reader.
+Checked by hand in a browser on 2026-11-28, with five reports of a test
+resident that were created for the check and removed afterwards: the first
+sentence, the list of what needs action, the four cards and the filter of
+one of them, the rows with their place, date and waiting time, a report
+without a place, the cards below 768 px and at 360 px, a change of
+technician with "Cancel" and with "Yes, change it" by keyboard, and the
+users page. One fault was found and corrected: the confirmation appeared
+out of sight; it is now directly under the button that was pressed.
+
+Not tested: in the browser, changing a status and a priority, the table
+layout after that correction, and adding a user; a screen reader.
 
 ## 7. Limitations and not implemented
 
