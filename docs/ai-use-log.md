@@ -544,3 +544,44 @@ the declaration as well.
 - The server tests of this phase had not been run when this entry was
   written. They were run later the same day: 406 of 406 in one run
   (`docs/dfrmms-progress.md`, log).
+
+
+## 2026-11-29: the owner's prototype, and the Rooms pages rebuilt after it
+
+**Module:** correction of Phase 2 (layout), decision D62.
+
+**What happened**
+
+- The AI had built the administrator's pages from the words of the upgrade
+  document, because no pictures were in the project. When the owner looked
+  at them, they were not what was wanted. The owner then sent a prototype:
+  one HTML file and one picture for each of 16 pages, with a read-me. It
+  was made outside this project.
+- The AI read the pictures and the HTML as data, rebuilt the Rooms page and
+  added the page "Add room" after them, made the tab bar a plain row in
+  the prototype's order, and compared the result with the pictures in a
+  browser.
+
+**What the AI generated or changed**
+
+- `components/RoomsBoard.tsx` (the board rewritten, the room dialog kept),
+  `app/admin/accommodation/add/` (new), `app/admin/accommodation/screen.tsx`,
+  `components/SectionNav.tsx`, `components/ui.tsx`, `lib/roles.ts`,
+  `lib/beds.ts` (reports in 60 days, the usual number of beds of a type,
+  the order of types), `lib/server/accommodation.ts`, about 65 texts in each
+  language file, 8 new unit tests and several changed on purpose.
+
+**What the AI decided under D43 and D49 (recorded in D62)**
+
+- Where the prototype and an earlier decision disagree, the earlier one
+  stays: no orange, room types as managed rows, 1 to 12 beds, the name
+  "Fault reports".
+- The prototype is not committed, because a demo row carries the owner's
+  own name and the repository is public.
+
+**What the author must review and verify**
+
+- Look at the two pages beside the two pictures and say what still differs.
+- Say whether the orange of the prototype is wanted after all; today the
+  rule "black and white only" decides.
+- The server tests were not run again after this rebuild.

@@ -150,7 +150,8 @@ describe("the tabs", () => {
   it("FR-RO-05: the tabs of the three older roles are what they were", () => {
     expect(tabsOf("student").map((tab) => tab.href)).toEqual(["/student", "/student/neighbour", "/student/free", "/notifications"]);
     expect(tabsOf("technician").map((tab) => tab.href)).toEqual(["/technician", "/notifications"]);
-    expect(tabsOf("admin").map((tab) => tab.href)).toEqual(["/admin", "/admin/neighbour", "/admin/free", "/admin/accommodation", "/admin/users", "/admin/events", "/notifications"]);
+    // Changed on purpose on 2026-11-29: the order follows the owner's prototype (rooms before the community pages).
+    expect(tabsOf("admin").map((tab) => tab.href)).toEqual(["/admin", "/admin/accommodation", "/admin/users", "/admin/neighbour", "/admin/free", "/admin/events", "/notifications"]);
   });
 });
 

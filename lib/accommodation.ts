@@ -171,6 +171,9 @@ export const roomRangeInputSchema = z.object({
   capacity: z.number().int("The capacity must be a whole number.").min(1, "A room holds at least 1 resident.").max(MAX_ROOM_CAPACITY, `A room holds at most ${MAX_ROOM_CAPACITY} residents.`),
   ownBathroom: z.boolean().default(false),
   ownKitchen: z.boolean().default(false),
+  // "Not available yet": the rooms are added as under repair and are not offered for residents.
+  underRepair: z.boolean().default(false),
+  note: z.string().trim().max(300, "The note must be at most 300 characters.").nullish(),
 });
 export type RoomRangeInput = z.infer<typeof roomRangeInputSchema>;
 

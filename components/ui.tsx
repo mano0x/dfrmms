@@ -263,6 +263,8 @@ export function AppShell({
   children: ReactNode;
 }) {
   const { t } = useWords();
+  // An administrator works for every dormitory; the frame says so under the name, as in the owner's prototype.
+  const under = detail ?? (role === "admin" ? t("shell.allDormitories") : undefined);
   const initials = (name || "?")
     .split(/[\s@.]+/)
     .filter(Boolean)
@@ -273,7 +275,7 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-bg">
       <header className="sticky top-0 z-20 border-b border-line bg-surface/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Brand />
             <span className="hidden h-5 w-px bg-line sm:block" />
@@ -284,7 +286,7 @@ export function AppShell({
           <div className="flex min-w-0 items-center gap-1 sm:gap-3">
             <div className="hidden min-w-0 text-right lg:block">
               <p className="truncate text-sm font-semibold text-ink">{name}</p>
-              {detail && <p className="truncate text-xs text-muted">{detail}</p>}
+              {under && <p className="truncate text-xs text-muted">{under}</p>}
             </div>
             <span
               className="hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-on-brand sm:grid"
@@ -305,7 +307,7 @@ export function AppShell({
         </div>
       </header>
       <SectionNav role={role} />
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {children}
         <DraftNote className="mt-10" />
       </main>

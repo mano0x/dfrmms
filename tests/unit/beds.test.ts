@@ -4,7 +4,7 @@ import { MAX_ROOM_CAPACITY, allocationProblem, roomInputSchema, roomRangeInputSc
 import { BED_LETTERS, MAX_BEDS, bedIdOf, bedLetters, planBeds, planIsEmpty } from "../../lib/bed-plan";
 import {
   MAX_ROOMS_IN_RANGE, NOT_A_BED_OF_THIS_ROOM, bedChoiceInputSchema, bedChoiceProblem, bedStateOf, blockInputSchema, blockProblem, faultsByRoom,
-  faultsBySharedArea, freeBedsOf, holderOf, occupancyByType, occupancyOf, retireProblem, roomBedsOf, roomMatches, roomNumbersInRange,
+  byUsualPlaces, faultsBySharedArea, freeBedsOf, holderOf, occupancyByType, occupancyOf, retireProblem, roomBedsOf, roomMatches, roomNumbersInRange, usualPlaces,
   type Bed, type FaultMark, type RoomBeds, type Stay,
 } from "../../lib/beds";
 import { SETTINGS } from "../../lib/settings";
@@ -268,10 +268,45 @@ describe("adding a range of rooms", () => {
   });
   it("FR-BED-08: the request for a range is checked like a room: dormitory, type and 1 to 12 places", () => {
     const input = { dormitoryId: "dorm-a", from: "401", to: "420", floor: 4, roomTypeId: "t2", capacity: 2 };
-    expect(roomRangeInputSchema.safeParse(input).data).toMatchObject({ ownBathroom: false, ownKitchen: false });
+    expect(roomRangeInputSchema.safeParse(input).data).toMatchObject({ ownBathroom: false, ownKitchen: false, underRepair: false });
+    expect(roomRangeInputSchema.safeParse({ ...input, underRepair: true, note: "  North wing  " }).data).toMatchObject({ underRepair: true, note: "North wing" });
+    expect(roomRangeInputSchema.safeParse({ ...input, note: "x".repeat(301) }).success).toBe(false);
     for (const bad of [{ ...input, capacity: 0 }, { ...input, capacity: MAX_ROOM_CAPACITY + 1 }, { ...input, dormitoryId: "a b" }, { ...input, from: "" }, { ...input, to: "1234567" }, { ...input, floor: 1.5 }]) {
       expect(roomRangeInputSchema.safeParse(bad).success).toBe(false);
     }
+  });
+});
+
+describe("the usual number of beds of a room type", () => {
+  it("FR-BED-08: the number most rooms of the type have is suggested", () => {
+    expect(usualPlaces("Family room", [2, 3, 3, 3, 4])).toBe(3);
+    expect(usualPlaces("Double", [2])).toBe(2);
+  });
+  it("FR-BED-08: when two numbers are as common, the smaller is suggested", () => {
+    expect(usualPlaces("Mixed", [3, 2, 3, 2])).toBe(2);
+  });
+  it("FR-BED-08: the rooms that exist count more than the name of the type", () => {
+    expect(usualPlaces("Single", [2, 2])).toBe(2);
+  });
+  it("FR-BED-08: a type without rooms is read from its name, and an unknown name suggests nothing", () => {
+    expect(usualPlaces("Single (SAMPLE)", [])).toBe(1);
+    expect(usualPlaces("double room", [])).toBe(2);
+    expect(usualPlaces("Triple", [])).toBe(3);
+    expect(usualPlaces("Quad", [])).toBe(4);
+    expect(usualPlaces("Studio", [])).toBeNull();
+    expect(usualPlaces("Singleton hall", [])).toBeNull();
+  });
+});
+
+describe("the order of the room types", () => {
+  it("FR-BED-10: room types are listed with the fewest beds first, then by name, and an unknown type last", () => {
+    const types = [{ name: "Triple" }, { name: "Studio" }, { name: "Double" }, { name: "Single" }, { name: "Twin" }];
+    expect(byUsualPlaces(types, (type) => usualPlaces(type.name, [])).map((type) => type.name)).toEqual(["Single", "Double", "Twin", "Triple", "Studio"]);
+  });
+  it("FR-BED-10: ordering changes nothing in the list it was given", () => {
+    const types = [{ name: "Triple" }, { name: "Single" }];
+    byUsualPlaces(types, (type) => usualPlaces(type.name, []));
+    expect(types.map((type) => type.name)).toEqual(["Triple", "Single"]);
   });
 });
 
@@ -281,24 +316,29 @@ describe("faults that come back", () => {
   });
   it("FR-BED-09: the same kind of fault twice in one room within 60 days is a repeat fault", () => {
     const marks = faultsByRoom([fault({ createdAt: "2026-10-15T08:00:00.000Z" }), fault({ createdAt: "2026-11-20T08:00:00.000Z" })], NOW);
-    expect(marks.get("room-1")).toEqual({ open: 0, repeat: ["plumbing"] });
+    expect(marks.get("room-1")).toEqual({ open: 0, recent: 2, repeat: ["plumbing"] });
   });
   it("FR-BED-09: once is not a repeat, two different kinds are not a repeat, and an old fault does not count", () => {
-    expect(faultsByRoom([fault()], NOW).has("room-1")).toBe(false);
-    expect(faultsByRoom([fault(), fault({ category: "electrical" })], NOW).has("room-1")).toBe(false);
-    expect(faultsByRoom([fault({ createdAt: "2026-09-29T09:00:00.000Z" }), fault()], NOW).has("room-1")).toBe(false); // 61 days ago
+    expect(faultsByRoom([fault()], NOW).get("room-1")).toEqual({ open: 0, recent: 1, repeat: [] });
+    expect(faultsByRoom([fault(), fault({ category: "electrical" })], NOW).get("room-1")).toEqual({ open: 0, recent: 2, repeat: [] });
+    expect(faultsByRoom([fault({ createdAt: "2026-09-29T09:00:00.000Z" }), fault()], NOW).get("room-1")).toEqual({ open: 0, recent: 1, repeat: [] }); // the first is 61 days old
     expect(faultsByRoom([fault({ createdAt: "2026-09-30T11:00:00.000Z" }), fault()], NOW).get("room-1")?.repeat).toEqual(["plumbing"]); // inside 60 days
   });
   it("FR-BED-09: the same kind of fault in two different rooms is not a repeat", () => {
-    expect(faultsByRoom([fault(), fault({ roomId: "room-2" })], NOW).size).toBe(0);
+    const marks = faultsByRoom([fault(), fault({ roomId: "room-2" })], NOW);
+    expect([...marks.values()].every((room) => room.repeat.length === 0 && room.recent === 1)).toBe(true);
   });
   it("FR-BED-09: a room with a fault that is not finished is counted, whatever its age", () => {
     const marks = faultsByRoom([fault({ status: "open", createdAt: "2026-01-05T08:00:00.000Z" }), fault({ status: "in-progress", category: "electrical" }), fault({ status: "resolved", category: "hvac" })], NOW);
-    expect(marks.get("room-1")).toEqual({ open: 2, repeat: [] });
+    expect(marks.get("room-1")).toEqual({ open: 2, recent: 2, repeat: [] });
   });
   it("FR-BED-09: a fault in a shared area is not counted against a room", () => {
     const shared = fault({ locationType: "shared", area: "kitchen", status: "open" });
     expect(faultsByRoom([shared, shared], NOW).size).toBe(0);
+  });
+  it("FR-BED-09: the number of reports in 60 days is counted for the room, and a room with only old, finished reports has no entry", () => {
+    expect(faultsByRoom([fault(), fault({ category: "hvac" }), fault({ createdAt: "2026-05-01T08:00:00.000Z" })], NOW).get("room-1")?.recent).toBe(2);
+    expect(faultsByRoom([fault({ createdAt: "2026-05-01T08:00:00.000Z" })], NOW).size).toBe(0);
   });
   it("FR-BED-09: a report without a room is left out", () => {
     expect(faultsByRoom([fault({ roomId: null, status: "open" })], NOW).size).toBe(0);
@@ -307,12 +347,13 @@ describe("faults that come back", () => {
     const kitchen = (over: Partial<FaultMark> = {}) => fault({ locationType: "shared", area: "kitchen", roomId: "room-1", ...over });
     const rows = faultsBySharedArea([kitchen({ status: "open" }), kitchen(), kitchen({ dormitoryId: "dorm-b", status: "assigned", category: "electrical" }), fault({ status: "open" })], NOW);
     expect(rows).toEqual([
-      { dormitoryId: "dorm-a", area: "kitchen", open: 1, repeat: ["plumbing"] },
-      { dormitoryId: "dorm-b", area: "kitchen", open: 1, repeat: [] },
+      { dormitoryId: "dorm-a", area: "kitchen", open: 1, recent: 2, repeat: ["plumbing"] },
+      { dormitoryId: "dorm-b", area: "kitchen", open: 1, recent: 1, repeat: [] },
     ]);
   });
-  it("FR-BED-11: an area with nothing unfinished and nothing repeated has no line", () => {
-    expect(faultsBySharedArea([fault({ locationType: "shared", area: "laundry" })], NOW)).toEqual([]);
+  it("FR-BED-11: an area with a finished report in the last 60 days is listed with nothing to do; an area with only old, finished reports has no line", () => {
+    expect(faultsBySharedArea([fault({ locationType: "shared", area: "laundry" })], NOW)).toEqual([{ dormitoryId: "dorm-a", area: "laundry", open: 0, recent: 1, repeat: [] }]);
+    expect(faultsBySharedArea([fault({ locationType: "shared", area: "laundry", createdAt: "2026-05-01T08:00:00.000Z" })], NOW)).toEqual([]);
   });
 });
 
@@ -328,6 +369,10 @@ describe("finding rooms", () => {
     expect(roomMatches(listed, { roomTypeId: "t1" })).toBe(false);
     expect(roomMatches({ ...listed, filled: 2 }, { freeBed: true })).toBe(false);
     expect(roomMatches({ ...listed, status: "under-repair" }, { freeBed: true })).toBe(false);
+  });
+  it("FR-BED-10: the search also finds the rooms of a dormitory by its name", () => {
+    expect(roomMatches({ ...listed, dormitoryName: "Dormitory A" }, { q: "dormitory a" })).toBe(true);
+    expect(roomMatches({ ...listed, dormitoryName: "Dormitory A" }, { q: "dormitory b" })).toBe(false);
   });
   it("FR-BED-10: the search finds a room by its number or by the name of a resident, whatever the case", () => {
     expect(roomMatches(listed, { q: "20" })).toBe(true);

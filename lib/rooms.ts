@@ -15,7 +15,10 @@ export type RoomForm = {
   dormitoryId: string; number: string; floor: number | null; roomTypeId: string; capacity: number; active: boolean;
   status?: "available" | "under-repair" | "closed"; ownBathroom?: boolean; ownKitchen?: boolean; note?: string | null;
 };
-export type RoomRangeForm = { dormitoryId: string; from: string; to: string; floor: number | null; roomTypeId: string; capacity: number; ownBathroom: boolean; ownKitchen: boolean };
+export type RoomRangeForm = {
+  dormitoryId: string; from: string; to: string; floor: number | null; roomTypeId: string; capacity: number;
+  ownBathroom: boolean; ownKitchen: boolean; underRepair: boolean; note: string | null;
+};
 export type AllocationForm = { residentId: string; roomId: string; startDate: string; endDate: string | null };
 
 const base = "/api/accommodation";

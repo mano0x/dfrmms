@@ -1,7 +1,9 @@
 "use client";
 import { message as words } from "@/lib/messages/en";
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useWords } from "@/lib/LanguageContext";
 import { useAuth } from "@/lib/AuthContext";
 import type { AllocationState, AllocationView, Dormitory, RoomType } from "@/lib/accommodation";
 import {
@@ -10,7 +12,7 @@ import {
 import { errorMessage } from "@/lib/reports";
 import { announceInboxChange } from "@/lib/community";
 import { RoomsBoard } from "@/components/RoomsBoard";
-import { Alert, AppShell, Card, EmptyState, Field, LoadingScreen, PageHeader, Tabs, Tag, btn, inputCls, selectCls } from "@/components/ui";
+import { Alert, AppShell, Card, EmptyState, Field, LoadingScreen, PageHeader, Tag, btn, inputCls, selectCls } from "@/components/ui";
 
 type Tab = "allocations" | "rooms" | "dormitories" | "types";
 
@@ -27,6 +29,7 @@ const numberOrNull = (text: string): number | null => (text.trim() === "" ? null
 export default function AdminAccommodationPage() {
   const { user, role, loading, signOut } = useAuth();
   const router = useRouter();
+  const { t } = useWords();
   const [data, setData] = useState<Accommodation | null>(null);
   const [loadError, setLoadError] = useState("");
   const [tab, setTab] = useState<Tab>("rooms");
@@ -98,11 +101,11 @@ export default function AdminAccommodationPage() {
     setMessage(null);
   };
 
-  if (loading || !user) return <LoadingScreen label="Loading rooms…" />;
+  if (loading || !user) return <LoadingScreen label={t("rooms.loading")} />;
   if (!data) {
     return (
-      <AppShell role="admin" name={user.name || user.email} detail="Administrator" onSignOut={() => signOut().then(() => router.push("/"))}>
-        <PageHeader title="Rooms and residents" />
+      <AppShell role="admin" name={user.name || user.email} onSignOut={() => signOut().then(() => router.push("/"))}>
+        <PageHeader title={t("rooms.title")} />
         {loadError ? <Alert tone="error">{loadError}</Alert> : <p className="text-sm text-muted">Loading…</p>}
       </AppShell>
     );
@@ -179,33 +182,30 @@ export default function AdminAccommodationPage() {
   );
 
   return (
-    <AppShell role="admin" name={user.name || user.email} detail="Administrator" onSignOut={() => signOut().then(() => router.push("/"))}>
-      <PageHeader
-        title="Rooms and residents"
-        subtitle="Dormitories, their rooms, and which resident lives in which room. Where a resident lives decides which dormitory's notices and free items they see."
-      />
+    <AppShell role="admin" name={user.name || user.email} onSignOut={() => signOut().then(() => router.push("/"))}>
+      {tab === "rooms" ? (
+        <PageHeader
+          title={t("rooms.title")}
+          subtitle={dormitories.filter((d) => d.active).map((d) => d.name).join(", ")}
+          action={<Link href="/admin/accommodation/add" className={btn.primary}>+ {t("rooms.addRoom")}</Link>}
+        />
+      ) : (
+        <>
+          <button type="button" className="inline-flex min-h-11 items-center text-sm font-medium text-ink-2 underline underline-offset-4 hover:text-ink" onClick={() => changeTab("rooms")}>
+            {t("rooms.back")}
+          </button>
+          <PageHeader title={tab === "allocations" ? t("rooms.more.residents") : tab === "dormitories" ? t("rooms.more.dormitories") : t("rooms.more.types")} />
+        </>
+      )}
 
       {loadError && <div className="mb-6"><Alert tone="error">{loadError}</Alert></div>}
       {roomsToReview > 0 && (
         <div className="mb-6">
           <Alert tone="info">
-            {roomsToReview} room{roomsToReview > 1 ? "s were" : " was"} created from the old free-text room numbers, with a placeholder type and capacity. Under Rooms they are marked &ldquo;To check&rdquo;: open each one, check it and save it.
+            {roomsToReview} room{roomsToReview > 1 ? "s were" : " was"} created from the old free-text room numbers, with a placeholder type and capacity. Open each room, check its type and its number of beds, and save it.
           </Alert>
         </div>
       )}
-
-      <div className="mb-6">
-        <Tabs<Tab>
-          active={tab}
-          onChange={changeTab}
-          tabs={[
-            { value: "rooms", label: "Rooms", count: rooms.length },
-            { value: "allocations", label: "Residents in rooms", count: allocations.filter((a) => a.state === "current").length },
-            { value: "dormitories", label: "Dormitories", count: dormitories.length },
-            { value: "types", label: "Room types", count: roomTypes.length },
-          ]}
-        />
-      </div>
 
       {message && tab !== "rooms" && <div className="mb-6"><Alert tone={message.tone}>{message.text}</Alert></div>}
 
@@ -333,7 +333,24 @@ export default function AdminAccommodationPage() {
       )}
 
       {/* The Rooms board: beds, how full, faults that come back, adding and changing rooms (components/RoomsBoard.tsx). */}
-      {tab === "rooms" && <RoomsBoard data={data} reload={load} />}
+      {tab === "rooms" && (
+        <>
+          <RoomsBoard data={data} reload={load} />
+          {/* The older sections of this page. The prototype has no place for them, so they stay behind quiet links until Phase 3 moves who lives where to the Students page. */}
+          <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+            {t("rooms.more")}
+            <button type="button" className="inline-flex min-h-11 items-center font-medium text-ink-2 underline underline-offset-4 hover:text-ink" onClick={() => changeTab("allocations")}>
+              {t("rooms.more.residents")} ({allocations.filter((a) => a.state === "current").length})
+            </button>
+            <button type="button" className="inline-flex min-h-11 items-center font-medium text-ink-2 underline underline-offset-4 hover:text-ink" onClick={() => changeTab("dormitories")}>
+              {t("rooms.more.dormitories")} ({dormitories.length})
+            </button>
+            <button type="button" className="inline-flex min-h-11 items-center font-medium text-ink-2 underline underline-offset-4 hover:text-ink" onClick={() => changeTab("types")}>
+              {t("rooms.more.types")} ({roomTypes.length})
+            </button>
+          </p>
+        </>
+      )}
 
       {tab === "dormitories" && (
         <div className="grid gap-6 lg:grid-cols-3">

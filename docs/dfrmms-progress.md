@@ -7,7 +7,9 @@ built, tested and accepted by the owner.
 **A new session starts here:** read this file, then `docs/dfrmms-upgrade.md`
 (the rule and the answers at its top come first), then continue at the first
 unticked step. The working rules are in `docs/build-plan.md`, section 2, and
-every decision is in its section 3 (D1 to D60).
+every decision is in its section 3 (D1 to D62). **The owner's prototype of
+the administrator's pages is in `docs/prototype/admin` (kept on the owner's
+computer, not in git): look at the picture of a page before building it.**
 
 Status on 2026-11-29: the order is set and U8 is approved. **Phase 1 is
 written** (the owner said "OK Phase 1" on 2026-11-29); unit tests, lint,
@@ -94,10 +96,13 @@ areas.
 
 ### [ ] 3. Phase 3 - Students and profiles
 
-**Plan shown to the owner on 2026-11-29; waits for the owner's answer to one
-question** (how an administrator gets to see a student's telephone number and
-emergency contact: at once, or after pressing "Show" and giving a reason that
-is recorded). No screenshots were in `docs/prototype/`.
+**Plan shown to the owner on 2026-11-29. The owner answered the one question:
+"Show with a reason" (D61).** The phase was started and then paused the same
+day: the owner said the administrator's pages were not what was wanted and
+sent a prototype (D62). The Rooms pages were rebuilt first. When this phase
+goes on, the pictures `phase3-students-list`, `phase3-add-student` and
+`phase3-student-details` are followed. So far one file exists,
+`lib/students.ts` (rules, not yet used, not committed).
 
 New personal data this phase collects: student ID, telephone number,
 emergency contact (name, telephone, relationship), visit preferences, staff
@@ -339,3 +344,8 @@ page that does not exist yet.
 | 2026-11-29 | Phase 2: clean-up after the browser check | Removed 7 log entries of the test administrator (1 sign-in, 6 about the test resident's bed) and 2 messages to the test resident. Counts afterwards: 6 rooms, 12 beds (none blocked), 7 allocations (none with a bed), 6 reports, 6 history rows, 0 notifications, 11 log entries. No row named BED-TEST or ACC-TEST is left |
 | 2026-11-29 | Phase 2 after the two corrections: `npm test`, lint, type-check, build | 529 of 529 unit tests; lint 0 errors, 5 older warnings; type-check and build pass. The server tests were not run again after the two corrections, which change the page only |
 | 2026-11-29 | The owner answered "Approve Phase 2" | Phase 2 ticked; branch `dfrmms-upgrade` pushed to GitHub as a backup. `main` untouched |
+| 2026-11-29 | The owner answered "Show with a reason" | D61. Phase 3 started (`lib/students.ts` written, not committed) |
+| 2026-11-29 | The owner: "this administration page is not like what I wanted", then sent `dfrmms-admin-prototype.zip` | Phase 3 paused. The prototype was unpacked into `docs/prototype/admin` (not in git) and read: 16 pages as HTML and as pictures, with a read-me. D62 |
+| 2026-11-29 | The Rooms pages rebuilt after the prototype (`phase2-rooms-and-beds`, `phase2-add-room`, `phase2-add-room-several`, `phase2-add-room-confirmation`) | Tab bar as one plain row, in the prototype's order; "All dormitories" under the administrator's name; the page 1280 px wide. Rooms page: title "Rooms and beds", "+ Add room", five counts, Occupancy with one card per dormitory, By room type, search with chips, a table with Room, Type, Beds, Used, Open faults, Reports in 60 days and Note, the footnote, Common areas. "Add room" is a page of its own with the prototype's form, the beds that will be created, the two side cards and the confirmation. The server now also sends the number of reports in 60 days for a room and an area; a range can be added as "under repair" and with a note. No change to the database |
+| 2026-11-29 | After the rebuild: `npm test`, lint, type-check, build | **537 of 537** unit tests; lint 0 errors, 5 older warnings; type-check and build pass |
+| 2026-11-29 | After the rebuild: looked at in a browser as the test administrator, beside the pictures, at 1440 px and at 360 px | Rooms page and "Add room" page (a range 401 to 420 with a type of three beds, not sent) match the pictures in layout, order and wording, with the differences of D62. At 360 px nothing overflows, each room is a card, no control is lower than 44 px. **Not done:** the server tests were not run again after the rebuild; adding a room by sending the form was not tried in the browser |

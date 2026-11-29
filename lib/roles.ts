@@ -89,8 +89,9 @@ const TABS: Record<Role, TabGroup[]> = {
   ],
   admin: [
     { name: "nav.group.maintenance", tabs: [{ href: "/admin", label: "nav.faultReports" }] },
-    { name: "nav.group.community", tabs: [{ href: "/admin/neighbour", label: "nav.neighbourNotices" }, { href: "/admin/free", label: "nav.freeStuff" }] },
+    // The order of the owner's prototype: reports, then students (Phase 3), then rooms. Pages the prototype does not show come after.
     { name: "nav.group.residents", tabs: [{ href: "/admin/accommodation", label: "nav.roomsAndResidents" }, { href: "/admin/users", label: "nav.users" }] },
+    { name: "nav.group.community", tabs: [{ href: "/admin/neighbour", label: "nav.neighbourNotices" }, { href: "/admin/free", label: "nav.freeStuff" }] },
     { name: "nav.group.system", tabs: [{ href: "/admin/events", label: "nav.securityEvents" }] },
     NOTIFICATIONS,
   ],

@@ -2,18 +2,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { MAX_ROOM_CAPACITY, ROOM_STATUS_VALUES, type RoomStatus } from "@/lib/accommodation";
 import { bedLetters } from "@/lib/bed-plan";
-import { occupancyByType, occupancyOf, roomMatches, roomNumbersInRange, type Occupancy, type RoomBeds } from "@/lib/beds";
+import { byUsualPlaces, freeBedsOf, occupancyByType, occupancyOf, roomMatches, usualPlaces, type Occupancy, type RoomBeds } from "@/lib/beds";
 import { areaLabel } from "@/lib/fault-location";
 import { useWords } from "@/lib/LanguageContext";
 import { errorMessage } from "@/lib/reports";
-import { addRoomRange, blockBed, chooseBed, saveRoom, type Accommodation } from "@/lib/rooms";
-import { Alert, Card, EmptyState, Field, Icon, Spinner, Tag, btn, categoryLabel, cx, inputCls, selectCls } from "./ui";
+import { blockBed, chooseBed, saveRoom, type Accommodation } from "@/lib/rooms";
+import { Alert, Card, EmptyState, Field, Icon, Spinner, btn, categoryLabel, cx, inputCls, selectCls } from "./ui";
 
 type Room = Accommodation["rooms"][number];
 type Note = { tone: "success" | "error"; text: string } | null;
 
 const th = "px-3 py-3 font-medium first:pl-5 last:pr-5";
-const td = "px-3 py-3 align-top text-ink-2 first:pl-5 last:pr-5";
+const td = "px-3 py-3.5 align-top text-ink-2 first:pl-5 last:pr-5";
+const num = "text-right tabular-nums";
 const headCls = "border-b border-line text-left text-xs uppercase tracking-wide text-muted";
 const checkCls = "h-5 w-5 accent-black";
 
@@ -27,36 +28,37 @@ const bedsOf = (room: Room): RoomBeds => ({
 const residentsOf = (room: Room): string[] => [...room.beds.map((bed) => bed.residentName).filter((name): name is string => !!name), ...room.withoutBed.map((r) => r.residentName)];
 
 /**
- * The Rooms board (Phase 2 of the upgrade): how full the dormitories are,
- * every room with one slot per bed, and the forms to give a resident a bed,
- * block a bed, change a room and add rooms.
+ * The Rooms page (Phase 2 of the upgrade), laid out as in the owner's
+ * prototype (docs/prototype/admin, "phase2-rooms-and-beds"): five counts, how
+ * full each dormitory is, a table by room type, every room with one slot per
+ * bed, and the common areas.
  *
  * Every number is worked out from the rooms the server sent, with the pure
  * functions of lib/beds.ts. The page decides nothing about what is allowed:
  * each button calls a server route, and the server applies the rules.
+ *
+ * The prototype marks an overdue or repeated fault in orange. This site is
+ * black, white and grey by the owner's earlier decision, so the same rows
+ * stand out by a grey band, bold text, a thick border and an icon instead.
  */
 export function RoomsBoard({ data, reload }: { data: Accommodation; reload: () => Promise<unknown> }) {
   const { t } = useWords();
   const { dormitories, roomTypes, rooms, sharedAreas } = data;
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
-  const [dormitoryId, setDormitoryId] = useState("");
   const [roomTypeId, setRoomTypeId] = useState("");
   const [freeBed, setFreeBed] = useState(false);
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
 
   /** Run one change, read everything again so every number is right, and say what happened. Answers whether it worked. */
-  const act = async (work: () => Promise<unknown>, done: string | (() => string), after?: () => void): Promise<boolean> => {
+  const act = async (work: () => Promise<unknown>, done: string): Promise<boolean> => {
     setBusy(true);
     setNote(null);
     try {
       await work();
       await reload();
-      // The words can depend on the server's answer, so they may be worked out only now.
-      setNote({ tone: "success", text: typeof done === "function" ? done() : done });
-      after?.();
+      setNote({ tone: "success", text: done });
       return true;
     } catch (err) {
       setNote({ tone: "error", text: errorMessage(err) });
@@ -68,55 +70,60 @@ export function RoomsBoard({ data, reload }: { data: Accommodation; reload: () =
 
   const dormitoryName = (id: string) => dormitories.find((d) => d.id === id)?.name ?? "—";
   const all = useMemo(() => occupancyOf(rooms.map(bedsOf)), [rooms]);
-  const typeRows = useMemo(() => occupancyByType(rooms.map((room) => ({ ...bedsOf(room), roomTypeId: room.roomTypeId, roomTypeName: room.roomTypeName }))), [rooms]);
+  /** The usual number of beds of a room type, from its rooms or its name; used only to order the types as people expect. */
+  const usualOf = (typeId: string, name: string) => usualPlaces(name, rooms.filter((room) => room.roomTypeId === typeId && room.status !== "closed").map((room) => room.beds.length || room.capacity));
+  const typeRows = byUsualPlaces(occupancyByType(rooms.map((room) => ({ ...bedsOf(room), roomTypeId: room.roomTypeId, roomTypeName: room.roomTypeName }))), (row) => usualOf(row.roomTypeId, row.name));
+  const typeChips = byUsualPlaces(roomTypes.filter((type) => type.active || rooms.some((room) => room.roomTypeId === type.id)), (type) => usualOf(type.id, type.name));
   const shown = rooms.filter((room) =>
-    roomMatches({ ...bedsOf(room), dormitoryId: room.dormitoryId, roomTypeId: room.roomTypeId, number: room.number, residentNames: residentsOf(room) }, { dormitoryId, roomTypeId, freeBed, q }),
+    roomMatches(
+      { ...bedsOf(room), dormitoryId: room.dormitoryId, roomTypeId: room.roomTypeId, number: room.number, residentNames: residentsOf(room), dormitoryName: dormitoryName(room.dormitoryId) },
+      { roomTypeId, freeBed, q },
+    ),
   );
   const openRoom = rooms.find((room) => room.id === openId) ?? null;
+  const withoutBed = rooms.reduce((sum, room) => sum + room.withoutBed.length, 0);
+  const withRepeat = rooms.filter((room) => room.repeatFaults.length > 0).length;
 
-  const occupancyText = (o: Occupancy) =>
-    o.beds ? t("rooms.occupancy.text", { filled: o.filled, beds: o.beds, free: o.free }) + (o.blocked ? t("rooms.occupancy.blocked", { blocked: o.blocked }) : "") : t("rooms.occupancy.none");
+  /** "Double (2 beds)" when every room of the type has the same number of beds; otherwise the name alone. */
+  const typeLabel = (typeId: string, name: string) => {
+    const places = [...new Set(rooms.filter((room) => room.roomTypeId === typeId && room.status !== "closed").map((room) => room.beds.length))];
+    if (places.length !== 1 || places[0] === 0) return name;
+    return places[0] === 1 ? t("rooms.type.bedsOne", { name }) : t("rooms.type.bedsMany", { name, count: places[0] });
+  };
 
-  const counts = [
+  const counts: { label: string; value: number; strong?: boolean; alert?: boolean }[] = [
     { label: t("rooms.count.rooms"), value: all.rooms },
     { label: t("rooms.count.beds"), value: all.beds },
-    { label: t("rooms.count.free"), value: all.free },
+    { label: t("rooms.count.free"), value: all.free, strong: true },
     { label: t("rooms.count.openFault"), value: rooms.filter((room) => room.openFaults > 0).length },
-    { label: t("rooms.count.repeatFault"), value: rooms.filter((room) => room.repeatFaults.length > 0).length },
-    { label: t("rooms.count.noBed"), value: rooms.reduce((sum, room) => sum + room.withoutBed.length, 0) },
+    { label: t("rooms.count.repeatFault"), value: withRepeat, alert: withRepeat > 0 },
   ];
 
-  const bar = (o: Occupancy, name: string) => (
-    <div key={name}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+  /** One dormitory, or all of them: the share that is filled, a bar, and the numbers behind it. */
+  const occupancyCard = (o: Occupancy, name: string) => {
+    const words = o.beds ? `${t("rooms.occupancy.filledOf", { filled: o.filled, beds: o.beds })} · ${t("rooms.occupancy.free", { free: o.free })}${o.blocked ? t("rooms.occupancy.blocked", { blocked: o.blocked }) : ""}` : t("rooms.occupancy.none");
+    return (
+      <div key={name} className="rounded-xl border border-line p-4">
         <p className="text-sm font-semibold text-ink">{name}</p>
-        <p className="text-sm text-ink-2">{o.beds ? t("rooms.occupancy.percent", { percent: o.percent }) : ""}</p>
+        <p className="mt-1 text-2xl font-bold tracking-tight text-ink">{o.beds ? t("rooms.occupancy.percent", { percent: o.percent }) : "—"}</p>
+        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface-2 ring-1 ring-inset ring-line-strong" role="img" aria-label={`${name}: ${words}`}>
+          <div className="h-full rounded-full bg-ink" style={{ width: `${o.percent}%` }} />
+        </div>
+        <p className="mt-3 text-sm text-ink-2">
+          {o.beds ? (
+            <>
+              {t("rooms.occupancy.filledOf", { filled: o.filled, beds: o.beds })} · <span className="font-semibold text-ink">{t("rooms.occupancy.free", { free: o.free })}</span>
+              {o.blocked ? t("rooms.occupancy.blocked", { blocked: o.blocked }) : ""}
+            </>
+          ) : (
+            t("rooms.occupancy.none")
+          )}
+        </p>
       </div>
-      <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-surface-2 ring-1 ring-inset ring-line-strong" role="img" aria-label={`${name}: ${occupancyText(o)}`}>
-        <div className="h-full rounded-full bg-ink" style={{ width: `${o.percent}%` }} />
-      </div>
-      <p className="mt-1.5 text-sm text-ink-2">{occupancyText(o)}</p>
-    </div>
-  );
+    );
+  };
 
-  /** The marks of a room: its status when it is not simply available, its facts, and what needs attention. */
-  const marks = (room: Room) => (
-    <div className="mt-1.5 flex flex-wrap gap-1.5">
-      {room.status !== "available" && <span className="inline-flex rounded-md bg-ink px-2 py-0.5 text-xs font-semibold text-on-brand">{t(`rooms.status.${room.status}`)}</span>}
-      {room.needsReview && <Tag>{t("rooms.mark.review")}</Tag>}
-      {room.repeatFaults.length > 0 && (
-        <span className="inline-flex items-center gap-1 rounded-md border-2 border-ink px-2 py-0.5 text-xs font-semibold text-ink">
-          <Icon.Alert width={12} height={12} />
-          {t("rooms.mark.repeat", { kinds: room.repeatFaults.map(categoryLabel).join(", ") })}
-        </span>
-      )}
-      {room.openFaults > 0 && <Tag>{t("rooms.mark.open", { count: room.openFaults })}</Tag>}
-      {room.ownBathroom && <Tag>{t("rooms.mark.bathroom")}</Tag>}
-      {room.ownKitchen && <Tag>{t("rooms.mark.kitchen")}</Tag>}
-    </div>
-  );
-
-  /** One slot per bed: the resident's name, "Free" or "Blocked". */
+  /** One slot per bed: a solid slot with the resident's name, a dashed slot for a free bed. */
   const slots = (room: Room) => (
     <div>
       {room.beds.length === 0 ? (
@@ -128,10 +135,10 @@ export function RoomsBoard({ data, reload }: { data: Accommodation; reload: () =
               key={bed.id}
               className={cx(
                 "inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1 text-sm",
-                bed.state === "occupied" ? "border-line-strong bg-surface-2 text-ink" : bed.state === "blocked" ? "border-dashed border-ink text-ink-2" : "border-line text-muted",
+                bed.state === "occupied" ? "border-ink text-ink" : "border-dashed border-line-strong text-muted",
               )}
             >
-              <span className="font-semibold text-ink">{bed.letter}</span>
+              <span className="font-bold text-ink">{bed.letter}</span>
               <span className="min-w-0 break-words">{bed.state === "occupied" ? bed.residentName : bed.state === "blocked" ? t("rooms.bed.blocked") : t("rooms.bed.free")}</span>
             </li>
           ))}
@@ -141,71 +148,76 @@ export function RoomsBoard({ data, reload }: { data: Accommodation; reload: () =
     </div>
   );
 
-  const roomHead = (room: Room) => (
-    <>
-      <p className={cx("text-ink", room.repeatFaults.length || room.status !== "available" ? "font-bold" : "font-semibold")}>{t("rooms.room", { number: room.number })}</p>
-      <p className="text-xs text-muted">
-        {dormitoryName(room.dormitoryId)}
-        {room.floor !== null ? ` · ${t("rooms.floor", { floor: room.floor })}` : ""} · {room.roomTypeName}
-      </p>
-      {marks(room)}
-    </>
-  );
+  /** The last column: a repeated fault first, then a room that is not available, then how many beds are free. */
+  const noteOf = (room: Room) => {
+    if (room.repeatFaults.length > 0) {
+      return (
+        <span className="inline-flex items-start gap-1.5 font-bold text-ink">
+          <Icon.Alert width={14} height={14} className="mt-0.5 shrink-0" />
+          {t("rooms.mark.repeat", { kinds: room.repeatFaults.map(categoryLabel).join(", ").toLowerCase() })}
+        </span>
+      );
+    }
+    if (room.status !== "available") return <span className="font-semibold text-ink">{t(`rooms.status.${room.status}`)}</span>;
+    const free = freeBedsOf(bedsOf(room));
+    if (room.beds.length === 0) return "—";
+    return free === 0 ? t("rooms.note.full") : free === 1 ? t("rooms.note.freeOne") : t("rooms.note.freeMany", { count: free });
+  };
+
+  const roomName = (room: Room) => `${dormitoryName(room.dormitoryId)} · ${room.number}`;
+  const open = (room: Room) => {
+    setOpenId(room.id);
+    setNote(null);
+  };
+  const chip = (on: boolean) => cx("min-h-11 rounded-lg border px-3.5 text-sm font-medium transition focus:outline-none focus-visible:ring-4 focus-visible:ring-ring", on ? "border-2 border-ink bg-surface-2 text-ink" : "border-line text-ink-2 hover:border-line-strong hover:text-ink");
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-ink">{t("rooms.occupancy.title")}</h2>
-        <button type="button" className={adding ? btn.secondary : btn.primary} aria-expanded={adding} onClick={() => { setAdding(!adding); setNote(null); }}>
-          {adding ? t("rooms.dialog.close") : t("rooms.add")}
-        </button>
-      </div>
-
       {note && !openRoom && <div className="mb-5"><Alert tone={note.tone}>{note.text}</Alert></div>}
 
-      {adding && (
-        <AddRooms
-          data={data}
-          busy={busy}
-          onAdd={(work, done) => act(work, done, () => setAdding(false))}
-        />
-      )}
-
       {/* The counts, all worked out from the rooms below. */}
-      <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-6">
+      <dl className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
         {counts.map((c) => (
-          <Card key={c.label} className="p-4">
-            <dt className="text-xs font-medium text-muted">{c.label}</dt>
-            <dd className="mt-1 text-2xl font-bold tabular-nums text-ink">{c.value}</dd>
-          </Card>
+          <div key={c.label} className={cx("rounded-xl border bg-surface p-4", c.alert ? "border-2 border-ink" : c.strong ? "border-ink" : "border-line")}>
+            <dt className={cx("flex items-center gap-1.5 text-sm", c.strong || c.alert ? "font-semibold text-ink" : "text-muted")}>
+              {c.alert && <Icon.Alert width={14} height={14} />}
+              {c.label}
+            </dt>
+            <dd className="mt-0.5 text-2xl font-bold tabular-nums text-ink">{c.value}</dd>
+          </div>
         ))}
       </dl>
 
-      <div className="mb-6 grid gap-6 lg:grid-cols-2">
-        <Card className="space-y-5 p-5">
-          {bar(all, t("rooms.occupancy.all"))}
-          {dormitories.map((d) => bar(occupancyOf(rooms.filter((room) => room.dormitoryId === d.id).map(bedsOf)), d.name))}
+      {withoutBed > 0 && <div className="mb-5"><Alert tone="info">{t("rooms.noBedAlert", { count: withoutBed })}</Alert></div>}
+
+      <div className="mb-5 grid gap-5 lg:grid-cols-3">
+        <Card className="p-5 lg:col-span-2">
+          <h2 className="text-base font-semibold text-ink">{t("rooms.occupancy.title")}</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {occupancyCard(all, t("rooms.occupancy.all"))}
+            {dormitories.map((d) => occupancyCard(occupancyOf(rooms.filter((room) => room.dormitoryId === d.id).map(bedsOf)), d.name))}
+          </div>
         </Card>
-        <Card className="overflow-x-auto">
-          <h3 className="px-5 pt-5 text-base font-semibold text-ink">{t("rooms.types.title")}</h3>
-          <table className="mt-2 w-full text-sm">
+        <Card className="overflow-x-auto p-5">
+          <h2 className="text-base font-semibold text-ink">{t("rooms.types.title")}</h2>
+          <table className="mt-3 w-full text-sm">
             <thead>
               <tr className={headCls}>
-                <th className={th}>{t("rooms.col.type")}</th>
-                <th className={th}>{t("rooms.col.rooms")}</th>
-                <th className={th}>{t("rooms.col.beds")}</th>
-                <th className={th}>{t("rooms.col.filled")}</th>
-                <th className={th}>{t("rooms.col.free")}</th>
+                <th className="py-2.5 pr-2 font-medium">{t("rooms.col.type")}</th>
+                <th className={cx("px-2 py-2.5 font-medium", num)}>{t("rooms.col.rooms")}</th>
+                <th className={cx("px-2 py-2.5 font-medium", num)}>{t("rooms.col.beds")}</th>
+                <th className={cx("px-2 py-2.5 font-medium", num)}>{t("rooms.col.filled")}</th>
+                <th className={cx("py-2.5 pl-2 font-medium", num)}>{t("rooms.col.free")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {typeRows.map((row) => (
                 <tr key={row.roomTypeId}>
-                  <td className={cx(td, "font-medium text-ink")}>{row.name}</td>
-                  <td className={td}>{row.rooms}</td>
-                  <td className={td}>{row.beds}</td>
-                  <td className={td}>{row.filled}</td>
-                  <td className={td}>{row.free}</td>
+                  <td className="py-3 pr-2 font-semibold text-ink">{typeLabel(row.roomTypeId, row.name)}</td>
+                  <td className={cx("px-2 py-3 text-ink-2", num)}>{row.rooms}</td>
+                  <td className={cx("px-2 py-3 text-ink-2", num)}>{row.beds}</td>
+                  <td className={cx("px-2 py-3 text-ink-2", num)}>{row.filled}</td>
+                  <td className={cx("py-3 pl-2 text-ink-2", num)}>{row.free}</td>
                 </tr>
               ))}
             </tbody>
@@ -213,103 +225,124 @@ export function RoomsBoard({ data, reload }: { data: Accommodation; reload: () =
         </Card>
       </div>
 
-      <h2 className="mb-3 text-lg font-semibold text-ink">{t("rooms.list.title")}</h2>
-      <Card className="mb-4 grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label={t("rooms.filter.dormitory")} htmlFor="rooms-dormitory">
-          <select id="rooms-dormitory" value={dormitoryId} onChange={(e) => setDormitoryId(e.target.value)} className={selectCls}>
-            <option value="">{t("rooms.filter.allDormitories")}</option>
-            {dormitories.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
-        </Field>
-        <Field label={t("rooms.filter.type")} htmlFor="rooms-type">
-          <select id="rooms-type" value={roomTypeId} onChange={(e) => setRoomTypeId(e.target.value)} className={selectCls}>
-            <option value="">{t("rooms.filter.allTypes")}</option>
-            {roomTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
-          </select>
-        </Field>
-        <Field label={t("rooms.filter.search")} htmlFor="rooms-search">
-          <input id="rooms-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={60} className={inputCls} />
-        </Field>
-        <label htmlFor="rooms-free" className="flex min-h-11 items-center gap-2.5 self-end text-sm font-medium text-ink-2">
-          <input id="rooms-free" type="checkbox" checked={freeBed} onChange={(e) => setFreeBed(e.target.checked)} className={checkCls} />
-          {t("rooms.filter.freeBed")}
-        </label>
-      </Card>
-      <p className="mb-3 text-sm text-muted" aria-live="polite">{t("rooms.list.shown", { shown: shown.length, total: rooms.length })}</p>
-
-      {shown.length === 0 ? (
-        <EmptyState title={t("rooms.list.empty.title")} body={t("rooms.list.empty.body")} />
-      ) : (
-        <>
-          {/* On a phone each room is a card; from medium width a table. */}
-          <ul className="space-y-3 md:hidden">
-            {shown.map((room) => (
-              <li key={room.id}>
-                <Card className={cx("p-4", (room.repeatFaults.length > 0 || room.status !== "available") && "border-ink")}>
-                  {roomHead(room)}
-                  <div className="mt-3">{slots(room)}</div>
-                  <button type="button" className={cx(btn.secondary, "mt-3 w-full")} onClick={() => { setOpenId(room.id); setNote(null); }} aria-label={t("rooms.openRoom", { number: room.number })}>
-                    {t("rooms.open")}
-                  </button>
-                </Card>
-              </li>
+      <Card className="p-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+          <div className="min-w-0 flex-1">
+            <Field label={t("rooms.search")} htmlFor="rooms-search">
+              <input id="rooms-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={60} className={inputCls} />
+            </Field>
+          </div>
+          <div role="group" aria-label={t("rooms.chips")} className="flex flex-wrap gap-2">
+            <button type="button" aria-pressed={!roomTypeId && !freeBed} className={chip(!roomTypeId && !freeBed)} onClick={() => { setRoomTypeId(""); setFreeBed(false); }}>
+              {t("rooms.chip.all")}
+            </button>
+            {typeChips.map((type) => (
+              <button key={type.id} type="button" aria-pressed={roomTypeId === type.id} className={chip(roomTypeId === type.id)} onClick={() => setRoomTypeId(roomTypeId === type.id ? "" : type.id)}>
+                {type.name}
+              </button>
             ))}
-          </ul>
-          <Card className="hidden overflow-x-auto md:block">
+            <button type="button" aria-pressed={freeBed} className={chip(freeBed)} onClick={() => setFreeBed(!freeBed)}>
+              {t("rooms.chip.free")}
+            </button>
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-muted" aria-live="polite">{t("rooms.list.shown", { shown: shown.length, total: rooms.length })}</p>
+
+        {shown.length === 0 ? (
+          <div className="mt-4"><EmptyState title={t("rooms.list.empty.title")} body={t("rooms.list.empty.body")} /></div>
+        ) : (
+          <>
+            {/* On a phone each room is a card; from large width a table, as in the prototype. */}
+            <ul className="mt-4 space-y-3 lg:hidden">
+              {shown.map((room) => (
+                <li key={room.id} className={cx("rounded-xl border p-4", room.repeatFaults.length > 0 ? "border-2 border-ink bg-surface-2" : "border-line")}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <button type="button" className="inline-flex min-h-11 items-center text-left font-bold text-ink underline underline-offset-4" onClick={() => open(room)} aria-label={t("rooms.openRoom", { number: room.number })}>
+                      {roomName(room)}
+                    </button>
+                    <p className="text-sm text-muted">{room.roomTypeName} · {t("rooms.used", { filled: room.occupiedToday, places: room.beds.length })}</p>
+                  </div>
+                  <div className="mt-2">{slots(room)}</div>
+                  <p className="mt-3 text-sm text-ink-2">{noteOf(room)}</p>
+                  <p className="mt-1 text-xs text-muted">{t("rooms.col.openFaults")}: {room.openFaults} · {t("rooms.col.reports60")}: {room.reports60}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-2 hidden overflow-x-auto lg:block">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className={headCls}>
+                    <th className={th}>{t("rooms.col.room")}</th>
+                    <th className={th}>{t("rooms.col.type")}</th>
+                    <th className={th}>{t("rooms.col.beds")}</th>
+                    <th className={cx(th, num)}>{t("rooms.col.used")}</th>
+                    <th className={cx(th, num)}>{t("rooms.col.openFaults")}</th>
+                    <th className={cx(th, num)}>{t("rooms.col.reports60")}</th>
+                    <th className={th}>{t("rooms.col.note")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {shown.map((room) => (
+                    <tr key={room.id} className={cx(room.repeatFaults.length > 0 && "bg-surface-2")}>
+                      <td className={td}>
+                        <button type="button" className="text-left font-bold text-ink underline-offset-4 hover:underline focus:outline-none focus-visible:underline" onClick={() => open(room)} aria-label={t("rooms.openRoom", { number: room.number })}>
+                          {roomName(room)}
+                        </button>
+                      </td>
+                      <td className={td}>{room.roomTypeName}</td>
+                      <td className={td}>{slots(room)}</td>
+                      <td className={cx(td, num, "whitespace-nowrap")}>{t("rooms.used", { filled: room.occupiedToday, places: room.beds.length })}</td>
+                      <td className={cx(td, num)}>{room.openFaults}</td>
+                      <td className={cx(td, num)}>{room.reports60}</td>
+                      <td className={td}>{noteOf(room)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+        <p className="mt-4 text-xs text-muted">{t("rooms.footnote")}</p>
+      </Card>
+
+      <Card className="mt-5 p-5">
+        <h2 className="text-base font-semibold text-ink">{t("rooms.shared.title")}</h2>
+        {sharedAreas.length === 0 ? (
+          <p className="mt-2 text-sm text-ink-2">{t("rooms.shared.empty")}</p>
+        ) : (
+          <div className="mt-2 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className={headCls}>
-                  <th className={th}>{t("rooms.col.room")}</th>
-                  <th className={th}>{t("rooms.col.beds")}</th>
-                  <th className={th}><span className="sr-only">{t("rooms.open")}</span></th>
+                  <th className={th}>{t("rooms.col.area")}</th>
+                  <th className={cx(th, num)}>{t("rooms.col.openFaults")}</th>
+                  <th className={cx(th, num)}>{t("rooms.col.reports60")}</th>
+                  <th className={th}>{t("rooms.col.note")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {shown.map((room) => (
-                  <tr key={room.id}>
-                    <td className={td}>{roomHead(room)}</td>
-                    <td className={td}>{slots(room)}</td>
-                    <td className={cx(td, "text-right")}>
-                      <button type="button" className={btn.secondary} onClick={() => { setOpenId(room.id); setNote(null); }} aria-label={t("rooms.openRoom", { number: room.number })}>
-                        {t("rooms.open")}
-                      </button>
+                {sharedAreas.map((row) => (
+                  <tr key={`${row.dormitoryId}-${row.area}`} className={cx(row.repeat.length > 0 && "bg-surface-2")}>
+                    <td className={cx(td, "font-bold text-ink")}>{row.dormitoryName || "—"} · {areaLabel(row.area)}</td>
+                    <td className={cx(td, num)}>{row.open}</td>
+                    <td className={cx(td, num)}>{row.recent}</td>
+                    <td className={td}>
+                      {row.repeat.length > 0 ? (
+                        <span className="inline-flex items-start gap-1.5 font-bold text-ink">
+                          <Icon.Alert width={14} height={14} className="mt-0.5 shrink-0" />
+                          {t("rooms.mark.repeat", { kinds: row.repeat.map(categoryLabel).join(", ").toLowerCase() })}
+                        </span>
+                      ) : (
+                        t("rooms.shared.noIssues")
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </Card>
-        </>
-      )}
-
-      <h2 className="mb-1 mt-8 text-lg font-semibold text-ink">{t("rooms.shared.title")}</h2>
-      <p className="mb-3 text-sm text-muted">{t("rooms.shared.body")}</p>
-      {sharedAreas.length === 0 ? (
-        <p className="text-sm text-ink-2">{t("rooms.shared.empty")}</p>
-      ) : (
-        <Card className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className={headCls}>
-                <th className={th}>{t("rooms.col.dormitory")}</th>
-                <th className={th}>{t("rooms.col.area")}</th>
-                <th className={th}>{t("rooms.col.open")}</th>
-                <th className={th}>{t("rooms.col.repeat")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {sharedAreas.map((row) => (
-                <tr key={`${row.dormitoryId}-${row.area}`}>
-                  <td className={td}>{row.dormitoryName || "—"}</td>
-                  <td className={cx(td, "font-medium text-ink")}>{areaLabel(row.area)}</td>
-                  <td className={td}>{row.open}</td>
-                  <td className={cx(td, row.repeat.length > 0 && "font-semibold text-ink")}>{row.repeat.length ? row.repeat.map(categoryLabel).join(", ") : "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-      )}
+          </div>
+        )}
+      </Card>
 
       {openRoom && (
         <RoomDialog
@@ -511,117 +544,5 @@ function RoomDialog({
         </form>
       </div>
     </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Adding one room or a range of rooms                                 */
-/* ------------------------------------------------------------------ */
-
-function AddRooms({ data, busy, onAdd }: { data: Accommodation; busy: boolean; onAdd: (work: () => Promise<unknown>, done: string | (() => string)) => void }) {
-  const { t } = useWords();
-  const dormitories = data.dormitories.filter((d) => d.active);
-  const types = data.roomTypes.filter((type) => type.active);
-  const [mode, setMode] = useState<"one" | "range">("one");
-  const [dormitoryId, setDormitoryId] = useState(dormitories[0]?.id ?? "");
-  const [typeId, setTypeId] = useState(types[0]?.id ?? "");
-  const [floor, setFloor] = useState("");
-  const [number, setNumber] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [places, setPlaces] = useState("2");
-  const [bathroom, setBathroom] = useState(false);
-  const [kitchen, setKitchen] = useState(false);
-
-  const letters = bedLetters(Number(places)).join(", ") || "—";
-  const range = mode === "range" && from.trim() && to.trim() ? roomNumbersInRange(from, to) : null;
-  const floorValue = floor.trim() === "" ? null : Number(floor);
-
-  const submit = () => {
-    if (mode === "one") {
-      onAdd(() => saveRoom(null, { dormitoryId, number, floor: floorValue, roomTypeId: typeId, capacity: Number(places), active: true, status: "available", ownBathroom: bathroom, ownKitchen: kitchen, note: null }), t("rooms.done.added"));
-      return;
-    }
-    // The answer names the numbers that were added and those the dormitory had already.
-    let outcome = { created: [] as string[], skipped: [] as string[] };
-    onAdd(
-      async () => {
-        outcome = await addRoomRange({ dormitoryId, from, to, floor: floorValue, roomTypeId: typeId, capacity: Number(places), ownBathroom: bathroom, ownKitchen: kitchen });
-      },
-      () => t("rooms.done.range", { created: outcome.created.length, skipped: outcome.skipped.length ? outcome.skipped.join(", ") : "—" }),
-    );
-  };
-
-  return (
-    <Card className="ui-fade-up mb-6 p-5">
-      <h3 className="text-base font-semibold text-ink">{t("rooms.add")}</h3>
-      <form className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <fieldset className="sm:col-span-2 lg:col-span-3">
-          <legend className="mb-1.5 text-sm font-medium text-ink-2">{t("rooms.add.how")}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:max-w-md">
-            {(["one", "range"] as const).map((value) => (
-              <label key={value} className={cx("flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 py-2.5 text-center text-sm font-semibold transition focus-within:ring-4 focus-within:ring-ring", mode === value ? "border-brand bg-brand-soft text-brand-ink" : "border-line text-ink-2 hover:border-line-strong")}>
-                <input type="radio" name="add-mode" value={value} checked={mode === value} onChange={() => setMode(value)} className="sr-only" />
-                {t(`rooms.add.${value}`)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <Field label={t("rooms.field.dormitory")} required htmlFor="add-dormitory">
-          <select id="add-dormitory" value={dormitoryId} onChange={(e) => setDormitoryId(e.target.value)} className={selectCls}>
-            <option value="">{t("rooms.field.choose")}</option>
-            {dormitories.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
-        </Field>
-        <Field label={t("rooms.field.floor")} htmlFor="add-floor">
-          <input id="add-floor" type="number" value={floor} onChange={(e) => setFloor(e.target.value)} min={-5} max={100} className={inputCls} />
-        </Field>
-        {mode === "one" ? (
-          <Field label={t("rooms.field.number")} required htmlFor="add-number">
-            <input id="add-number" value={number} onChange={(e) => setNumber(e.target.value)} maxLength={20} className={inputCls} />
-          </Field>
-        ) : (
-          <>
-            <Field label={t("rooms.add.from")} required htmlFor="add-from">
-              <input id="add-from" inputMode="numeric" value={from} onChange={(e) => setFrom(e.target.value)} maxLength={6} className={inputCls} />
-            </Field>
-            <Field label={t("rooms.add.to")} required htmlFor="add-to">
-              <input id="add-to" inputMode="numeric" value={to} onChange={(e) => setTo(e.target.value)} maxLength={6} className={inputCls} />
-            </Field>
-          </>
-        )}
-        <Field label={t("rooms.field.type")} required htmlFor="add-type">
-          <select id="add-type" value={typeId} onChange={(e) => setTypeId(e.target.value)} className={selectCls}>
-            <option value="">{t("rooms.field.choose")}</option>
-            {types.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
-          </select>
-        </Field>
-        <Field label={t("rooms.field.places")} required htmlFor="add-places">
-          <input id="add-places" type="number" value={places} onChange={(e) => setPlaces(e.target.value)} min={1} max={MAX_ROOM_CAPACITY} className={inputCls} />
-        </Field>
-        <div className="flex flex-wrap items-end gap-x-5">
-          <label htmlFor="add-bathroom" className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-ink-2">
-            <input id="add-bathroom" type="checkbox" checked={bathroom} onChange={(e) => setBathroom(e.target.checked)} className={checkCls} />
-            {t("rooms.mark.bathroom")}
-          </label>
-          <label htmlFor="add-kitchen" className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-ink-2">
-            <input id="add-kitchen" type="checkbox" checked={kitchen} onChange={(e) => setKitchen(e.target.checked)} className={checkCls} />
-            {t("rooms.mark.kitchen")}
-          </label>
-        </div>
-
-        {/* What will be created, before anything is sent. */}
-        <div className="rounded-lg border border-line-strong bg-surface-2 px-3.5 py-2.5 text-sm text-ink-2 sm:col-span-2 lg:col-span-3" aria-live="polite">
-          {range && "problem" in range && <p className="font-medium text-ink">{range.problem}</p>}
-          {range && "numbers" in range && <p>{t("rooms.add.preview", { count: range.numbers.length, first: range.numbers[0], last: range.numbers[range.numbers.length - 1] })}</p>}
-          <p>{t("rooms.add.bedsEach", { letters })}</p>
-        </div>
-        <div className="sm:col-span-2 lg:col-span-3">
-          <button type="submit" disabled={busy || !dormitoryId || !typeId || (mode === "one" ? !number.trim() : !range || "problem" in range)} className={btn.primary}>
-            {busy ? <><Spinner /> {t("rooms.working")}</> : t("rooms.add.button")}
-          </button>
-        </div>
-      </form>
-    </Card>
   );
 }

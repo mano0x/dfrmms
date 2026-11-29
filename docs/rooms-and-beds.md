@@ -12,6 +12,37 @@ project pass on this code in one run, and the page was checked in a browser
 (section 9). Waits for the owner's approval. Not merged into `main` and not
 deployed.
 
+## 0. The layout follows the owner's prototype
+
+On 2026-11-29, after seeing the first version of this page, the owner sent a
+prototype of the administrator's pages (decision D62; `docs/prototype/admin`,
+the pictures `phase2-rooms-and-beds`, `phase2-add-room`,
+`phase2-add-room-several` and `phase2-add-room-confirmation`). The Rooms page
+and a new page "Add room" (`/admin/accommodation/add`) were rebuilt to follow
+its layout, its order and its wording. What the pages do did not change.
+
+Where the prototype and an earlier decision disagree, the earlier decision
+wins:
+
+| The prototype | This site | Why |
+|---|---|---|
+| Orange for a repeated fault | A grey band, bold text, a thick border and an icon | The site is black, white and grey |
+| Four fixed room types: Single, Double, Triple, Custom | The room types the administrator manages, shown as the same cards with their usual number of beds, and a field for the number of beds | Room types as rows were decided earlier (D59) |
+| A custom room has 1 to 6 beds | A room has 1 to 12 beds | The limit of module A2 |
+| "Print room QR codes" | Not shown | QR codes are "only if I ask later" in the upgrade document |
+| Column "Last inspection" for common areas | Not shown | The site stores no inspections |
+| "Setting up a whole building?" with a spreadsheet | Not shown | Import from a file is parked |
+| The floor is required | The floor is optional | The rule of module A2 |
+| No word about residents without a bed | A line "Residents without a bed: 7" | Beds are chosen by hand (D58), so somebody must see who has none |
+
+The usual number of beds of a type (`usualPlaces` in `lib/beds.ts`) is taken
+from the rooms of that type that exist, or from its name when it has none. It
+only fills in the form; the server stores what the administrator sends.
+
+The three older sections of the page (who lives where, dormitories, room
+types) have no place in the prototype. They are reached by three quiet links
+under the list until Phase 3 moves who lives where to the Students page.
+
 ## 1. Purpose
 
 Until now a resident lived in a room, and a room had a number of places.
@@ -151,8 +182,8 @@ rooms with a free bed", and searched by room number or resident's name
 
 ## 9. Tests
 
-Unit tests (`npm test` on 2026-11-29: **529 of 529** over 23 files):
-`tests/unit/beds.test.ts` (57 tests): the letters of the beds; bed IDs; the
+Unit tests (`npm test` on 2026-11-29, after the rebuild of section 0:
+**537 of 537** over 23 files): `tests/unit/beds.test.ts` (65 tests): the letters of the beds; bed IDs; the
 plan for more and fewer places; the state of a bed, including stays that are
 over, cancelled or not started; who can be given which bed; blocking and
 retiring; the numbers, including "9 of 17 beds filled, 8 free" and odd data;
@@ -216,6 +247,12 @@ inside a room the form kept the resident or the reason chosen for it (it
 is now cleared after a change that worked). Both were checked again in the
 browser. The server tests were run before these two corrections; they
 change the page only, no server code.
+
+After the rebuild of section 0 the two pages were looked at beside the
+pictures at 1440 px and at 360 px (see the log in `docs/dfrmms-progress.md`).
+**The server tests were not run again after that rebuild.** It added two
+fields to what the server sends and two options to a range; nothing else on
+the server changed.
 
 Not tested: adding a room or a range by sending the form in a browser (the
 server tests do it); changing a room's details in a browser; the table

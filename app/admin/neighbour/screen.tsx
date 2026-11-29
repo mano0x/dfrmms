@@ -122,7 +122,7 @@ export default function AdminNeighbourPage() {
   );
 
   return (
-    <AppShell role="admin" name={user.name || user.email} detail="Administrator" onSignOut={() => signOut().then(() => router.push("/"))}>
+    <AppShell role="admin" name={user.name || user.email} onSignOut={() => signOut().then(() => router.push("/"))}>
       <PageHeader
         title="Neighbour notices"
         subtitle="Confidential notices from residents about shared areas. Residents see a notice only after you publish it, and never see who sent it."

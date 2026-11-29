@@ -85,7 +85,7 @@ export default function AdminFreePage() {
   const shown = items.filter((i) => (filter === "all" ? true : filter === "reported" ? i.openReports.length > 0 : i.status === filter));
 
   return (
-    <AppShell role="admin" name={user.name || user.email} detail="Administrator" onSignOut={() => signOut().then(() => router.push("/"))}>
+    <AppShell role="admin" name={user.name || user.email} onSignOut={() => signOut().then(() => router.push("/"))}>
       <PageHeader title="Free stuff" subtitle="Items residents give away to each other. Review reported items and remove those that break the dormitory rules." />
 
       <StatGrid

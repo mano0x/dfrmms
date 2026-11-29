@@ -69,7 +69,7 @@ export default function AdminEventsPage() {
   };
 
   return (
-    <AppShell role="admin" name={user.name || user.email} detail="Administrator" onSignOut={() => signOut().then(() => router.push("/"))}>
+    <AppShell role="admin" name={user.name || user.email} onSignOut={() => signOut().then(() => router.push("/"))}>
       <PageHeader title={message("events.title")} subtitle={message("events.subtitle")} />
 
       <Card className="mb-6 p-5">

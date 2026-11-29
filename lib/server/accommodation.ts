@@ -192,6 +192,8 @@ export type RoomBoardView = RoomView & {
   withoutBed: { allocationId: string; residentName: string }[];
   /** Faults in this room that are not finished. */
   openFaults: number;
+  /** Fault reports about this room in the last 60 days. */
+  reports60: number;
   /** Kinds of fault reported in this room more than once in the last 60 days. */
   repeatFaults: string[];
 };
@@ -267,6 +269,7 @@ export async function listAccommodation(actor: Actor): Promise<AccommodationData
             .filter((s) => allocationState(s, on) === "current" && !roomBeds.some((b) => b.id === s.bedId))
             .map((s) => ({ allocationId: s.id, residentName: nameOf(s.residentId) })),
           openFaults: marks?.open ?? 0,
+          reports60: marks?.recent ?? 0,
           repeatFaults: marks?.repeat ?? [],
         };
       })
@@ -357,7 +360,7 @@ type DormitoryFields = { name: string; address?: string | null; latitude?: numbe
 type RoomTypeFields = { name: string; active: boolean };
 type RoomFacts = { status?: RoomStatus; ownBathroom: boolean; ownKitchen: boolean; note?: string | null };
 type RoomFields = { dormitoryId: string; number: string; floor?: number | null; roomTypeId: string; capacity: number; active: boolean } & RoomFacts;
-type RoomRangeFields = { dormitoryId: string; from: string; to: string; floor?: number | null; roomTypeId: string; capacity: number; ownBathroom: boolean; ownKitchen: boolean };
+type RoomRangeFields = { dormitoryId: string; from: string; to: string; floor?: number | null; roomTypeId: string; capacity: number; ownBathroom: boolean; ownKitchen: boolean; underRepair: boolean; note?: string | null };
 type AllocationFields = { residentId: string; roomId: string; startDate: string; endDate?: string | null; rentOverrideCents?: number | null; bedId?: string | null };
 
 async function refuseSameName(target: Target, name: string, exceptId: string | null, what: string) {
@@ -520,7 +523,10 @@ export async function createRoomRange(actor: Actor, body: unknown): Promise<{ cr
   const skipped = range.numbers.filter((number) => taken.has(roomNumberKey(number)));
   for (const number of wanted) {
     try {
-      await addRoom(dormitory, roomType, { number, floor: input.floor, capacity: input.capacity, active: true, ownBathroom: input.ownBathroom, ownKitchen: input.ownKitchen });
+      await addRoom(dormitory, roomType, {
+        number, floor: input.floor, capacity: input.capacity, active: true, status: input.underRepair ? "under-repair" : "available",
+        ownBathroom: input.ownBathroom, ownKitchen: input.ownKitchen, note: input.note,
+      });
       created.push(number);
     } catch (err) {
       // Somebody added this number in the meantime: it is there, which is what was asked for.

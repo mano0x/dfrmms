@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { INBOX_CHANGED, fetchInbox } from "@/lib/community";
-import { tabsFor, type Role } from "@/lib/roles";
+import { homeOf, tabsFor, type Role } from "@/lib/roles";
 import { useWords } from "@/lib/LanguageContext";
 
 /**
@@ -32,30 +32,26 @@ export function SectionNav({ role }: { role: Role }) {
 
   return (
     <nav aria-label={t("shell.sections")} className="border-b border-line bg-surface">
-      <ul className="mx-auto flex max-w-6xl items-stretch overflow-x-auto px-4 [scrollbar-width:thin] sm:px-6">
-        {groups.map((group, index) => (
+      <ul className="mx-auto flex max-w-7xl items-stretch overflow-x-auto px-4 [scrollbar-width:thin] sm:px-6">
+        {groups.map((group) => (
           <li
             key={group.name ?? "other"}
             role={group.name ? "group" : undefined}
             aria-label={group.name ? t(group.name) : undefined}
-            className={`flex shrink-0 items-stretch ${index > 0 ? "ml-1.5 border-l border-line pl-1.5" : ""}`}
+            className="flex shrink-0 items-stretch"
           >
-            {/* The group names are shown where the bar is wide enough; narrower screens keep the dividing lines. Screen readers always get the name. */}
-            {group.name && (
-              <span aria-hidden className="hidden items-center pl-1 text-[11px] font-semibold uppercase tracking-wide text-muted xl:flex">
-                {t(group.name)}
-              </span>
-            )}
+            {/* One plain row of tabs, as in the owner's prototype. The groups are kept for screen readers, which are given each group's name. */}
             <ul className="flex items-stretch">
               {group.tabs.map((tab) => {
-                const on = pathname === tab.href;
+                // A page under a tab keeps that tab marked. The first page of a role is matched exactly, because every page of the role is under it.
+                const on = pathname === tab.href || (tab.href !== homeOf(role) && pathname.startsWith(`${tab.href}/`));
                 return (
                   <li key={tab.href} className="flex">
                     <Link
                       href={tab.href}
                       aria-current={on ? "page" : undefined}
-                      className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-2.5 py-3 text-sm font-medium transition focus:outline-none focus-visible:bg-surface-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
-                        on ? "border-ink text-ink" : "border-transparent text-ink-2 hover:text-ink"
+                      className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-sm transition focus:outline-none focus-visible:bg-surface-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                        on ? "border-ink font-semibold text-ink" : "border-transparent font-medium text-ink-2 hover:text-ink"
                       }`}
                     >
                       {t(tab.label)}

@@ -180,9 +180,9 @@ export function occupancyByType(rooms: readonly (RoomBeds & { roomTypeId: string
 
 export type RoomFilter = { dormitoryId?: string; roomTypeId?: string; freeBed?: boolean; q?: string };
 
-/** Does a room pass the filters of the page? The search looks at the room number and at the names of its residents. */
+/** Does a room pass the filters of the page? The search looks at the room number, the name of the dormitory and the names of the residents. */
 export function roomMatches(
-  room: RoomBeds & { dormitoryId: string; roomTypeId: string; number: string; residentNames: readonly string[] },
+  room: RoomBeds & { dormitoryId: string; roomTypeId: string; number: string; residentNames: readonly string[]; dormitoryName?: string },
   filter: RoomFilter,
 ): boolean {
   if (filter.dormitoryId && room.dormitoryId !== filter.dormitoryId) return false;
@@ -190,7 +190,30 @@ export function roomMatches(
   if (filter.freeBed && freeBedsOf(room) === 0) return false;
   const q = (filter.q ?? "").trim().toLowerCase();
   if (!q) return true;
-  return room.number.toLowerCase().includes(q) || room.residentNames.some((name) => name.toLowerCase().includes(q));
+  return [room.number, room.dormitoryName ?? "", ...room.residentNames].some((text) => text.toLowerCase().includes(q));
+}
+
+/**
+ * The number of beds a room of this type usually has, for filling in the
+ * form and for the words "2 beds" beside a type. Taken from the rooms of
+ * the type that exist: the number most of them have. A type without rooms
+ * is read from its name (single, double, triple, quad). Null when neither
+ * says anything. This only suggests: the administrator sets the number,
+ * and the server stores what was sent.
+ */
+export function usualPlaces(typeName: string, placesOfRooms: readonly number[]): number | null {
+  if (placesOfRooms.length) {
+    const counts = new Map<number, number>();
+    for (const places of placesOfRooms) counts.set(places, (counts.get(places) ?? 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+  }
+  const words: [RegExp, number][] = [[/\b(single|one)\b/i, 1], [/\b(double|twin|two)\b/i, 2], [/\b(triple|three)\b/i, 3], [/\b(quad|four)\b/i, 4]];
+  return words.find(([word]) => word.test(typeName))?.[1] ?? null;
+}
+
+/** Room types in the order people expect: the fewest beds first (single, double, triple), then by name. A type nothing is known about comes last. */
+export function byUsualPlaces<T extends { name: string }>(types: readonly T[], placesOf: (type: T) => number | null): T[] {
+  return [...types].sort((a, b) => (placesOf(a) ?? Number.MAX_SAFE_INTEGER) - (placesOf(b) ?? Number.MAX_SAFE_INTEGER) || a.name.localeCompare(b.name));
 }
 
 /* ------------------------------------------------------------------ */
@@ -219,13 +242,13 @@ const repeated = (faults: readonly FaultMark[]): string[] => {
   return [...counts].filter(([, count]) => count > 1).map(([category]) => category).sort();
 };
 
-export type RoomFaults = { open: number; repeat: string[] };
+export type RoomFaults = { open: number; recent: number; repeat: string[] };
 
 /**
- * For every room with a fault: how many are not finished, and which kinds
- * of fault were reported there more than once in the last 60 days (the
- * "repeat fault" of the upgrade document). Faults in shared areas are not
- * counted against a room.
+ * For every room with a fault: how many are not finished, how many were
+ * reported in the last 60 days, and which kinds of fault were reported
+ * there more than once in that time (the "repeat fault" of the upgrade
+ * document). Faults in shared areas are not counted against a room.
  */
 export function faultsByRoom(faults: readonly FaultMark[], now: Date): Map<string, RoomFaults> {
   const byRoom = new Map<string, FaultMark[]>();
@@ -235,15 +258,16 @@ export function faultsByRoom(faults: readonly FaultMark[], now: Date): Map<strin
   }
   const result = new Map<string, RoomFaults>();
   for (const [roomId, list] of byRoom) {
-    const marks = { open: list.filter((fault) => isActiveStatus(fault.status)).length, repeat: repeated(list.filter((fault) => isRecent(fault, now))) };
-    if (marks.open || marks.repeat.length) result.set(roomId, marks);
+    const recent = list.filter((fault) => isRecent(fault, now));
+    const marks = { open: list.filter((fault) => isActiveStatus(fault.status)).length, recent: recent.length, repeat: repeated(recent) };
+    if (marks.open || marks.recent) result.set(roomId, marks);
   }
   return result;
 }
 
-export type SharedAreaRow = { dormitoryId: string; area: string; open: number; repeat: string[] };
+export type SharedAreaRow = { dormitoryId: string; area: string; open: number; recent: number; repeat: string[] };
 
-/** The same for the shared areas: one line per dormitory and area that has an unfinished or a repeated fault. */
+/** The same for the shared areas: one line per dormitory and area that has an unfinished fault or a report in the last 60 days. */
 export function faultsBySharedArea(faults: readonly FaultMark[], now: Date): SharedAreaRow[] {
   const byPlace = new Map<string, FaultMark[]>();
   for (const fault of faults) {
@@ -254,9 +278,10 @@ export function faultsBySharedArea(faults: readonly FaultMark[], now: Date): Sha
   return [...byPlace]
     .map(([key, list]) => {
       const [dormitoryId, area] = key.split("\n");
-      return { dormitoryId, area, open: list.filter((fault) => isActiveStatus(fault.status)).length, repeat: repeated(list.filter((fault) => isRecent(fault, now))) };
+      const recent = list.filter((fault) => isRecent(fault, now));
+      return { dormitoryId, area, open: list.filter((fault) => isActiveStatus(fault.status)).length, recent: recent.length, repeat: repeated(recent) };
     })
-    .filter((row) => row.open || row.repeat.length)
+    .filter((row) => row.open || row.recent)
     .sort((a, b) => a.dormitoryId.localeCompare(b.dormitoryId) || a.area.localeCompare(b.area));
 }
 
