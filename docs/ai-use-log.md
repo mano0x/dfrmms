@@ -464,3 +464,44 @@ the declaration as well.
   asked for earlier. Say so if one of them should be built after all.
 - The claim "the bug was not found in the real site" rests on reading the
   code, not on a click test.
+
+## 2026-11-29: Phase 1 of the upgrade, foundations
+
+**Module:** Phase 1 (FR-RO-01 to 06, FR-SET-01, FR-SEED-01, FR-UX-01, 02, 04).
+
+**What the AI generated or changed**
+
+- New: `lib/roles.ts`, `lib/settings.ts`, `lib/locale.ts`,
+  `lib/LanguageContext.tsx`, `lib/seed-plan.ts`, `lib/server/wardens.ts`,
+  `lib/server/page-guard.ts`, `components/LanguageSwitch.tsx`,
+  `components/SessionTrouble.tsx`, `app/warden/`, `scripts/seed-demo.mjs`,
+  five unit test files, `tests/api/roles.test.ts`, `docs/roles.md`.
+- Changed: the first screen (`app/page.tsx`) is now the one sign-in box;
+  `app/login/page.tsx` forwards to it; every page of a role was renamed
+  to `screen.tsx` and got a small server part `page.tsx`; the frame and
+  the tabs (`components/ui.tsx`, `components/SectionNav.tsx`); sign-in,
+  "who am I" and user creation on the server; the report list's scope;
+  the two text files (about 90 new texts each); the setup and test-user
+  scripts (prepared, not run).
+- All Lithuanian text was written by the AI and is an unchecked draft.
+
+**What the AI decided under D43 (recorded as D57, and in `docs/roles.md`)**
+
+- The warden's dormitory is one field on the profile row
+  (`wardenDormitoryId`), and the browser is given the name only.
+- The role check of a page is in the page itself, following the Next.js 16
+  documentation, not in a layout or the proxy.
+- A role sent at sign-in is ignored instead of refused.
+- The grey text colour was darkened (`#737373` to `#6b6b6b`) and the
+  shared controls made 44 px tall, for the rules of Part 2.
+- The seed creates no administrator and no fault reports.
+
+**What the author must review and verify**
+
+- Read `lib/roles.ts` (120 lines): it is the whole rule of who may open
+  what. Be able to explain `mayOpen` and why an unknown path is refused.
+- Know which behaviour changed on purpose: a wrong role chosen at sign-in
+  is no longer an error, because there is nothing to choose.
+- The server tests of this phase had not been run when this entry was
+  written. Do not describe them as passing.
+- The Lithuanian text needs a native reader before real use.

@@ -15,10 +15,11 @@
  */
 import { z } from "zod";
 import type { Actor } from "./access";
+import { SETTINGS } from "./settings";
 
-export const AUTO_CLOSE_DAYS = 7;
+export const AUTO_CLOSE_DAYS = SETTINGS.autoCloseDays;
 /** How often a resident may send one report back as "not fixed". After that an administrator decides. */
-export const MAX_NOT_FIXED = 3;
+export const MAX_NOT_FIXED = SETTINGS.notFixedLimit;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

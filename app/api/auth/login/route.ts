@@ -7,10 +7,13 @@ import { clearAttempts, getAttemptState, recordFailedAttempt } from "@/lib/serve
 import { getProfile } from "@/lib/server/profiles";
 import { residenceFor } from "@/lib/server/accommodation";
 import { recordEvent } from "@/lib/server/events";
+import { wardenDormitoryOf } from "@/lib/server/wardens";
 
-const ROLE_NAME = { student: "student", technician: "technician", admin: "administrator" } as const;
-
-/** Sign in. On success the session is stored in an httpOnly cookie. */
+/**
+ * Sign in. One box for everybody: the caller sends an e-mail address and a
+ * password, and the role comes from the account alone. On success the
+ * session is stored in an httpOnly cookie.
+ */
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) {
     await recordEvent({ type: "origin-refused", outcome: "refused", detail: "POST /api/auth/login" }, request);
@@ -19,7 +22,7 @@ export async function POST(request: Request) {
 
   const parsed = loginSchema.safeParse(await readJson(request));
   if (!parsed.success) return fail(400, firstError(parsed));
-  const { email, password, role: selectedRole } = parsed.data;
+  const { email, password } = parsed.data;
 
   // Brute-force protection: refuse while the address is locked out.
   const attempts = await getAttemptState(email);
@@ -55,16 +58,15 @@ export async function POST(request: Request) {
       await endSession();
       return fail(403, "This account has no role yet. Ask your administrator to set it up.");
     }
-    if (role !== selectedRole) {
-      await endSession();
-      await recordEvent({ type: "sign-in-failed", outcome: "refused", actorId: user.$id, actorRole: role, detail: "Correct password, but another role was chosen on the sign-in page." }, request);
-      return fail(403, `This is a ${ROLE_NAME[role]} account, not a ${ROLE_NAME[selectedRole]} account. Go back and choose the right role.`);
-    }
 
     await clearAttempts(email);
     await setSessionCookie(secret);
     await recordEvent({ type: "sign-in", outcome: "ok", actorId: user.$id, actorRole: role }, request);
-    const [profile, residence] = await Promise.all([getProfile(user.$id), role === "student" ? residenceFor(user.$id) : null]);
+    const [profile, residence, wardenOf] = await Promise.all([
+      getProfile(user.$id),
+      role === "student" ? residenceFor(user.$id) : null,
+      role === "warden" ? wardenDormitoryOf(user.$id) : null,
+    ]);
     return ok({
       user: {
         uid: user.$id,
@@ -74,6 +76,7 @@ export async function POST(request: Request) {
         dormitory: residence?.dormitoryName ?? null,
         roomNumber: residence?.roomNumber ?? null,
         specialization: profile?.specialization ?? null,
+        wardenDormitory: wardenOf?.name ?? null,
       },
     });
   } catch {

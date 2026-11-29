@@ -5,13 +5,15 @@
  */
 import { z } from "zod";
 import { locationFields, locationProblem } from "./fault-location";
+import { ROLES, type Role } from "./roles";
+import { SETTINGS } from "./settings";
 
 /* ------------------------------------------------------------------ */
 /* Vocabulary                                                          */
 /* ------------------------------------------------------------------ */
 
-export const ROLES = ["student", "technician", "admin"] as const;
-export type Role = (typeof ROLES)[number];
+// The roles live in lib/roles.ts; they are passed on here because older modules import them from this file.
+export { ROLES, type Role };
 
 export const STATUS_VALUES = ["open", "assigned", "in-progress", "resolved", "closed"] as const;
 export type Status = (typeof STATUS_VALUES)[number];
@@ -23,9 +25,7 @@ export type Priority = (typeof PRIORITY_VALUES)[number];
 export const CLASSIFICATION_VALUES = ["normal", "urgent", "emergency"] as const;
 export type Classification = (typeof CLASSIFICATION_VALUES)[number];
 
-export const CATEGORY_VALUES = [
-  "electrical", "plumbing", "hvac", "structural", "internet", "furniture", "other",
-] as const;
+export const CATEGORY_VALUES = SETTINGS.faultCategories;
 export type Category = (typeof CATEGORY_VALUES)[number];
 
 /* ------------------------------------------------------------------ */
@@ -130,12 +130,7 @@ export function isAssignedTo(
  * These are configurable service targets of this system (a design decision),
  * not values taken from an external standard.
  */
-export const TARGET_HOURS: Record<Priority, number> = {
-  critical: 4,
-  high: 24,
-  medium: 72,
-  low: 168,
-};
+export const TARGET_HOURS: Record<Priority, number> = SETTINGS.targetHours;
 
 const HOUR_MS = 60 * 60 * 1000;
 

@@ -87,19 +87,22 @@ describe("sign-in", () => {
     expect(me.data.user).toMatchObject({ uid: "test-student1", role: "student" });
   });
 
-  it("signs in each role to its own role only", async () => {
+  it("FR-UX-01: one sign-in for everyone: the account alone decides the role", async () => {
     expect((await login("admin", "admin")).data.user.role).toBe("admin");
     expect((await login("tech1", "technician")).data.user.role).toBe("technician");
   });
 
-  it("refuses an account signing in under a different role and sets no cookie", async () => {
+  // Changed on purpose in Phase 1 of the upgrade: until then a role was chosen on the first screen and a wrong choice was refused.
+  it("FR-UX-01: a role sent by the browser is ignored and gives nobody another role", async () => {
     const asAdmin = await login("student1", "admin");
-    expect(asAdmin.status).toBe(403);
-    expect(asAdmin.setCookie).toBe("");
-    expect(asAdmin.data.error).toMatch(/student account/);
+    expect(asAdmin.status).toBe(200);
+    expect(asAdmin.data.user.role).toBe("student");
+    const me = await call("/api/auth/me", { cookie: asAdmin.cookie });
+    expect(me.data.user.role).toBe("student");
+    // The session is a student's: an administrator's list is refused.
+    expect((await call("/api/users", { cookie: asAdmin.cookie })).status).toBe(403);
     const asStudent = await login("tech1", "student");
-    expect(asStudent.status).toBe(403);
-    expect(asStudent.setCookie).toBe("");
+    expect(asStudent.data.user.role).toBe("technician");
   });
 
   it("gives the same answer for a wrong password and an unknown address", async () => {
@@ -113,9 +116,9 @@ describe("sign-in", () => {
   });
 
   it("rejects malformed input", async () => {
-    expect((await call("/api/auth/login", { method: "POST", body: { email: "x", password: "y", role: "student" } })).status).toBe(400);
-    expect((await call("/api/auth/login", { method: "POST", body: { email: account("student1"), password: PASSWORD } })).status).toBe(400);
-    expect((await call("/api/auth/login", { method: "POST", body: { email: account("student1"), password: PASSWORD, role: "owner" } })).status).toBe(400);
+    expect((await call("/api/auth/login", { method: "POST", body: { email: "x", password: "y" } })).status).toBe(400);
+    expect((await call("/api/auth/login", { method: "POST", body: { email: account("student1") } })).status).toBe(400);
+    expect((await call("/api/auth/login", { method: "POST", body: { email: account("student1"), password: "" } })).status).toBe(400);
     expect((await call("/api/auth/login", { method: "POST", rawBody: "{not json" })).status).toBe(400);
     expect((await call("/api/auth/login", { method: "POST", rawBody: "email=a&password=b", contentType: "application/x-www-form-urlencoded" })).status).toBe(400);
   });
@@ -187,7 +190,7 @@ describe("user management is for administrators only", () => {
     expect(r.data.users.find((u: { id: string }) => u.id === "test-tech1")).toMatchObject({ role: "technician", specialization: "Electrical" });
   });
 
-  it("lets an administrator create a user who can then sign in with that role only", async () => {
+  it("lets an administrator create a user who then signs in with the role the administrator gave", async () => {
     const s = await login("admin", "admin");
     const suffix = Date.now().toString(36);
     const body = newUser(suffix);
@@ -206,8 +209,10 @@ describe("user management is for administrators only", () => {
 
     const signIn = await call("/api/auth/login", { method: "POST", body: { email: body.email, password: body.password, role: "student" } });
     expect(signIn.status).toBe(200);
+    expect(signIn.data.user.role).toBe("student");
+    // Asking for another role changes nothing (FR-UX-01).
     const asAdmin = await call("/api/auth/login", { method: "POST", body: { email: body.email, password: body.password, role: "admin" } });
-    expect(asAdmin.status).toBe(403);
+    expect(asAdmin.data.user.role).toBe("student");
 
     const duplicate = await call("/api/users", { method: "POST", cookie: s.cookie, body });
     expect(duplicate.status).toBe(409);

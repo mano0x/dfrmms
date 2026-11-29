@@ -2,6 +2,7 @@ import { ok } from "@/lib/server/http";
 import { SessionUnavailable, getCaller, sessionUnavailableResponse } from "@/lib/server/session";
 import { getProfile } from "@/lib/server/profiles";
 import { residenceFor } from "@/lib/server/accommodation";
+import { wardenDormitoryOf } from "@/lib/server/wardens";
 
 /**
  * The signed-in user, or `{ user: null }` when there is no valid session.
@@ -17,7 +18,11 @@ export async function GET() {
     throw err;
   }
   if (!caller) return ok({ user: null });
-  const [profile, residence] = await Promise.all([getProfile(caller.id), caller.role === "student" ? residenceFor(caller.id) : null]);
+  const [profile, residence, wardenOf] = await Promise.all([
+    getProfile(caller.id),
+    caller.role === "student" ? residenceFor(caller.id) : null,
+    caller.role === "warden" ? wardenDormitoryOf(caller.id) : null,
+  ]);
   return ok({
     user: {
       uid: caller.id,
@@ -30,6 +35,8 @@ export async function GET() {
       dormitory: residence?.dormitoryName ?? null,
       roomNumber: residence?.roomNumber ?? null,
       specialization: profile?.specialization ?? null,
+      // The one dormitory a warden runs, by name. Null for everybody else.
+      wardenDormitory: wardenOf?.name ?? null,
     },
   });
 }

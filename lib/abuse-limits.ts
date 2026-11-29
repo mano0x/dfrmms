@@ -8,19 +8,20 @@
  * (decision D39 in the build plan).
  */
 import type { Classification } from "./maintenance";
+import { SETTINGS } from "./settings";
 
 export const LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** Fault reports one resident can submit in any 24 hours. */
-export const REPORT_LIMIT = 10;
+export const REPORT_LIMIT = SETTINGS.reportsPerDay;
 /**
  * An emergency is still accepted beyond that, up to this many reports in
  * all. A flood is never refused because of earlier routine reports, and the
  * word "emergency" cannot be used to get around the limit without end.
  */
-export const EMERGENCY_REPORT_LIMIT = 2 * REPORT_LIMIT;
+export const EMERGENCY_REPORT_LIMIT = SETTINGS.emergencyReportsPerDay;
 /** Photo uploads one resident can make in any 24 hours, counted separately for fault photos and for free-item photos. */
-export const PHOTO_UPLOAD_LIMIT = 20;
+export const PHOTO_UPLOAD_LIMIT = SETTINGS.photoUploadsPerDay;
 
 /** The moment from which things count towards a 24-hour limit. */
 export const windowStart = (now: Date = new Date()): string => new Date(now.getTime() - LIMIT_WINDOW_MS).toISOString();

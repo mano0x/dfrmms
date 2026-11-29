@@ -11,9 +11,10 @@
 import { isSharedArea, placeLabel } from "./fault-location";
 import { isActiveStatus, isOverdue } from "./maintenance";
 import type { ReportFilter } from "./report-list";
+import { SETTINGS } from "./settings";
 
 /** A report counts as "new" for this long after it was submitted (decision D47). */
-export const NEW_HOURS = 24;
+export const NEW_HOURS = SETTINGS.newReportHours;
 
 /** The counts the page needs, over all reports, whatever view is chosen. */
 export type TodayCounts = {

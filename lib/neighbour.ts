@@ -11,9 +11,10 @@
  */
 import { z } from "zod";
 import type { Actor } from "./access";
+import { SETTINGS } from "./settings";
 
 export const NOTICE_CATEGORY_VALUES = ["noise", "shared-space", "cleanliness", "other"] as const;
-export const NOTICE_AREA_VALUES = ["corridor", "kitchen", "bathroom", "laundry", "common-room", "stairwell", "outdoor", "other"] as const;
+export const NOTICE_AREA_VALUES = SETTINGS.sharedAreas;
 export const NOTICE_STATUS_VALUES = ["submitted", "under-review", "resolved", "closed"] as const;
 
 export type NoticeCategory = (typeof NOTICE_CATEGORY_VALUES)[number];

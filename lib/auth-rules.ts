@@ -3,7 +3,6 @@
  * Pure (no Appwrite, no Next.js) so it can be unit tested.
  */
 import { z } from "zod";
-import { ROLES } from "./maintenance";
 
 export const passwordSchema = z
   .string()
@@ -14,7 +13,7 @@ export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(320),
   // Only the length is checked at sign-in, so that the error never reveals the password rules.
   password: z.string().min(1, "Enter your password.").max(128),
-  role: z.enum(ROLES, { message: "Choose a role first." }),
+  // No role is asked for: the server reads it from the account (FR-UX-01). A role sent anyway is ignored.
 });
 
 export const recoveryRequestSchema = z.object({

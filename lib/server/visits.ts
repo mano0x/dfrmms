@@ -29,12 +29,13 @@ import { recordEvent } from "./events";
 import { oneAtATime } from "./limiter";
 import { hashCode, newCode, sameHash } from "./visit-code";
 import { change, getReportFor, type ReportDTO } from "./reports";
+import { SETTINGS } from "../settings";
 
 const codeTable = { databaseId: DATABASE_ID, tableId: TABLES.visitCodes };
 const historyTable = { databaseId: DATABASE_ID, tableId: TABLES.history };
 
 /** "No access" can be recorded this often for one report in any 24 hours. */
-export const MAX_NO_ACCESS_PER_DAY = 3;
+export const MAX_NO_ACCESS_PER_DAY = SETTINGS.noAccessPerDay;
 
 type CodeRow = StoredCode & { hash: string };
 

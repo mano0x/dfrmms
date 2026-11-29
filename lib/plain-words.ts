@@ -17,14 +17,16 @@
 import { autoCloseAt } from "./confirmation";
 import { isSharedArea } from "./fault-location";
 import { dueDate, isActiveStatus, type Role } from "./maintenance";
+import { ROLES } from "./roles";
 import { en, message, type MessageKey, type Messages } from "./messages/en";
 
 export type Reader = Role | null | undefined;
 
-const isResident = (reader: Reader): boolean => reader !== "technician" && reader !== "admin";
+/** Staff read the short words; everybody else, and a reader of unknown role, reads the resident's plain words. */
+const isResident = (reader: Reader): boolean => reader !== "technician" && reader !== "admin" && reader !== "warden";
 
 const KNOWN_STATUSES = ["open", "assigned", "in-progress", "resolved", "closed"];
-const KNOWN_ROLES = ["student", "technician", "admin"];
+const KNOWN_ROLES: readonly string[] = ROLES;
 
 /** The word for a status as this reader should see it. An unknown value is shown as it is. */
 export function statusWord(status: string | null | undefined, reader: Reader, messages: Messages = en): string {

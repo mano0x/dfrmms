@@ -3,8 +3,9 @@
  *
  * UNCHECKED DRAFT. This text was written by the AI assistant and has not
  * been read by a native speaker (decision D44 in the build plan). It must
- * not be described as reviewed, and it is not shown to anybody yet: the
- * language switch arrives with module U1.
+ * not be described as reviewed. Since Phase 1 of the upgrade a reader can
+ * choose it with the language switch; the page then says that it is a
+ * draft (key "lang.draft").
  *
  * The type makes sure every key of the English file exists here; a unit
  * test checks that both languages use the same placeholders.
@@ -134,4 +135,93 @@ export const lt: Messages = {
   "help.admin.a4": "SAMPLE: Atidarykite pranešimą ir leiskite skubų įėjimą, nurodydami priežastį. Gyventojas mato priežastį ir gauna žinutę.",
   "help.admin.q5": "Kur matyti, kas ką padarė?",
   "help.admin.a5": "SAMPLE: Kiekvienas pranešimas turi savo istoriją. Skiltyje „Saugumo įvykiai“ matomi prisijungimai, atsisakymai ir ypatinga prieiga.",
+
+  /* ---- Languages (Phase 1) ---- */
+  "lang.label": "Kalba",
+  "lang.en": "English",
+  "lang.lt": "Lietuvių",
+  "lang.draft": "Lietuviškas tekstas yra juodraštis: jo dar neperžiūrėjo gimtakalbis.",
+
+  /* ---- The frame of every page ---- */
+  "shell.help": "Pagalba",
+  "shell.signOut": "Atsijungti",
+  "shell.sections": "Skiltys",
+  "shell.unread": "{count} neskaitytų",
+  "shell.checkingSession": "Tikrinama jūsų sesija…",
+  "shell.system": "Bendrabučio gedimų registravimo ir priežiūros darbų valdymo sistema",
+  "role.forResident.warden": "Bendrabučio prižiūrėtojas",
+  "role.forStaff.warden": "Bendrabučio prižiūrėtojas",
+  "role.badge.student": "Studentas",
+  "role.badge.technician": "Meistras",
+  "role.badge.admin": "Administratorius",
+  "role.badge.warden": "Bendrabučio prižiūrėtojas",
+
+  /* ---- The tabs ---- */
+  "nav.group.maintenance": "Priežiūra",
+  "nav.group.community": "Bendruomenė",
+  "nav.group.residents": "Gyventojai",
+  "nav.group.system": "Sistema",
+  "nav.group.dormitory": "Bendrabutis",
+  "nav.faultReports": "Pranešimai apie gedimus",
+  "nav.workQueue": "Darbų eilė",
+  "nav.neighbourNotices": "Kaimynų pranešimai",
+  "nav.freeStuff": "Nemokami daiktai",
+  "nav.roomsAndResidents": "Kambariai ir gyventojai",
+  "nav.users": "Naudotojai",
+  "nav.securityEvents": "Saugumo įvykiai",
+  "nav.notifications": "Žinutės",
+  "nav.myDormitory": "Mano bendrabutis",
+
+  /* ---- The sign-in screen: one box for everybody (FR-UX-01, FR-UX-02) ---- */
+  "signin.headline": "Kažkas sugedo? Praneškite per minutę.",
+  "signin.lead": "Prisijunkite, kad praneštumėte apie gedimą bendrabutyje ir sektumėte remonto eigą.",
+  "signin.point1": "Keliais žodžiais aprašykite gedimą ir pridėkite nuotrauką.",
+  "signin.point2": "Kiekviename žingsnyje matykite, kas vyksta su jūsų pranešimu.",
+  "signin.point3": "Patys pasakykite, ar remontas pavyko.",
+  "signin.staff": "Bendrabučio darbuotojai jungiasi tame pačiame langelyje.",
+  "signin.title": "Prisijungti",
+  "signin.email": "El. pašto adresas",
+  "signin.password": "Slaptažodis",
+  "signin.forgot": "Pamiršote slaptažodį?",
+  "signin.button": "Prisijungti",
+  "signin.busy": "Jungiamasi…",
+  "signin.accounts": "Paskyras sukuria bendrabučio administracija.",
+  "signin.emergency": "Nelaimės atveju skambinkite {number}.",
+  "signin.error.wrong": "Neteisingas el. pašto adresas arba slaptažodis.",
+  "signin.error.locked": "Per daug nesėkmingų bandymų. Bandykite vėliau.",
+  "signin.error.noRole": "Šiai paskyrai dar nepriskirtas vaidmuo. Kreipkitės į bendrabučio administraciją.",
+  "signin.error.other": "Prisijungti nepavyko. Bandykite dar kartą.",
+
+  /* ---- The warden's first page (Phase 1) ---- */
+  "warden.title": "Mano bendrabutis",
+  "warden.dormitory": "Jūsų prižiūrimas bendrabutis: {dormitory}.",
+  "warden.noDormitory": "Jūsų paskyrai nepriskirtas bendrabutis. Paprašykite administratoriaus jį priskirti.",
+  "warden.later.title": "Kas bus vėliau",
+  "warden.later.body": "Vėlesniame etape čia atsiras naujų jūsų bendrabučio pranešimų apie gedimus peržiūra. Kol kas galite skaityti žinutes ir pagalbos puslapį.",
+
+  /* ---- Adding a warden (Users page) ---- */
+  "users.role.warden": "Bendrabučio prižiūrėtojas",
+  "users.wardenDormitory.label": "Bendrabutis, kurį prižiūri",
+  "users.wardenDormitory.choose": "Pasirinkite bendrabutį",
+  "users.wardenDormitory.hint": "Prižiūrėtojas prižiūri vieną bendrabutį.",
+
+  /* ---- Help for the warden (SAMPLE) ---- */
+  "help.warden.q1": "Ką čia galiu daryti šiandien?",
+  "help.warden.a1": "SAMPLE: Galite prisijungti, pamatyti, kurį bendrabutį prižiūrite, ir skaityti žinutes. Darbas su pranešimais apie gedimus atsiras vėliau.",
+  "help.warden.q2": "Kurį bendrabutį prižiūriu?",
+  "help.warden.a2": "SAMPLE: Tai rodo puslapis „Mano bendrabutis“. Pakeisti gali tik administratorius.",
+  "help.warden.q3": "Gyventojas man pasakė apie gedimą. Ką daryti?",
+  "help.warden.a3": "SAMPLE: Paprašykite gyventojo pranešti apie jį sistemoje, kad gedimas būtų užregistruotas ir jam būtų paskirtas meistras.",
+  "help.warden.q4": "Negaliu atidaryti puslapio. Kodėl?",
+  "help.warden.a4": "SAMPLE: Kiekvienas vaidmuo mato tik savo puslapius. Jei reikia daugiau, kreipkitės į administratorių.",
+  "help.warden.q5": "Kaip pakeisti kalbą?",
+  "help.warden.a5": "SAMPLE: Naudokite kalbos jungiklį puslapio viršuje.",
+
+  /* ---- More of Phase 1 ---- */
+  "help.common": "Dažni klausimai",
+  "help.loading": "Įkeliama pagalba…",
+  "shell.unavailable": "Šiuo metu nepavyko patikrinti jūsų prisijungimo. Jūsų paskyrai nieko nenutiko. Pabandykite dar kartą po akimirkos.",
+  "shell.tryAgain": "Bandyti dar kartą",
+  "users.detail.warden": "Prižiūri: {dormitory}",
+  "users.detail.noDormitory": "Bendrabutis nepriskirtas",
 };

@@ -15,6 +15,8 @@ export type Profile = {
   email: string;
   role: Role;
   specialization: string | null;
+  /** The dormitory a warden runs. Null for every other role. */
+  wardenDormitoryId: string | null;
   createdAt: string | null;
 };
 
@@ -26,6 +28,7 @@ export function toProfile(row: any): Profile {
     email: row.email,
     role: row.role,
     specialization: row.specialization ?? null,
+    wardenDormitoryId: row.role === "warden" ? row.wardenDormitoryId ?? null : null,
     createdAt: row.createdAt ?? null,
   };
 }

@@ -40,7 +40,7 @@ export const DATABASE_ID = "dfrmms";
 export const BUCKET_ID = "dormitory-fault-photos";
 export const FREE_BUCKET_ID = "free-item-photos";
 
-const ROLES = ["student", "technician", "admin"];
+const ROLES = ["student", "technician", "admin", "warden"];
 const CATEGORIES = ["electrical", "plumbing", "hvac", "structural", "internet", "furniture", "other"];
 const CLASSIFICATIONS = ["normal", "urgent", "emergency"];
 const PRIORITIES = ["critical", "high", "medium", "low"];
@@ -80,6 +80,8 @@ const TABLES = [
       text("dormitory", 60),
       text("roomNumber", 20),
       text("specialization", 80),
+      // The one dormitory a warden runs (Phase 1 of the upgrade). Empty for every other role.
+      text("wardenDormitoryId", 36),
       date("createdAt"),
     ],
     indexes: [

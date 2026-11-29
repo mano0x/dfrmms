@@ -59,19 +59,25 @@ describe("brute-force lockout policy", () => {
 });
 
 describe("authentication input validation", () => {
-  it("normalises the sign-in email and requires a known role", () => {
-    const r = loginSchema.safeParse({ email: "  Jonas@Example.com ", password: "x", role: "student" });
+  it("FR-UX-01: sign-in takes an e-mail address and a password, and no role", () => {
+    const r = loginSchema.safeParse({ email: "  Jonas@Example.com ", password: "x" });
     expect(r.success).toBe(true);
     expect(r.data?.email).toBe("jonas@example.com");
-    expect(loginSchema.safeParse({ email: "jonas@example.com", password: "x", role: "owner" }).success).toBe(false);
-    expect(loginSchema.safeParse({ email: "jonas@example.com", password: "x" }).success).toBe(false);
+  });
+  it("FR-UX-01: a role sent with the sign-in is dropped, whatever it says", () => {
+    for (const role of ["student", "admin", "warden", "owner"]) {
+      const r = loginSchema.safeParse({ email: "jonas@example.com", password: "x", role });
+      expect(r.success).toBe(true);
+      expect(Object.keys(r.data ?? {}).sort()).toEqual(["email", "password"]);
+    }
   });
   it("rejects malformed sign-in input", () => {
-    expect(loginSchema.safeParse({ email: "not-an-email", password: "x", role: "student" }).success).toBe(false);
-    expect(loginSchema.safeParse({ email: "jonas@example.com", password: "", role: "student" }).success).toBe(false);
-    expect(loginSchema.safeParse({ email: "jonas@example.com", password: "x".repeat(129), role: "student" }).success).toBe(false);
+    expect(loginSchema.safeParse({ email: "not-an-email", password: "x" }).success).toBe(false);
+    expect(loginSchema.safeParse({ email: "jonas@example.com", password: "" }).success).toBe(false);
+    expect(loginSchema.safeParse({ email: "jonas@example.com" }).success).toBe(false);
+    expect(loginSchema.safeParse({ email: "jonas@example.com", password: "x".repeat(129) }).success).toBe(false);
     expect(loginSchema.safeParse(null).success).toBe(false);
-    expect(loginSchema.safeParse({ email: { $ne: "" }, password: "x", role: "student" }).success).toBe(false);
+    expect(loginSchema.safeParse({ email: { $ne: "" }, password: "x" }).success).toBe(false);
   });
   it("requires new passwords to be 8 to 128 characters", () => {
     expect(passwordSchema.safeParse("1234567").success).toBe(false);

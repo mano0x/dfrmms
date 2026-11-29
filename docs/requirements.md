@@ -100,10 +100,10 @@ answers. Nothing here is built.
 
 | ID | Module (proposed) | Requirement | Status |
 |----|-------------------|-------------|--------|
-| FR-UX-01 | U1 | One sign-in for everyone: e-mail and password only; the server reads the role from the account and opens the right dashboard; one message for a wrong e-mail or password | To build |
-| FR-UX-02 | U1 | The first screen speaks to the student first: "Something broken? Report it in one minute."; staff use the same sign-in box | To build |
+| FR-UX-01 | Phase 1 | One sign-in for everyone: e-mail and password only; the server reads the role from the account and opens the right dashboard; one message for a wrong e-mail or password | Built in Phase 1 of the upgrade; unit-tested. Server tests written, not yet run. `docs/roles.md` |
+| FR-UX-02 | Phase 1 | The first screen speaks to the student first: "Something broken? Report it in one minute."; staff use the same sign-in box | Built in Phase 1 of the upgrade; unit-tested. Not yet seen in a browser. `docs/roles.md` |
 | FR-UX-03 | U1 | Emergency help without signing in: "Emergency? Call 112" and the dormitory's duty numbers; an administrator edits them; the page returns only these numbers and no personal data; only 112 is seeded | To build |
-| FR-UX-04 | U1, F3 | Language switch, English and Lithuanian, on every page, starting with the first screen | To build |
+| FR-UX-04 | Phase 1 | Language switch, English and Lithuanian, on every page, starting with the first screen | Partly: the switch is on every page since Phase 1; the first screen, the frame, the warden's page, Help and the status words are in both languages; the bodies of older pages and all server messages are English only. Lithuanian is an unchecked draft. `docs/roles.md` |
 | FR-UX-05 | U1 | "New here?" page without signing in: how to get a place, where the building is, what to do in the first week; SAMPLE text an administrator edits; links to the application form and the map when they exist | To build |
 | FR-UX-06 | U2 | Choose the fault by picture: no heating, no hot water, water leak, no electricity, broken lock or door, internet, pests, other; the icons are the project's own files | To build |
 | FR-UX-07 | U2 | "What to do right now" tip after the fault type is chosen; written by administrators; two or three seeded tips marked SAMPLE; the one fixed tip: if you are in danger, leave and call 112 | To build |
@@ -154,6 +154,27 @@ Built together with FR-UX-10 as module U8.
 
 
 
+## Requirements of the upgrade (document of 2026-11-28)
+
+From `docs/dfrmms-upgrade.md`, in the order the owner set on 2026-11-29
+(`docs/dfrmms-progress.md`). The IDs of a phase are fixed when it is built.
+
+### Phase 1: foundations
+
+| ID | Requirement | Status |
+|----|-------------|--------|
+| FR-RO-01 | Four roles: student, technician, administrator and warden. The role is a label on the account that only the server sets; a role that does not exist is refused | Built, unit-tested. Server tests written, not yet run. `docs/roles.md` |
+| FR-RO-02 | A warden runs exactly one dormitory, chosen by an administrator from the dormitories that exist and are in use, and stored on the server; the warden is told it by name; nobody else is given one | Built, unit-tested. Needs one new field in the database (not yet added). Server tests written, not yet run |
+| FR-RO-03 | After sign-in each role lands on its own first page | Built, unit-tested |
+| FR-RO-04 | A page of another role is refused by the server before it is produced; the visitor is sent to the sign-in box or to their own first page; a signed-in account that asks for another role's page is written to the security event log | Built, unit-tested; checked without a session against the local server. With a session: server tests written, not yet run |
+| FR-RO-05 | Each role sees only its own tabs; a tab exists only for a page that exists | Built, unit-tested |
+| FR-RO-06 | Until Phase 5 a warden can sign in, see their first page, their own notifications, their own access log and Help, and nothing else: every other server route refuses a warden | Built, unit-tested (every route file is read by a test). Server tests written, not yet run |
+| FR-SET-01 | The values the dormitory may want to change are in one settings file; a value nobody decided is marked SAMPLE and listed; no value is invented for a parked phase; the only telephone number is 112 | Built, unit-tested |
+| FR-SEED-01 | Demo data is created only by a separate seed script, with made-up people, that writes nothing unless the command names the project the settings point at, and that never changes or deletes | Built, unit-tested; dry run tried. Never run with the write flag (D56) |
+
+The first screen and the language switch of this phase are FR-UX-01, FR-UX-02
+and FR-UX-04 above.
+
 ## Security requirements
 
 | ID | Requirement | State | Module | Note |
@@ -184,10 +205,10 @@ Built together with FR-UX-10 as module U8.
 |----|-------------|-------|--------|------|
 | NFR-01 | A page of 25 rows is answered within 1 second at the 95th percentile with 5,000 reports stored | Not verified | A3, B6 | Needs paging first, then a measurement with generated data in a test project. |
 | NFR-02 | A first-time resident submits a report in under 2 minutes | Not verified | F5 | Needs a small test with people; cannot be shown by code. |
-| NFR-03 | Key flows work by keyboard and meet WCAG 2.2 level AA for contrast and labels | Not verified | F4 | |
-| NFR-04 | Current Chrome, Firefox, Safari and Edge; usable at 360 px wide | Not verified | each module | Checked so far only in a Chromium browser, at 375 px. |
+| NFR-03 | Key flows work by keyboard and meet WCAG 2.2 level AA for contrast and labels | Not verified | F4 | Since Phase 1 of the upgrade a unit test checks that every text colour has a contrast of at least 4.5 to 1 on every background of the design (the grey text was darkened for this). Keyboard use and labels are not verified page by page. |
+| NFR-04 | Current Chrome, Firefox, Safari and Edge; usable at 360 px wide | Not verified | each module | Checked so far only in a Chromium browser. Since Phase 1 of the upgrade the shared buttons, fields, tabs and language buttons are at least 44 px tall (unit test on the shared styles); the frame was looked at at 360 px. |
 | NFR-05 | A change and its history are atomic; of simultaneous reservations exactly one succeeds | Built | | |
 | NFR-06 | Rules in pure modules with unit tests; lint, type-check and tests pass in CI | Built | A1 | CI runs lint, type-check, unit tests and build on every push. The API tests are not part of CI. |
 | NFR-07 | Lists are paged and filtered on the server | Built for fault reports and the event log | A3 | Notices, free items, users and allocations are still read whole (up to 500 rows). |
 | NFR-08 | Data can be exported and restored with a documented script | To build | **no module in the brief** | See open decision O12 in the build plan. |
-| NFR-09 | Interface in English, Lithuanian as an option | Partly | A3, F3 | English only. `lib/messages/en.ts` exists and the new pages of A3 use it; the older pages still hold their own texts. |
+| NFR-09 | Interface in English, Lithuanian as an option | Partly | A3, F3 | Since Phase 1 of the upgrade: a language switch on every page; the first screen, the frame, the warden's page, Help and the status words in both languages. The bodies of older pages and all server messages are English only. The Lithuanian text is an unchecked draft (D44). |

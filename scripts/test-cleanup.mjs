@@ -18,7 +18,7 @@ import { Client, Query, Storage, TablesDB } from "node-appwrite";
 const DB = "dfrmms";
 const TEST_ACCOUNTS = [
   "test-admin", "test-tech1", "test-tech2", "test-student1", "test-student2", "test-student3", "test-student4", "test-lockout",
-  "test-roomless1", "test-roomless2", "test-roomless3", "test-roomless4",
+  "test-roomless1", "test-roomless2", "test-roomless3", "test-roomless4", "test-warden",
 ];
 const BUCKETS = ["dormitory-fault-photos", "free-item-photos"];
 

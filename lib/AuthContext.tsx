@@ -11,6 +11,8 @@ export type AuthUser = {
   dormitory: string | null;
   roomNumber: string | null;
   specialization: string | null;
+  /** The name of the dormitory a warden runs; null for everybody else. */
+  wardenDormitory: string | null;
 };
 
 interface AuthContextType {

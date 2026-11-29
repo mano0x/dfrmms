@@ -18,13 +18,14 @@
  */
 import { z } from "zod";
 import type { Actor } from "./access";
+import { SETTINGS } from "./settings";
 
 export const CODE_DIGITS = 6;
-export const CODE_TTL_MINUTES = 10;
+export const CODE_TTL_MINUTES = SETTINGS.visitCodeMinutes;
 /** After this many wrong guesses the code is void. */
-export const MAX_WRONG_ATTEMPTS = 5;
+export const MAX_WRONG_ATTEMPTS = SETTINGS.visitCodeWrongGuesses;
 /** New codes per report in any 60 minutes. */
-export const MAX_CODES_PER_HOUR = 3;
+export const MAX_CODES_PER_HOUR = SETTINGS.visitCodesPerHour;
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;

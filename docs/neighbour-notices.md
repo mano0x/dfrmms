@@ -179,9 +179,9 @@ notification, 429 rate limit.
 | `lib/community.ts` | Browser data layer (calls the routes above) |
 | `components/SectionNav.tsx` | Navigation between sections with unread count |
 | `components/notices.tsx` | Notice card and status label |
-| `app/student/neighbour/page.tsx` | Resident page |
-| `app/admin/neighbour/page.tsx` | Administrator page |
-| `app/notifications/page.tsx` | Notifications page |
+| `app/student/neighbour/screen.tsx` | Resident page (since Phase 1 of the upgrade `page.tsx` beside it is the server's role check) |
+| `app/admin/neighbour/screen.tsx` | Administrator page |
+| `app/notifications/screen.tsx` | Notifications page |
 
 ## 8. Security and privacy analysis
 

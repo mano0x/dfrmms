@@ -11,6 +11,8 @@ import { currentNames } from "@/lib/server/names";
 import { allResidences, allocate, residenceFor } from "@/lib/server/accommodation";
 import { withCurrentName } from "@/lib/names";
 import { recordEvent } from "@/lib/server/events";
+import { wardenDormitoryProblem } from "@/lib/roles";
+import { dormitoryNames, usableDormitory } from "@/lib/server/wardens";
 
 const optionalText = (max: number) =>
   z.string().trim().max(max).optional().nullable().transform((v) => (v ? v : null));
@@ -20,6 +22,8 @@ const optionalText = (max: number) =>
 const createUserSchema = newUserSchema.extend({
   roomId: z.string().regex(/^[A-Za-z0-9._-]{1,36}$/, "Choose a room from the list.").optional().nullable().transform((v) => v || null),
   specialization: optionalText(80),
+  // Only for a warden: the one dormitory that warden runs. Checked against the server's own list below.
+  dormitoryId: z.string().regex(/^[A-Za-z0-9._-]{1,36}$/, "Choose a dormitory from the list.").optional().nullable().transform((v) => v || null),
 });
 
 /** List all user profiles, each resident with the room they live in today. Administrators only. */
@@ -32,18 +36,24 @@ export async function GET(request: Request) {
     tableId: TABLES.users,
     queries: [Query.orderAsc("name"), Query.limit(500)],
   });
-  const [names, residences] = await Promise.all([currentNames(), allResidences()]);
-  const users = rows.map(toProfile).map((p) => withCurrentName(p, names)).map((p) => {
+  const [names, residences, dormitories] = await Promise.all([currentNames(), allResidences(), dormitoryNames()]);
+  const users = rows.map(toProfile).map((p) => withCurrentName(p, names)).map(({ wardenDormitoryId, ...p }) => {
     const residence = residences.get(p.id);
-    return { ...p, dormitory: residence?.dormitoryName ?? null, roomNumber: residence?.roomNumber ?? null };
+    return {
+      ...p,
+      dormitory: residence?.dormitoryName ?? null,
+      roomNumber: residence?.roomNumber ?? null,
+      wardenDormitory: wardenDormitoryId ? dormitories.get(wardenDormitoryId) ?? null : null,
+    };
   });
   users.sort((a, b) => a.name.localeCompare(b.name));
   return ok({ users });
 }
 
 /**
- * Create a user: the sign-in account, its role and its profile, and for a
- * resident with a room chosen, the allocation of that room from today.
+ * Create a user: the sign-in account, its role and its profile; for a
+ * resident with a room chosen, the allocation of that room from today; for
+ * a warden, the one dormitory that warden runs.
  * Administrators only. The role is applied here, on the server, as an account
  * label - there is no way for a browser to give itself a role.
  */
@@ -55,6 +65,12 @@ export async function POST(request: Request) {
   if (!parsed.success) return fail(400, firstError(parsed));
   const { name, email, password, role, specialization } = parsed.data;
   const roomId = role === "student" ? parsed.data.roomId : null;
+
+  // A warden runs exactly one dormitory, and it must be one that exists and is in use.
+  const dormitoryProblem = wardenDormitoryProblem(role, parsed.data.dormitoryId);
+  if (dormitoryProblem) return fail(400, dormitoryProblem);
+  const wardenOf = role === "warden" ? await usableDormitory(parsed.data.dormitoryId!) : null;
+  if (role === "warden" && !wardenOf) return fail(400, "Choose a dormitory from the list.");
 
   const { users, tablesDB } = adminServices();
   const profileRow = { databaseId: DATABASE_ID, tableId: TABLES.users };
@@ -83,14 +99,16 @@ export async function POST(request: Request) {
     const row = await tablesDB.createRow({
       ...profileRow,
       rowId: userId,
-      data: { name, email, role, specialization: role === "technician" ? specialization : null, createdAt: new Date().toISOString() },
+      data: { name, email, role, specialization: role === "technician" ? specialization : null, ...(wardenOf ? { wardenDormitoryId: wardenOf.id } : {}), createdAt: new Date().toISOString() },
       permissions: [],
     });
     // The allocation applies the same rules as the allocation page: the room must be in use and have a free place.
     if (roomId) await allocate(guard.caller, { residentId: userId, roomId, startDate: today() });
     const residence = roomId ? await residenceFor(userId) : null;
-    await recordEvent({ type: "account-created", outcome: "ok", actorId: guard.caller.id, actorRole: guard.caller.role, subjectId: userId, targetType: "account", targetId: userId, detail: `Role: ${role}.` }, request);
-    return ok({ user: { ...toProfile(row), dormitory: residence?.dormitoryName ?? null, roomNumber: residence?.roomNumber ?? null } }, 201);
+    await recordEvent({ type: "account-created", outcome: "ok", actorId: guard.caller.id, actorRole: guard.caller.role, subjectId: userId, targetType: "account", targetId: userId, detail: wardenOf ? `Role: ${role}. Dormitory: ${wardenOf.name}.` : `Role: ${role}.` }, request);
+    const { wardenDormitoryId: _stored, ...profile } = toProfile(row);
+    void _stored;
+    return ok({ user: { ...profile, dormitory: residence?.dormitoryName ?? null, roomNumber: residence?.roomNumber ?? null, wardenDormitory: wardenOf?.name ?? null } }, 201);
   } catch (err) {
     // Do not leave a sign-in account without a role, profile or the chosen room behind.
     await tablesDB.deleteRow({ ...profileRow, rowId: userId }).catch(() => {});

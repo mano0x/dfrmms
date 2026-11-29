@@ -140,6 +140,95 @@ export const en = {
   "help.admin.a4": "SAMPLE: Open the report and authorise emergency entry with a reason. The resident sees the reason and is told.",
   "help.admin.q5": "Where do I see who did what?",
   "help.admin.a5": "SAMPLE: Each report has its history. \"Security events\" lists sign-ins, refusals and special access.",
+
+  /* ---- Languages (Phase 1) ---- */
+  "lang.label": "Language",
+  "lang.en": "English",
+  "lang.lt": "Lietuvių",
+  "lang.draft": "The Lithuanian text is a draft. No native speaker has checked it yet.",
+
+  /* ---- The frame of every page ---- */
+  "shell.help": "Help",
+  "shell.signOut": "Sign out",
+  "shell.sections": "Sections",
+  "shell.unread": "{count} unread",
+  "shell.checkingSession": "Checking your session…",
+  "shell.system": "Dormitory Fault Reporting and Maintenance Management System",
+  "role.forResident.warden": "Warden",
+  "role.forStaff.warden": "Warden",
+  "role.badge.student": "Student",
+  "role.badge.technician": "Technician",
+  "role.badge.admin": "Administrator",
+  "role.badge.warden": "Warden",
+
+  /* ---- The tabs ---- */
+  "nav.group.maintenance": "Maintenance",
+  "nav.group.community": "Community",
+  "nav.group.residents": "Residents",
+  "nav.group.system": "System",
+  "nav.group.dormitory": "Dormitory",
+  "nav.faultReports": "Fault reports",
+  "nav.workQueue": "Work queue",
+  "nav.neighbourNotices": "Neighbour notices",
+  "nav.freeStuff": "Free stuff",
+  "nav.roomsAndResidents": "Rooms and residents",
+  "nav.users": "Users",
+  "nav.securityEvents": "Security events",
+  "nav.notifications": "Notifications",
+  "nav.myDormitory": "My dormitory",
+
+  /* ---- The sign-in screen: one box for everybody (FR-UX-01, FR-UX-02) ---- */
+  "signin.headline": "Something broken? Report it in one minute.",
+  "signin.lead": "Sign in to report a fault in your dormitory and to follow the repair.",
+  "signin.point1": "Describe the fault in a few words and add a photo.",
+  "signin.point2": "See at every step what is happening with your report.",
+  "signin.point3": "Say yourself whether the repair worked.",
+  "signin.staff": "Dormitory staff sign in in the same box.",
+  "signin.title": "Sign in",
+  "signin.email": "Email address",
+  "signin.password": "Password",
+  "signin.forgot": "Forgot your password?",
+  "signin.button": "Sign in",
+  "signin.busy": "Signing in…",
+  "signin.accounts": "Accounts are created by the dormitory office.",
+  "signin.emergency": "In an emergency, call {number}.",
+  "signin.error.wrong": "Invalid email or password.",
+  "signin.error.locked": "Too many failed attempts. Try again later.",
+  "signin.error.noRole": "This account has no role yet. Ask the dormitory office to set it up.",
+  "signin.error.other": "Sign-in failed. Please try again.",
+
+  /* ---- The warden's first page (Phase 1) ---- */
+  "warden.title": "My dormitory",
+  "warden.dormitory": "You are the warden of {dormitory}.",
+  "warden.noDormitory": "No dormitory is set for your account. Ask an administrator to set it.",
+  "warden.later.title": "What comes later",
+  "warden.later.body": "Checking the new fault reports of your dormitory will appear here in a later step. For now you can read your notifications and the Help page.",
+
+  /* ---- Adding a warden (Users page) ---- */
+  "users.role.warden": "Warden",
+  "users.wardenDormitory.label": "Dormitory this warden runs",
+  "users.wardenDormitory.choose": "Choose a dormitory",
+  "users.wardenDormitory.hint": "A warden runs one dormitory.",
+
+  /* ---- Help for the warden (SAMPLE) ---- */
+  "help.warden.q1": "What can I do here today?",
+  "help.warden.a1": "SAMPLE: You can sign in, see which dormitory you run, and read your notifications. Work with fault reports comes in a later step.",
+  "help.warden.q2": "Which dormitory do I run?",
+  "help.warden.a2": "SAMPLE: The page \"My dormitory\" shows it. Only an administrator can change it.",
+  "help.warden.q3": "A resident tells me about a fault. What do I do?",
+  "help.warden.a3": "SAMPLE: Ask the resident to report it in the system, so that it is recorded and a technician can be assigned.",
+  "help.warden.q4": "I cannot open a page. Why?",
+  "help.warden.a4": "SAMPLE: Each role sees only its own pages. If you need something else, ask an administrator.",
+  "help.warden.q5": "How do I change the language?",
+  "help.warden.a5": "SAMPLE: Use the language switch at the top of the page.",
+
+  /* ---- More of Phase 1 ---- */
+  "help.common": "Common questions",
+  "help.loading": "Loading help…",
+  "shell.unavailable": "We could not check your sign-in just now. Nothing is wrong with your account. Please try again in a moment.",
+  "shell.tryAgain": "Try again",
+  "users.detail.warden": "Runs {dormitory}",
+  "users.detail.noDormitory": "No dormitory set",
 } as const;
 
 export type MessageKey = keyof typeof en;

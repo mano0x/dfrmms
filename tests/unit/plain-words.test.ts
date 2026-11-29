@@ -134,7 +134,7 @@ describe("who is who", () => {
       }
     };
     walk("app/student");
-    files.push("components/RepairAnswer.tsx", "components/VisitCode.tsx", "components/LocationChoice.tsx", "components/notices.tsx", "app/help/page.tsx");
+    files.push("components/RepairAnswer.tsx", "components/VisitCode.tsx", "components/LocationChoice.tsx", "components/notices.tsx", "app/help/screen.tsx", "app/page.tsx");
     expect(files.length).toBeGreaterThan(6);
     for (const file of files) {
       const text = readFileSync(file, "utf8")

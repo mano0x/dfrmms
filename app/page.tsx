@@ -1,69 +1,157 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { useAuth } from "@/lib/AuthContext";
-import { Brand, Icon, LoadingScreen, ROLES } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { ApiError, api } from "@/lib/api";
+import { useAuth, type AuthUser } from "@/lib/AuthContext";
+import { useWords } from "@/lib/LanguageContext";
+import { homeOf, isRole } from "@/lib/roles";
+import { SETTINGS } from "@/lib/settings";
+import type { MessageKey } from "@/lib/messages/en";
+import { DraftNote, LanguageSwitch } from "@/components/LanguageSwitch";
+import { Alert, Brand, Field, Icon, LoadingScreen, Spinner, btn, cx, inputCls } from "@/components/ui";
 
-export default function HomePage() {
+const POINTS: { icon: typeof Icon.Clipboard; text: MessageKey }[] = [
+  { icon: Icon.Clipboard, text: "signin.point1" },
+  { icon: Icon.Clock, text: "signin.point2" },
+  { icon: Icon.Check, text: "signin.point3" },
+];
+
+/** The words for a refused sign-in, by the kind of refusal. English readers get the server's own sentence, which can say how long to wait. */
+const refusalKey = (status: number): MessageKey => {
+  if (status === 401) return "signin.error.wrong";
+  if (status === 429) return "signin.error.locked";
+  if (status === 403) return "signin.error.noRole";
+  return "signin.error.other";
+};
+
+/**
+ * The first screen: one sign-in box for everybody (FR-UX-01). Nobody is
+ * asked who they are: the server reads the role from the account and the
+ * page opens that role's first page. The words speak to the student first
+ * (FR-UX-02); staff use the same box.
+ */
+export default function SignInPage() {
   const router = useRouter();
-  const { user, role, loading } = useAuth();
+  const { user, role, loading, refresh } = useAuth();
+  const { t, locale } = useWords();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  // Already signed in: go straight to the right dashboard.
+  // Already signed in: go straight to the first page of the role.
   useEffect(() => {
     if (loading || !user || !role) return;
-    router.push(`/${role}`);
+    router.push(homeOf(role));
   }, [user, role, loading, router]);
 
-  if (loading || (user && role)) return <LoadingScreen label="Checking your session…" />;
+  const signIn = async () => {
+    setError("");
+    setBusy(true);
+    try {
+      // The server checks the password and the lockout, reads the role from the account and sets the session cookie.
+      const { user: signedIn } = await api<{ user: AuthUser }>("/api/auth/login", { method: "POST", body: { email, password } });
+      await refresh();
+      // The role comes from the server. An answer without a role we know opens nothing.
+      router.push(isRole(signedIn.role) ? homeOf(signedIn.role) : "/");
+    } catch (err) {
+      if (err instanceof ApiError) setError(locale === "en" ? err.message : t(refusalKey(err.status)));
+      else setError(t("signin.error.other"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading || (user && role)) return <LoadingScreen label={t("shell.checkingSession")} />;
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg">
-      <header className="mx-auto w-full max-w-5xl px-4 pt-8 sm:px-6">
-        <Brand size="lg" />
-      </header>
+    <div className="grid min-h-screen bg-bg lg:grid-cols-[1.05fr_1fr]">
+      {/* What the system is for, in the student's words */}
+      <aside className="border-b border-line bg-surface-2 px-4 py-6 sm:px-10 lg:flex lg:items-center lg:border-b-0 lg:border-r lg:px-16 lg:py-10">
+        <div className="mx-auto w-full max-w-md lg:mx-0">
+          <div className="flex items-center justify-between gap-3">
+            <Brand size="lg" />
+            <div className="lg:hidden">
+              <LanguageSwitch />
+            </div>
+          </div>
+          <h1 className="mt-6 text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl">{t("signin.headline")}</h1>
+          <p className="mt-3 text-sm leading-6 text-ink-2">{t("signin.lead")}</p>
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-12 sm:px-6">
-        <div className="ui-fade-up text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Who are you signing in as?</h1>
-          <p className="mx-auto mt-3 max-w-xl text-muted">
-            Choose your role to continue to the sign-in page. Each role opens its own dashboard.
+          <ul className="mt-6 hidden space-y-4 lg:block">
+            {POINTS.map(({ icon: I, text }) => (
+              <li key={text} className="flex gap-3 text-sm text-ink-2">
+                <I width={20} height={20} className="mt-0.5 shrink-0 text-ink" />
+                {t(text)}
+              </li>
+            ))}
+          </ul>
+
+          <p className="mt-6 flex items-start gap-2 text-sm font-semibold text-ink">
+            <Icon.Alert width={18} height={18} className="mt-0.5 shrink-0" />
+            {t("signin.emergency", { number: SETTINGS.emergencyNumber })}
           </p>
         </div>
+      </aside>
 
-        <ul className="mt-10 grid gap-4 md:grid-cols-3">
-          {ROLES.map(({ value, label, tagline, points, icon: I }, i) => (
-            <li key={value} className="ui-fade-up" style={{ animationDelay: `${80 + i * 60}ms` }}>
-              <Link
-                href={`/login?role=${value}`}
-                className="group flex h-full flex-col rounded-2xl border border-line bg-surface p-6 shadow-card transition hover:-translate-y-0.5 hover:border-brand hover:shadow-pop focus:outline-none focus-visible:ring-4 focus-visible:ring-ring"
-              >
-                <span className="grid h-12 w-12 place-items-center rounded-xl bg-brand-soft text-brand-ink transition group-hover:bg-brand group-hover:text-on-brand">
-                  <I width={22} height={22} />
-                </span>
-                <h2 className="mt-5 text-lg font-semibold text-ink">{label}</h2>
-                <p className="mt-1 text-sm text-muted">{tagline}</p>
-                <ul className="mt-5 space-y-2 text-sm text-ink-2">
-                  {points.map((p) => (
-                    <li key={p} className="flex items-start gap-2">
-                      <Icon.Check width={16} height={16} className="mt-0.5 shrink-0 text-ink" />
-                      {p}
-                    </li>
-                  ))}
-                </ul>
-                <span className="mt-6 inline-flex items-center gap-1.5 pt-1 text-sm font-semibold text-brand">
-                  Continue as {label.toLowerCase()}
-                  <span aria-hidden className="transition group-hover:translate-x-1">→</span>
-                </span>
+      {/* The one sign-in box */}
+      <main className="flex items-start justify-center px-4 py-8 sm:px-8 lg:items-center lg:py-12">
+        <div className="ui-fade-up w-full max-w-sm">
+          <div className="mb-6 hidden justify-end lg:flex">
+            <LanguageSwitch />
+          </div>
+
+          <h2 className="text-2xl font-bold tracking-tight text-ink">{t("signin.title")}</h2>
+          <p className="mt-2 text-sm text-muted">{t("signin.staff")}</p>
+
+          <form
+            className="mt-6 space-y-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              signIn();
+            }}
+          >
+            <Field label={t("signin.email")} htmlFor="email">
+              <div className="relative">
+                <Icon.Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" width={16} height={16} />
+                <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(inputCls, "pl-10")} />
+              </div>
+            </Field>
+
+            <Field label={t("signin.password")} htmlFor="password">
+              <div className="relative">
+                <Icon.Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" width={16} height={16} />
+                <input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={cx(inputCls, "pl-10")} />
+              </div>
+            </Field>
+
+            {error && <Alert tone="error">{error}</Alert>}
+
+            <button type="submit" disabled={busy} className={cx(btn.primary, "w-full py-3")}>
+              {busy ? (
+                <>
+                  <Spinner /> {t("signin.busy")}
+                </>
+              ) : (
+                t("signin.button")
+              )}
+            </button>
+
+            <div className="text-center">
+              <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+                {t("signin.forgot")}
               </Link>
-            </li>
-          ))}
-        </ul>
-      </main>
+            </div>
+          </form>
 
-      <footer className="px-4 pb-8 text-center text-xs text-muted">
-        Dormitory Fault Reporting and Maintenance Management System
-      </footer>
+          <p className="mt-6 flex items-center gap-2 text-xs text-muted">
+            <Icon.Shield width={14} height={14} />
+            {t("signin.accounts")}
+          </p>
+          <DraftNote className="mt-3" />
+        </div>
+      </main>
     </div>
   );
 }

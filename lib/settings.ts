@@ -1,0 +1,94 @@
+/**
+ * THE SETTINGS FILE. Every value the dormitory may want to change is here,
+ * in one place, with a line that says what it does. Pure: no secrets, no
+ * Appwrite, no React. (Secrets and addresses of services are not settings
+ * of this kind; they stay in `.env.local`, see `.env.example`.)
+ *
+ * How to change a value: change it here, run `npm test`, and deploy. The
+ * rules, the pages and the server all read from this file.
+ *
+ * Three kinds of value:
+ *   1. DECIDED: chosen by the owner, with the decision number of
+ *      docs/build-plan.md.
+ *   2. SAMPLE: a placeholder nobody has decided yet. Each is named in
+ *      `UNDECIDED_SETTINGS` below, so the list of what is still to fill in
+ *      can be printed and checked by a test.
+ *   3. PARKED: belongs to a phase that is not being built. No value is
+ *      invented for it; see the note at the end of this file.
+ *
+ * Not here on purpose: the names of the dormitories. They are rows the
+ * administrator manages on the page "Rooms and residents".
+ */
+
+export const SETTINGS = {
+  /* ---------------- Fault reports ---------------- */
+
+  /**
+   * The kinds of fault a resident can choose. The database only accepts the
+   * values in this list, so adding one also needs a step in
+   * scripts/appwrite-setup.mjs (shown by `npm run appwrite:check`).
+   */
+  faultCategories: ["electrical", "plumbing", "hvac", "structural", "internet", "furniture", "other"],
+
+  /** The shared areas a fault or a neighbour notice can be in. The same note about the database applies. */
+  sharedAreas: ["corridor", "kitchen", "bathroom", "laundry", "common-room", "stairwell", "outdoor", "other"],
+
+  /** Hours within which a fault of each priority should be repaired. A report older than this and not repaired is "overdue". */
+  targetHours: { critical: 4, high: 24, medium: 72, low: 168 },
+
+  /**
+   * SAMPLE. Hours within which the dormitory office first reacts to a report
+   * of each urgency. Shown to residents from Phase 4. Not decided by the owner.
+   */
+  responseHours: { emergency: 1, urgent: 8, normal: 48 },
+
+  /** The number a resident is told to call in an emergency. Only 112 is given; no other number is invented. */
+  emergencyNumber: "112",
+
+  /** Days a resident has to answer "Is it fixed?". After that the report counts as closed (decision of module B2). */
+  autoCloseDays: 7,
+
+  /** How often a resident may send one report back as "not fixed" before the office decides (module B2). */
+  notFixedLimit: 3,
+
+  /** A report counts as "new" on the administrator's main page for this many hours (D47). */
+  newReportHours: 24,
+
+  /* ---------------- Limits against misuse (D39) ---------------- */
+
+  /** Fault reports one resident can submit in any 24 hours. */
+  reportsPerDay: 10,
+  /** An emergency is still accepted beyond that, up to this many reports in all. */
+  emergencyReportsPerDay: 20,
+  /** Photo uploads one resident can make in any 24 hours, per kind of photo. */
+  photoUploadsPerDay: 20,
+
+  /* ---------------- Proof of a repair visit (D35, D37) ---------------- */
+
+  /** Minutes a visit code is valid. */
+  visitCodeMinutes: 10,
+  /** Wrong guesses after which a visit code is void. */
+  visitCodeWrongGuesses: 5,
+  /** New visit codes per report in any 60 minutes. */
+  visitCodesPerHour: 3,
+  /** How often "nobody was there" can be recorded for one report in any 24 hours. */
+  noAccessPerDay: 3,
+} as const;
+
+export type SettingName = keyof typeof SETTINGS;
+
+/**
+ * The settings that are still SAMPLE values. When the owner decides one,
+ * its value above is changed and its line here is removed.
+ */
+export const UNDECIDED_SETTINGS: { name: SettingName; needs: string }[] = [
+  { name: "responseHours", needs: "How fast the dormitory office promises to react to a report of each urgency." },
+];
+
+/*
+ * PARKED, no value yet (Part 7 of docs/dfrmms-upgrade.md, phases 9 and 10):
+ * rent and deposit for each room type, the day rent is due, the bank
+ * details shown to students, guest visiting hours, the most overnight stays
+ * in a month, the warden's desk hours and telephone. They are added here,
+ * as SAMPLE values, when their phase is built.
+ */

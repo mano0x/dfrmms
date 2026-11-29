@@ -1,8 +1,10 @@
 import { HttpError, handle, ok, readJson } from "@/lib/server/http";
 import { requireCaller } from "@/lib/server/session";
+import { ROLES } from "@/lib/roles";
 import { listNotifications, markAllRead, markRead } from "@/lib/server/notifications";
 
-const EVERYONE = ["student", "technician", "admin"] as const;
+// Every signed-in role, the warden included: each caller gets only their own notifications.
+const EVERYONE = ROLES;
 
 /** The caller's own notifications and the number that are unread. */
 export async function GET(request: Request) {

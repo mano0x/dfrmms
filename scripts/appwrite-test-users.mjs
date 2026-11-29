@@ -38,6 +38,8 @@ export const TEST_USERS = [
   { id: "test-student3", email: "dfrmms.test.student3@example.com", name: "Test Student Three", role: "student", dormitory: "Dormitory A", roomNumber: "310" },
   // A third resident of Dormitory A, so two residents can compete for one free item.
   { id: "test-student4", email: "dfrmms.test.student4@example.com", name: "Test Student Four", role: "student", dormitory: "Dormitory A", roomNumber: "412" },
+  // The warden of Dormitory A (Phase 1 of the upgrade): signs in and is refused everywhere else.
+  { id: "test-warden", email: "dfrmms.test.warden@example.com", name: "Test Warden", role: "warden", wardenOf: "Dormitory A" },
   // Used only by the lockout test, so the other accounts are never locked.
   { id: "test-lockout", email: "dfrmms.test.lockout@example.com", name: "Test Lockout", role: "student", dormitory: "Dormitory A", roomNumber: "001" },
   // Residents without a room: the allocation tests place them, and compete for the last place in a room.
@@ -110,6 +112,8 @@ for (const u of TEST_USERS) {
       dormitory: u.dormitory ?? null,
       roomNumber: u.roomNumber ?? null,
       specialization: u.specialization ?? null,
+      // Only a warden has this field; the dormitory has the same fixed ID the data migration gave it.
+      ...(u.wardenOf ? { wardenDormitoryId: migrationId("dorm", u.wardenOf) } : {}),
       createdAt: new Date().toISOString(),
     },
   });

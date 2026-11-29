@@ -197,8 +197,16 @@ export async function change(report: ReportDTO, actor: Author, changes: Record<s
 /* Reading                                                             */
 /* ------------------------------------------------------------------ */
 
-/** What the caller may see at all. A resident's list is limited to their own reports in the database itself. */
-const scopeOf = (actor: Actor): string[] => (actor.role === "student" ? [Query.equal("studentId", actor.id)] : []);
+/**
+ * What the caller may see at all. A resident's list is limited to their own
+ * reports in the database itself; technicians and administrators see all;
+ * any other role (the warden, until Phase 5 gives it its own rule) is refused.
+ */
+const scopeOf = (actor: Actor): string[] => {
+  if (actor.role === "student") return [Query.equal("studentId", actor.id)];
+  if (actor.role === "admin" || actor.role === "technician") return [];
+  throw new HttpError(403, "You do not have permission to do this.");
+};
 
 /** Assigned to this technician: by account ID, or by name for reports assigned before IDs were stored (as isAssignedTo). */
 const assignedTo = (actor: Actor): string =>

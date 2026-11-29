@@ -37,12 +37,17 @@ export async function call(path: string, o: Options = {}) {
   return { status: res.status, data, headers: res.headers, bytes: data === null ? new Uint8Array(await res.arrayBuffer()) : null };
 }
 
-/** Sign in as a test account and return its session cookie. */
-export async function signIn(name: string, role: "student" | "technician" | "admin"): Promise<string> {
+/**
+ * Sign in as a test account and return its session cookie. Since Phase 1 of
+ * the upgrade the server reads the role from the account (FR-UX-01); the
+ * second argument only says in the test which kind of account it is.
+ */
+export async function signIn(name: string, _role?: "student" | "technician" | "admin" | "warden"): Promise<string> {
+  void _role;
   const res = await fetch(BASE + "/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: BASE },
-    body: JSON.stringify({ email: account(name), password: PASSWORD, role }),
+    body: JSON.stringify({ email: account(name), password: PASSWORD }),
   });
   if (res.status !== 200) throw new Error(`Sign-in as ${name} failed with HTTP ${res.status}`);
   return (res.headers.get("set-cookie") ?? "").split(";")[0];
@@ -78,7 +83,7 @@ export const RUN_STARTED = new Date(Date.now() - 5000).toISOString();
 
 const TEST_ACCOUNT_IDS = [
   "test-admin", "test-tech1", "test-tech2", "test-student1", "test-student2", "test-student3", "test-student4", "test-lockout",
-  "test-roomless1", "test-roomless2", "test-roomless3", "test-roomless4",
+  "test-roomless1", "test-roomless2", "test-roomless3", "test-roomless4", "test-warden",
 ];
 
 /**

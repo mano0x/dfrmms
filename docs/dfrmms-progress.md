@@ -9,8 +9,11 @@ built, tested and accepted by the owner.
 unticked step. The working rules are in `docs/build-plan.md`, section 2, and
 every decision is in its section 3 (D1 to D57).
 
-Status on 2026-11-29: the order is set. U8 is approved and the branch is
-pushed. The plan for Phase 1 is written below and waits for the owner's OK. No code
+Status on 2026-11-29: the order is set and U8 is approved. **Phase 1 is
+written** (the owner said "OK Phase 1" on 2026-11-29); unit tests, lint,
+type-check and build pass. It waits for the owner's word on three additions
+to the database and one test account; after that its server tests and the
+browser check can be run. No code
 of this document is built yet.
 
 ## Rules that stand
@@ -41,7 +44,9 @@ opened for the owner to look at. Pushed with the branch `dfrmms-upgrade`.
 
 ### [ ] 1. Phase 1 - Foundations (warden only)
 
-Plan: see "Plan for Phase 1" below. Waits for the owner's OK.
+Plan: see "Plan for Phase 1" below. Written on 2026-11-29; module document
+`docs/roles.md`. **Open:** the database additions, the test warden, the run
+of the server tests, the browser check, the owner's approval.
 
 Changed by the owner: no cleaner role now. The "administrator clicks a
 student" bug is removed from the plan: it was a mistake of the prototype.
@@ -167,7 +172,7 @@ Nothing here is deleted. It waits for the owner's word.
 
 ## Plan for Phase 1
 
-Shown to the owner on 2026-11-29. Waits for the OK.
+Shown to the owner on 2026-11-29 and accepted ("OK Phase 1").
 
 **What you will see when it is done**
 
@@ -184,33 +189,37 @@ Shown to the owner on 2026-11-29. Waits for the OK.
 
 **Steps**
 
-- [ ] Rules as pure functions with unit tests (`lib/roles.ts`): the four
+- [x] Rules as pure functions with unit tests (`lib/roles.ts`): the four
       roles, the home page of each, the tabs of each, which section each
       may open; a warden always has exactly one dormitory.
-- [ ] Settings file `lib/settings.ts`. The values that exist today move
+- [x] Settings file `lib/settings.ts`. The values that exist today move
       into it (target times, days before automatic closing, limits,
       categories, shared areas, the emergency number 112). Values nobody
       decided yet are marked `SAMPLE`. Values for parked phases (rent, bank
       details, guest hours) are not invented.
 - [ ] Database, with the owner's word at each step: the role name "warden";
       one new field on a user for the warden's dormitory; one test warden
-      account. Nothing is changed or removed.
-- [ ] Server: sign-in knows the warden; an administrator can create a
+      account. Nothing is changed or removed. **Prepared, not done:** the
+      lines are in `scripts/appwrite-setup.mjs` and
+      `scripts/appwrite-test-users.mjs`; `npm run appwrite:check` on
+      2026-11-29 lists exactly three additions (log below).
+- [x] Server: sign-in knows the warden; an administrator can create a
       warden with a dormitory; the dormitory is checked against the real
       list; nobody can set their own role or dormitory.
-- [ ] Pages: the sign-in box; the language switch; the warden's home page;
+- [x] Pages: the sign-in box; the language switch; the warden's home page;
       the tabs taken from the rules; "Add user" offers "Warden".
-- [ ] A page of another role is refused by the server before it loads
-      (today the browser sends the visitor away and the server refuses the
-      data). To be checked first against the Next.js 16 documentation.
-- [ ] Seed file `scripts/seed-demo.mjs`: made-up people only; shows the
+- [x] A page of another role is refused by the server before it loads.
+      Checked against the Next.js 16 documentation first: the check is in
+      each page (`lib/server/page-guard.ts`), not in a layout or the proxy.
+- [x] Seed file `scripts/seed-demo.mjs`: made-up people only; shows the
       project ID and does nothing without a clear "yes"; **not run**.
-- [ ] Server tests: a warden signs in; a warden is refused on every
+- [ ] **Written, not run** (`tests/api/roles.test.ts`, 25 tests).
+      Server tests: a warden signs in; a warden is refused on every
       administrator, student and technician action; nobody else can open
       the warden's page data; an administrator creates a warden; a warden
       without a dormitory is refused; a made-up dormitory is refused;
       another origin; too many tries; invalid input.
-- [ ] `docs/roles.md`, `docs/requirements.md`, `docs/data-inventory.md`,
+- [x] `docs/roles.md`, `docs/requirements.md`, `docs/data-inventory.md`,
       the AI-use log; lint, type-check, unit tests, build.
 - [ ] Stop report with a click-by-click test list for each role.
 
@@ -245,3 +254,11 @@ page that does not exist yet.
 | 2026-11-28 | Document saved, project read, checklist written | No code changed. Two questions open. |
 | 2026-11-29 | Owner's answers received: general rule, five answers, how to work, new order | Rule and answers added to the top of `docs/dfrmms-upgrade.md`; this checklist rewritten in the new order; decisions D49 to D57 in `docs/build-plan.md`; branch `dfrmms-upgrade` made from `d2666e7`. The answer about U8 was left unfilled and is open. Plan for Phase 1 written; no code changed. |
 | 2026-11-29 | U8 explained in simple words and opened in the browser for the owner; the owner answered "Approve U8" | U8 ticked here and in `docs/build-plan.md`; branch `dfrmms-upgrade` pushed to GitHub as a backup. `main` untouched. |
+| 2026-11-29 | Phase 1 written after the owner's "OK Phase 1" | Warden role, one sign-in box, language switch, server check of every role page, settings file, seed file. No write to the database. |
+| 2026-11-29 | Phase 1: `npm test` | **471 of 471** over 22 files (401 before; 69 new in five files, and one older test split in two) |
+| 2026-11-29 | Phase 1: `npm run lint`, `npx tsc --noEmit`, `npm run build` | Lint: 0 errors, 5 older warnings. Type-check passes. Build succeeds; the pages of a role are now produced by the server on each visit |
+| 2026-11-29 | Phase 1: `npm run appwrite:check` (reads only), project `6afa1cbf000cec97cead` | 236 present, 3 missing: column `users.wardenDormitoryId`; value "warden" in the list column `users.role`; value "warden" in the list column `status_log.actorRole`. Existing values are kept. **Not applied.** |
+| 2026-11-29 | Phase 1: pages asked for without a session, local development server | `/admin`, `/admin/users`, `/student`, `/technician`, `/warden`, `/notifications`, `/help`, `/login`: redirect (307) to `/`. `/`: 200. `/adminx`: 404 |
+| 2026-11-29 | Phase 1: looked at in a browser, signed in as an administrator, 360 px, nothing submitted | Frame with the language switch: no overflow, the four controls are 44 px. Lithuanian chosen: tabs in Lithuanian, the draft note shown. "Add user": "Warden" offered, the list shows Dormitory A and Dormitory B. Language set back to English |
+| 2026-11-29 | Phase 1: `npm run seed:demo` (dry run) and once with a wrong project name | Dry run listed 8 things and wrote nothing; the wrong name was refused. The seed was not run with its write flag |
+| 2026-11-29 | Phase 1: server tests | **Not run.** `tests/api/roles.test.ts` (25 tests) needs the database additions and the test warden. Three tests in `tests/api/auth.test.ts` were changed on purpose (sign-in takes no role) and are not run either |

@@ -47,7 +47,7 @@ All data in the project is made up, except as listed here.
 
 | Table | Personal data in it | Why | Who can read it through the application |
 |-------|---------------------|-----|------------------------------------------|
-| `users` | Name, e-mail, role, technician's specialisation; old text copies of dormitory and room (no longer read) | Profile | The person; administrators |
+| `users` | Name, e-mail, role, technician's specialisation; for a warden the ID of the one dormitory they run (`wardenDormitoryId`, Phase 1 of the upgrade; **the field is not yet added to the database**); old text copies of dormitory and room (no longer read) | Profile | The person; administrators |
 | `fault_reports` | Resident's account ID and name, dormitory and room, the description, optional photo | Handling the fault | The resident who reported it; technicians; administrators |
 | `fault_reports` (since B5) | Whether the fault is in the resident's room or in a shared area of their dormitory, and which area | Sending the technician to the right place | Everyone who may read the report |
 | `fault_reports` (since B3) | Whether the resident allowed entry in their absence; an administrator's emergency authorisation while it holds; when work started and how the technician got in | Proving and recording the visit | Everyone who may read the report |
@@ -87,6 +87,19 @@ were not re-encoded; on 2026-11-28 both buckets were empty.
 |-------|---------|------|
 | `migration-backups/` on the developer's computer | The plan of the reference-data migration and the six fault reports it touched, as they were before | Ignored by Git, never committed. Contains the made-up reports of the owner's student account. To be deleted by the owner when no longer needed. |
 | Server logs (Vercel) | For an unexpected failure, the error as the server saw it (for example the Appwrite error type and message) | The application has no line that logs a request body, a password or a session value. An error message from Appwrite could in principle quote a value; this has not been audited case by case and belongs to the event-log work of module A3. |
+
+
+**In the reader's own browser (Phase 1 of the upgrade).** The chosen
+language is remembered in the browser's local storage under the name
+`dfrmms_language`, as "en" or "lt". It says nothing about the person, it
+is not sent to the server, and clearing the browser's data removes it.
+
+**Demo data (Phase 1 of the upgrade).** `scripts/seed-demo.mjs` can create
+a demo dormitory, two demo residents, a demo technician and a demo warden,
+all made up (`lib/seed-plan.ts`). It has never been run with its write
+flag, so none of this exists in the project. A test warden,
+`dfrmms.test.warden@example.com`, is defined for the tests and **does not
+exist yet**; when it is created, the count of test accounts above becomes 13.
 
 ## What is not collected
 

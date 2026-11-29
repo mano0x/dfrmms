@@ -2,7 +2,10 @@
 import type { ReactNode, SVGProps } from "react";
 import Link from "next/link";
 import { SectionNav } from "./SectionNav";
+import { DraftNote, LanguageSwitch } from "./LanguageSwitch";
 import { statusWord } from "@/lib/plain-words";
+import type { Role } from "@/lib/roles";
+import { useWords } from "@/lib/LanguageContext";
 
 /* ------------------------------------------------------------------ */
 /* Shared option lists and labels                                      */
@@ -69,7 +72,7 @@ export const statusLabel = (v?: string) =>
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 export const inputCls =
-  "w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 shadow-card transition hover:border-line-strong focus:border-brand focus:outline-none focus:ring-4 focus:ring-ring disabled:opacity-60";
+  "min-h-11 w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted shadow-card transition hover:border-line-strong focus:border-brand focus:outline-none focus:ring-4 focus:ring-ring disabled:opacity-60";
 
 export const selectCls = `ui-select ${inputCls}`;
 
@@ -78,11 +81,11 @@ export const selectInlineCls = selectCls.replace("w-full", "w-auto");
 
 export const btn = {
   primary:
-    "inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand shadow-card transition hover:bg-brand-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand shadow-card transition hover:bg-brand-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
   secondary:
-    "inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink-2 shadow-card transition hover:bg-surface-2 hover:text-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink-2 shadow-card transition hover:bg-surface-2 hover:text-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
   ghost:
-    "inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted transition hover:bg-surface-2 hover:text-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ring",
+    "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted transition hover:bg-surface-2 hover:text-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ring",
 };
 
 /* ------------------------------------------------------------------ */
@@ -212,7 +215,7 @@ const PRIORITY_TONE: Record<string, string> = {
 const pill = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset";
 
 /** The status of a report. With `reader="student"` the resident's plain words are shown (lib/plain-words.ts). */
-export function StatusBadge({ status, reader = "admin" }: { status: string; reader?: "student" | "technician" | "admin" }) {
+export function StatusBadge({ status, reader = "admin" }: { status: string; reader?: Role }) {
   return (
     <span className={cx(pill, STATUS_TONE[status] ?? STATUS_TONE.closed)}>
       <StatusMarker status={status} />
@@ -241,46 +244,11 @@ export function Tag({ children }: { children: ReactNode }) {
 /* Layout                                                              */
 /* ------------------------------------------------------------------ */
 
-const ROLE_LABEL: Record<string, string> = {
-  student: "Student",
-  technician: "Technician",
-  admin: "Administrator",
-};
-
-export type RoleKey = "student" | "technician" | "admin";
-
-export const ROLES: {
-  value: RoleKey;
-  label: string;
-  tagline: string;
-  points: string[];
-  icon: (p: IconProps) => ReactNode;
-}[] = [
-  {
-    value: "student",
-    label: "Student",
-    tagline: "Report a fault in your room and follow the repair.",
-    points: ["Submit fault reports with photos", "See priority and progress", "Edit reports until assigned"],
-    icon: Icon.Clipboard,
-  },
-  {
-    value: "technician",
-    label: "Technician",
-    tagline: "Work through your assigned maintenance jobs.",
-    points: ["View assigned and all reports", "Update job status", "Add resolution notes"],
-    icon: Icon.Wrench,
-  },
-  {
-    value: "admin",
-    label: "Administrator",
-    tagline: "Oversee every report and manage dormitory users.",
-    points: ["Search and filter all reports", "Assign technicians", "Create user accounts"],
-    icon: Icon.Shield,
-  },
-];
-
-export const isRole = (v: unknown): v is RoleKey => v === "student" || v === "technician" || v === "admin";
-
+/**
+ * The frame of every signed-in page: the logo with the role, the name, the
+ * language switch, Help, Sign out, and the tabs of the role. The role given
+ * here only chooses what is drawn; the server decides what the person may do.
+ */
 export function AppShell({
   role,
   name,
@@ -288,12 +256,13 @@ export function AppShell({
   onSignOut,
   children,
 }: {
-  role: "student" | "technician" | "admin";
+  role: Role;
   name: string;
   detail?: string;
   onSignOut: () => void;
   children: ReactNode;
 }) {
+  const { t } = useWords();
   const initials = (name || "?")
     .split(/[\s@.]+/)
     .filter(Boolean)
@@ -304,38 +273,42 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-bg">
       <header className="sticky top-0 z-20 border-b border-line bg-surface/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Brand />
             <span className="hidden h-5 w-px bg-line sm:block" />
             <span className="hidden rounded-md bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-ink sm:inline">
-              {ROLE_LABEL[role]}
+              {t(`role.badge.${role}`)}
             </span>
           </div>
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="hidden min-w-0 text-right sm:block">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-3">
+            <div className="hidden min-w-0 text-right lg:block">
               <p className="truncate text-sm font-semibold text-ink">{name}</p>
               {detail && <p className="truncate text-xs text-muted">{detail}</p>}
             </div>
             <span
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-on-brand"
+              className="hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-on-brand sm:grid"
               aria-hidden
             >
               {initials}
             </span>
-            <Link href="/help" className={btn.ghost} aria-label="Help" title="Help">
+            <LanguageSwitch />
+            <Link href="/help" className={btn.ghost} aria-label={t("shell.help")} title={t("shell.help")}>
               <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full border border-current text-xs font-bold">?</span>
-              <span className="hidden md:inline">Help</span>
+              <span className="hidden md:inline">{t("shell.help")}</span>
             </Link>
-            <button onClick={onSignOut} className={btn.ghost} aria-label="Sign out">
+            <button onClick={onSignOut} className={btn.ghost} aria-label={t("shell.signOut")}>
               <Icon.Logout />
-              <span className="hidden md:inline">Sign out</span>
+              <span className="hidden md:inline">{t("shell.signOut")}</span>
             </button>
           </div>
         </div>
       </header>
       <SectionNav role={role} />
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        {children}
+        <DraftNote className="mt-10" />
+      </main>
     </div>
   );
 }
