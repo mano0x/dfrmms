@@ -264,6 +264,9 @@ describe("notes and suspension", () => {
     expect(body).toContain("users.updateStatus({ userId: row.$id, status: !input.suspended })");
     expect(body).toContain("if (input.suspended) await users.deleteSessions({ userId: row.$id })");
     expect(body).toContain("\"account-suspended\" : \"account-reactivated\"");
+    // If the record cannot be written, the sign-in account goes back to what it was: the two never disagree.
+    expect(body).toContain("await users.updateStatus({ userId: row.$id, status: input.suspended }).catch(() => {});");
+    expect(body.indexOf("status: input.suspended })")).toBeLessThan(body.indexOf("recordEvent("));
     // No stay is touched: the room and the bed stay as they are.
     expect(body).not.toMatch(/updateRow\(\{ \.\.\.allocations/);
   });

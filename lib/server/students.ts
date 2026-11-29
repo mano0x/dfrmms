@@ -391,10 +391,16 @@ export async function setSuspended(actor: Actor, studentId: string, body: unknow
   // The sign-in account first: if that fails, the record does not claim a suspension that is not in force.
   await users.updateStatus({ userId: row.$id, status: !input.suspended });
   if (input.suspended) await users.deleteSessions({ userId: row.$id }).catch(() => {});
-  await tablesDB.updateRow({
-    ...profiles, rowId: row.$id,
-    data: input.suspended ? { suspendedAt: at, suspendedById: actor.id, suspendedReason: input.reason ?? null } : { suspendedAt: null, suspendedById: null, suspendedReason: null },
-  });
+  try {
+    await tablesDB.updateRow({
+      ...profiles, rowId: row.$id,
+      data: input.suspended ? { suspendedAt: at, suspendedById: actor.id, suspendedReason: input.reason ?? null } : { suspendedAt: null, suspendedById: null, suspendedReason: null },
+    });
+  } catch (err) {
+    // The record could not be written: the sign-in account goes back to what it was, so the page and the account never disagree.
+    await users.updateStatus({ userId: row.$id, status: input.suspended }).catch(() => {});
+    throw err;
+  }
   await recordEvent({
     type: input.suspended ? "account-suspended" : "account-reactivated", outcome: "ok", actorId: actor.id, actorRole: actor.role, subjectId: row.$id,
     targetType: "account", targetId: row.$id, detail: input.suspended ? `Reason given: ${input.reason}` : null,
