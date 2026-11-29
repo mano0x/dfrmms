@@ -7,10 +7,12 @@ exists in the code. Section 9 says exactly which tests were run and what
 was not tested.
 
 Status on 2026-11-29: written; unit tests, lint, type-check and build pass.
-**Not yet done:** the three additions to the database have not been made,
-the test warden does not exist, the server tests of this phase are written
-and have not been run, and no page was looked at with a warden signed in.
-Not merged into `main` and not deployed.
+The three additions to the database were made and the test warden was
+created, with the owner's word. The server tests of this phase pass (25 of
+25), and so does the changed sign-in file (19 of 19). The pages were
+checked in a browser. **Not done:** the other fourteen server test files
+were not run again after this phase (section 9). Not merged into `main` and
+not deployed.
 
 ## 1. Purpose
 
@@ -198,8 +200,20 @@ Changed on purpose: two tests in `tests/unit/auth-rules.test.ts` (sign-in
 takes no role); one test in `tests/unit/plain-words.test.ts` now reads
 `screen.tsx` and also the first screen.
 
-Server tests: `tests/api/roles.test.ts` (25 tests) is written and **has not
-been run**: it needs the database additions and the test warden. It covers:
+Server tests, run on 2026-11-29 against a local development server and the
+Appwrite project, with the owner's word:
+
+- `tests/api/roles.test.ts`: **25 of 25** on the first run.
+- `tests/api/auth.test.ts`: **19 of 19**, including the three tests changed
+  on purpose.
+- **The full run of all sixteen files was not made.** The permission system
+  of the assistant's tool refused the command. So the fourteen other files
+  (306 tests when last run, on 2026-11-28, before this phase) have not been
+  run against the code of this phase. This phase touched code they use: the
+  session, the report list's scope, the values now read from the settings
+  file. Until they are run, "all server tests pass" must not be claimed.
+
+`tests/api/roles.test.ts` covers:
 sign-in of each role without a role in the request; fields a caller must
 not set; the warden's dormitory by name and without an ID; creating a
 warden (working path; no dormitory; a made-up one; a value that is not an
@@ -207,8 +221,7 @@ ID; a dormitory for a non-warden; by a student, a technician, a warden,
 nobody; from another site); a warden refused on 23 actions of other roles
 and on two uploads; the refusal in the event log; pages without a session,
 with the wrong role, with the right role, with a false session; the refused
-page in the event log. Three tests in `tests/api/auth.test.ts` were changed
-on purpose and have not been run since.
+page in the event log.
 
 Checked without signing in, against the local development server on
 2026-11-29: `/admin`, `/admin/users`, `/student`, `/technician`, `/warden`,
@@ -221,10 +234,32 @@ controls are 44 px), the tabs in Lithuanian with the draft note, and the
 "Add user" form with "Warden" and the list of dormitories. Nothing was
 submitted.
 
-Not tested: the first screen in a browser (the browser was signed in);
-signing in as a warden; the warden's page; creating a warden; a refused
-page with a real session; a screen reader; browsers other than a Chromium
-one; the seed with its write flag.
+Checked in a browser on 2026-11-29 with test accounts, with the owner's
+word:
+
+- The first screen, signed out: the headline, the emergency line, one box
+  with two labelled fields, no choice of role. At 360 px nothing overflows
+  and the controls are 44 px tall. In Lithuanian: every text of the screen,
+  and the draft note. A wrong password, typed on purpose with a test
+  address, gave "Neteisingas el. pašto adresas arba slaptažodis."
+- Signed in as the test warden: landed on `/warden`; "You are the warden
+  of Dormitory A."; two tabs; the same in Lithuanian. Asking for `/admin`
+  and for `/student` ended on `/warden`. Notifications opened (empty);
+  Help showed the warden's five questions.
+- Signed in as a test student: asking for `/admin`, `/warden` and `/` ended
+  on `/student`.
+- Signed in as the test administrator: the Users page says 17 people and
+  lists "Test Warden, Warden, Runs Dormitory A". In "Add user", choosing
+  "Warden" and sending the form without a dormitory was refused on the page
+  with "Choose the dormitory this warden runs."
+- The security event log held the four refused pages, each with the page
+  and the role, for example "GET /admin (page)" by the warden.
+
+Not tested: creating a warden through the form in the browser (the
+permission system of the assistant's tool refused it; the server tests
+create one and remove it); the tabs and the table above 912 px wide; the
+"try again" page for a session that cannot be checked; a screen reader;
+browsers other than a Chromium one; the seed with its write flag.
 
 ## 10. Limitations and not implemented
 

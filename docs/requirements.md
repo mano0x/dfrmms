@@ -100,8 +100,8 @@ answers. Nothing here is built.
 
 | ID | Module (proposed) | Requirement | Status |
 |----|-------------------|-------------|--------|
-| FR-UX-01 | Phase 1 | One sign-in for everyone: e-mail and password only; the server reads the role from the account and opens the right dashboard; one message for a wrong e-mail or password | Built in Phase 1 of the upgrade; unit-tested. Server tests written, not yet run. `docs/roles.md` |
-| FR-UX-02 | Phase 1 | The first screen speaks to the student first: "Something broken? Report it in one minute."; staff use the same sign-in box | Built in Phase 1 of the upgrade; unit-tested. Not yet seen in a browser. `docs/roles.md` |
+| FR-UX-01 | Phase 1 | One sign-in for everyone: e-mail and password only; the server reads the role from the account and opens the right dashboard; one message for a wrong e-mail or password | Built in Phase 1 of the upgrade; unit-tested; server-tested (`tests/api/roles.test.ts`, `tests/api/auth.test.ts`); seen in a browser. `docs/roles.md` |
+| FR-UX-02 | Phase 1 | The first screen speaks to the student first: "Something broken? Report it in one minute."; staff use the same sign-in box | Built in Phase 1 of the upgrade; unit-tested; seen in a browser in both languages and at 360 px. `docs/roles.md` |
 | FR-UX-03 | U1 | Emergency help without signing in: "Emergency? Call 112" and the dormitory's duty numbers; an administrator edits them; the page returns only these numbers and no personal data; only 112 is seeded | To build |
 | FR-UX-04 | Phase 1 | Language switch, English and Lithuanian, on every page, starting with the first screen | Partly: the switch is on every page since Phase 1; the first screen, the frame, the warden's page, Help and the status words are in both languages; the bodies of older pages and all server messages are English only. Lithuanian is an unchecked draft. `docs/roles.md` |
 | FR-UX-05 | U1 | "New here?" page without signing in: how to get a place, where the building is, what to do in the first week; SAMPLE text an administrator edits; links to the application form and the map when they exist | To build |
@@ -163,12 +163,12 @@ From `docs/dfrmms-upgrade.md`, in the order the owner set on 2026-11-29
 
 | ID | Requirement | Status |
 |----|-------------|--------|
-| FR-RO-01 | Four roles: student, technician, administrator and warden. The role is a label on the account that only the server sets; a role that does not exist is refused | Built, unit-tested. Server tests written, not yet run. `docs/roles.md` |
-| FR-RO-02 | A warden runs exactly one dormitory, chosen by an administrator from the dormitories that exist and are in use, and stored on the server; the warden is told it by name; nobody else is given one | Built, unit-tested. Needs one new field in the database (not yet added). Server tests written, not yet run |
-| FR-RO-03 | After sign-in each role lands on its own first page | Built, unit-tested |
-| FR-RO-04 | A page of another role is refused by the server before it is produced; the visitor is sent to the sign-in box or to their own first page; a signed-in account that asks for another role's page is written to the security event log | Built, unit-tested; checked without a session against the local server. With a session: server tests written, not yet run |
+| FR-RO-01 | Four roles: student, technician, administrator and warden. The role is a label on the account that only the server sets; a role that does not exist is refused | Built, unit-tested and server-tested. `docs/roles.md` |
+| FR-RO-02 | A warden runs exactly one dormitory, chosen by an administrator from the dormitories that exist and are in use, and stored on the server; the warden is told it by name; nobody else is given one | Built, unit-tested and server-tested; the field exists in the database since 2026-11-29; seen in a browser. Creating a warden through the form was not tried in a browser |
+| FR-RO-03 | After sign-in each role lands on its own first page | Built, unit-tested; seen in a browser for the warden, a student and an administrator |
+| FR-RO-04 | A page of another role is refused by the server before it is produced; the visitor is sent to the sign-in box or to their own first page; a signed-in account that asks for another role's page is written to the security event log | Built, unit-tested and server-tested (every role against every role page); seen in a browser; the refusal is in the event log |
 | FR-RO-05 | Each role sees only its own tabs; a tab exists only for a page that exists | Built, unit-tested |
-| FR-RO-06 | Until Phase 5 a warden can sign in, see their first page, their own notifications, their own access log and Help, and nothing else: every other server route refuses a warden | Built, unit-tested (every route file is read by a test). Server tests written, not yet run |
+| FR-RO-06 | Until Phase 5 a warden can sign in, see their first page, their own notifications, their own access log and Help, and nothing else: every other server route refuses a warden | Built, unit-tested (every route file is read by a test) and server-tested (23 actions and 2 uploads refused). The other server test files were not run again after Phase 1. |
 | FR-SET-01 | The values the dormitory may want to change are in one settings file; a value nobody decided is marked SAMPLE and listed; no value is invented for a parked phase; the only telephone number is 112 | Built, unit-tested |
 | FR-SEED-01 | Demo data is created only by a separate seed script, with made-up people, that writes nothing unless the command names the project the settings point at, and that never changes or deletes | Built, unit-tested; dry run tried. Never run with the write flag (D56) |
 

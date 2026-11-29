@@ -11,9 +11,10 @@ every decision is in its section 3 (D1 to D57).
 
 Status on 2026-11-29: the order is set and U8 is approved. **Phase 1 is
 written** (the owner said "OK Phase 1" on 2026-11-29); unit tests, lint,
-type-check and build pass. It waits for the owner's word on three additions
-to the database and one test account; after that its server tests and the
-browser check can be run. No code
+type-check and build pass. The database additions are made and the test
+warden exists (owner's word, 2026-11-29). Its own server tests pass (25 of
+25) and the pages were checked in a browser. **Open:** the full run of all
+server tests, and the owner's approval. No code
 of this document is built yet.
 
 ## Rules that stand
@@ -45,8 +46,8 @@ opened for the owner to look at. Pushed with the branch `dfrmms-upgrade`.
 ### [ ] 1. Phase 1 - Foundations (warden only)
 
 Plan: see "Plan for Phase 1" below. Written on 2026-11-29; module document
-`docs/roles.md`. **Open:** the database additions, the test warden, the run
-of the server tests, the browser check, the owner's approval.
+`docs/roles.md`. **Open:** the full run of all sixteen server test files
+(only the two files of this phase were run), and the owner's approval.
 
 Changed by the owner: no cleaner role now. The "administrator clicks a
 student" bug is removed from the plan: it was a mistake of the prototype.
@@ -197,12 +198,13 @@ Shown to the owner on 2026-11-29 and accepted ("OK Phase 1").
       categories, shared areas, the emergency number 112). Values nobody
       decided yet are marked `SAMPLE`. Values for parked phases (rent, bank
       details, guest hours) are not invented.
-- [ ] Database, with the owner's word at each step: the role name "warden";
+- [x] Database, with the owner's word at each step: the role name "warden";
       one new field on a user for the warden's dormitory; one test warden
       account. Nothing is changed or removed. **Prepared, not done:** the
       lines are in `scripts/appwrite-setup.mjs` and
       `scripts/appwrite-test-users.mjs`; `npm run appwrite:check` on
-      2026-11-29 lists exactly three additions (log below).
+      2026-11-29 lists exactly three additions (log below). **Done on
+      2026-11-29** with the owner's word ("Yes, all three"), and read back.
 - [x] Server: sign-in knows the warden; an administrator can create a
       warden with a dormitory; the dormitory is checked against the real
       list; nobody can set their own role or dormitory.
@@ -213,7 +215,9 @@ Shown to the owner on 2026-11-29 and accepted ("OK Phase 1").
       each page (`lib/server/page-guard.ts`), not in a layout or the proxy.
 - [x] Seed file `scripts/seed-demo.mjs`: made-up people only; shows the
       project ID and does nothing without a clear "yes"; **not run**.
-- [ ] **Written, not run** (`tests/api/roles.test.ts`, 25 tests).
+- [ ] `tests/api/roles.test.ts`: **25 of 25** on 2026-11-29, and
+      `tests/api/auth.test.ts` 19 of 19. **The full run of all sixteen files
+      is still open**, so this step is not ticked.
       Server tests: a warden signs in; a warden is refused on every
       administrator, student and technician action; nobody else can open
       the warden's page data; an administrator creates a warden; a warden
@@ -262,3 +266,10 @@ page that does not exist yet.
 | 2026-11-29 | Phase 1: looked at in a browser, signed in as an administrator, 360 px, nothing submitted | Frame with the language switch: no overflow, the four controls are 44 px. Lithuanian chosen: tabs in Lithuanian, the draft note shown. "Add user": "Warden" offered, the list shows Dormitory A and Dormitory B. Language set back to English |
 | 2026-11-29 | Phase 1: `npm run seed:demo` (dry run) and once with a wrong project name | Dry run listed 8 things and wrote nothing; the wrong name was refused. The seed was not run with its write flag |
 | 2026-11-29 | Phase 1: server tests | **Not run.** `tests/api/roles.test.ts` (25 tests) needs the database additions and the test warden. Three tests in `tests/api/auth.test.ts` were changed on purpose (sign-in takes no role) and are not run either |
+| 2026-11-29 | Phase 1: `npm run appwrite:setup`, project `6afa1cbf000cec97cead` (live), owner's word "Yes, all three" | Created 3: column `users.wardenDormitoryId`; value "warden" in `users.role`; value "warden" in `status_log.actorRole`. Read back: `appwrite:check` 237 present, 0 missing; both lists hold student, technician, admin, warden; the new field is text of 36, not required. Rows unchanged: 16 accounts, 16 profiles, 6 reports, 6 history rows, 0 notifications |
+| 2026-11-29 | Phase 1: `npm run appwrite:test-users -- --add-missing` | Created 1 account, `dfrmms.test.warden@example.com` (label warden, runs Dormitory A). The other test accounts were left as they are. 17 accounts now |
+| 2026-11-29 | Phase 1: `npm run test:api -- tests/api/roles.test.ts`, local development server, live project | **25 of 25** on the first run, 74 s. Clean-up: nothing was left behind |
+| 2026-11-29 | Phase 1: `npm run test:api -- tests/api/auth.test.ts` | **19 of 19**, 46 s. Clean-up: nothing was left behind |
+| 2026-11-29 | Phase 1: `npm run test:api` (all sixteen files) | **Not run.** The permission system of the assistant's tool refused the command. The fourteen files other than the two above have not been run against the code of this phase |
+| 2026-11-29 | Phase 1: browser check with test accounts, local development server, owner's word | First screen signed out (English, Lithuanian, 360 px, a wrong password on purpose); test warden (own page in both languages, `/admin` and `/student` end on `/warden`, Notifications, Help); test student (`/admin`, `/warden` and `/` end on `/student`); test administrator (Users page lists the test warden with "Runs Dormitory A"; a warden without a dormitory is refused on the page). Details in `docs/roles.md`, section 9. Not done: creating a warden through the form (refused by the tool's permission system) |
+| 2026-11-29 | Phase 1: clean-up after the browser check | Removed 9 log entries (8 of test accounts, 1 failed sign-in made on purpose) and the failed-attempt counter of the test lockout address. **Kept:** 1 log entry of a real account, the sign-out of the administrator who was signed in in the browser panel when the check began. Counts afterwards: 17 accounts, 6 reports, 6 history rows, 0 notifications, 10 log entries, 5 failed-attempt rows |
