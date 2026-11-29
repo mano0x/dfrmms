@@ -13,7 +13,8 @@ Status on 2026-11-29: the order is set and U8 is approved. **Phase 1 is
 written** (the owner said "OK Phase 1" on 2026-11-29); unit tests, lint,
 type-check and build pass. The database additions are made and the test
 warden exists (owner's word, 2026-11-29). All 375 server tests pass in one
-run and the pages were checked in a browser. **Open:** the owner's approval. No code
+run and the pages were checked in a browser. **Phase 1 was approved by the
+owner on 2026-11-29.** Phase 2 (rooms and beds) is next. No code
 of this document is built yet.
 
 ## Rules that stand
@@ -42,10 +43,11 @@ Built, tested and checked in a browser on 2026-11-28 (`docs/admin-main-page.md`)
 **Approved by the owner on 2026-11-29**, after the page was explained and
 opened for the owner to look at. Pushed with the branch `dfrmms-upgrade`.
 
-### [ ] 1. Phase 1 - Foundations (warden only)
+### [x] 1. Phase 1 - Foundations (warden only)
 
 Plan: see "Plan for Phase 1" below. Written on 2026-11-29; module document
-`docs/roles.md`. **Open:** the owner's approval.
+`docs/roles.md`. **Approved by the owner on 2026-11-29** and pushed with the
+branch `dfrmms-upgrade`.
 
 Changed by the owner: no cleaner role now. The "administrator clicks a
 student" bug is removed from the plan: it was a mistake of the prototype.
@@ -286,3 +288,4 @@ page that does not exist yet.
 | 2026-11-29 | Phase 1: `npm run test:api` (all sixteen files, 375 tests), local development server, live project, owner's word "Run API tests" | **375 of 375 in one run**, 1139 s. Clean-up: nothing was left behind |
 | 2026-11-29 | Phase 1: row counts after the run (read only) | 17 accounts, 17 profiles, 6 reports, 6 history rows, 0 notifications, 0 visit codes, 5 failed-attempt rows, 11 log entries. No account created by a test was left. The log has two entries more than before the phase: the sign-out of the administrator in the browser panel, and one refused call to the daily job's address without its secret, made by the assistant when warming up the local server before the run. Both are true records and were left in place |
 | 2026-11-29 | Before Phase 2: the owner was told about a test project and asked about beds | Answer about beds: "I choose by hand" (D58). No answer yet about when to make the test project |
+| 2026-11-29 | The owner answered "Approve Phase 1" | Phase 1 ticked; branch `dfrmms-upgrade` pushed to GitHub as a backup. `main` untouched |
