@@ -76,8 +76,8 @@ the same kind as the room they live in, seen by administrators only. Rooms
 get four new fields (`status`, `ownBathroom`, `ownKitchen`, `note`); the
 note is free text for staff and must not hold facts about a person.
 
-**Phase 3 of the upgrade (code written on 2026-11-29; the columns are not in
-the database yet).** The table `users` gets, for residents:
+**Phase 3 of the upgrade (in the database since 2026-11-30; no row holds a
+value in the new columns yet, and `staff_notes` is empty).** The table `users` gets, for residents:
 
 | New data | Why | Who reads it |
 |----------|-----|--------------|

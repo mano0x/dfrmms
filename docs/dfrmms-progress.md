@@ -21,8 +21,10 @@ the database additions are made, the 12 beds exist, all 406 server tests
 pass in one run and the page was checked in a browser. **Phase 2 was
 approved by the owner on 2026-11-29.** **Phase 3 (students and profiles) is
 written**: unit tests, lint, type-check and build pass; the pages were
-looked at in a browser. Its 14 database additions and its server tests
-wait for the owner's word.
+looked at in a browser; its database additions were made on 2026-11-30.
+Its server tests wait for the owner's word. **Since 2026-11-29 the
+administrator's part first gets the look of the owner's prototype (D64):
+Step 1 (header and tabs) and the reports queue of Step 2 are written.**
 
 ## Rules that stand
 
@@ -119,8 +121,8 @@ on after the pictures `phase3-students-list`, `phase3-add-student` and
 - [x] `tests/api/students.test.ts` written (58 tests). Not run yet.
 - [x] `docs/students-and-profiles.md`, `docs/requirements.md`
   (FR-STU-01 to 14), `docs/data-inventory.md`, `docs/ai-use-log.md`, D63.
-- [ ] Database: 14 additions, shown by `npm run appwrite:check`, with the
-  owner's word.
+- [x] Database: 14 additions, shown by `npm run appwrite:check`, made on
+  2026-11-30 with the owner's word and read back (271 present, 0 missing).
 - [ ] Server tests run: the new file, then all eighteen files.
 - [ ] The buttons pressed in a browser with test accounts.
 - [ ] Stop report with a click-by-click list for each role; the owner's
@@ -381,3 +383,4 @@ page that does not exist yet.
 | 2026-11-30 | Step 2, the reports queue, written after `phase5-reports-queue` | Six counts, the list with five filters and three orders, the chosen report in a panel from 1280 px. Server: `dormitory`, `category`, `sort` added to the list of reports; "in progress" added to the counts. No database change. D65 |
 | 2026-11-30 | The AI found and corrected while testing | Three of its own new tests expected a rule the code does not have or matched a word of the code itself; corrected in the tests, not in the code. The waiting time of U8 had been lost in the rebuild; put back in the panel. While a new filter loads, the old rows are now shown paler |
 | 2026-11-30 | Step 2: `npm test`, lint, type-check, build; tried in a browser | **639 of 639** unit tests over 25 files (37 new); lint 0 errors, 4 older warnings; type-check and build pass. In a browser at 1440, 1024 and 360 px, English and Lithuanian, on the real reports, read-only. **Not done:** server tests not run (nine new ones written); "Yes, change it" not pressed on real reports |
+| 2026-11-30 | The owner: "Yes, add them" (project `6afa1cbf000cec97cead`, the live one) | `npm run appwrite:check` showed the same 14 additions as before; `npm run appwrite:setup` created 11 columns and a unique index on `users` and the table `staff_notes` (4 columns, 1 index). Check afterwards: **271 present, 0 missing**. Read back: no permissions on either table; 17 profile rows, none changed; 17 accounts, none blocked or marked; `staff_notes` empty. The Students pages load as before. **Not done:** server tests not run; no button that saves was pressed |

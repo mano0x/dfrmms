@@ -5,12 +5,12 @@ branch `dfrmms-upgrade`: requirements FR-STU-01 to FR-STU-14. Everything
 under a heading exists in the code. Section 11 says exactly which tests were
 run and what was not tested.
 
-Status on 2026-11-29: written; unit tests, lint, type-check and build pass.
-**The additions to the database are not made yet** (14 additions, shown by
-`npm run appwrite:check`; they wait for the owner's word). **The server
-tests are written and have not been run**, because they need those
-additions. The pages were looked at in a browser, read-only. Not committed
-to `main`, not deployed.
+Status on 2026-11-30: written; unit tests, lint, type-check and build pass.
+The additions to the database were made on 2026-11-30 with the owner's word
+("Yes, add them") and read back: 271 items present, none missing, no
+existing row changed. **The server tests are written and have not been
+run.** The pages were looked at in a browser, read-only, before and after
+the additions. Not merged into `main`, not deployed.
 
 ## 0. The layout follows the owner's prototype
 
@@ -240,7 +240,7 @@ wrong role (student, technician, warden), another site, invalid input,
 duplicate student ID and e-mail address, a taken bed, a person with a
 starting password, a look without a reason, the limit on looks, notes that
 cannot be changed, suspension, a new starting password, a move, and the
-pages. **Not run yet**: they need the database additions.
+pages. **Not run yet.**
 
 Other checks on 2026-11-29: `npx tsc --noEmit` passes; `npm run lint` gives
 0 errors (5 older warnings); `npm run build` succeeds. No new package was
@@ -251,8 +251,17 @@ student's page with and without fault reports, "My profile" and "Change my
 password", at 1440 px and 360 px, in English and Lithuanian. Every button,
 link and field is at least 44 px tall and every field has a visible label.
 Not pressed in the browser: "Add student", "Show", "Save note", "Suspend",
-"Set a new starting password", "Change room" and "Save my profile". They
-are waiting for the database additions.
+"Set a new starting password", "Change room" and "Save my profile". Since
+2026-11-30 the database has what they need; they are exercised by the
+server tests, which have not been run yet.
+
+The database step, on 2026-11-30: `npm run appwrite:check` showed the same
+14 additions as on 2026-11-29; `npm run appwrite:setup` created them (11
+columns and one unique index on `users`, the table `staff_notes` with 4
+columns and one index); the check afterwards showed 271 present and 0
+missing. Read back with the server key: both tables grant no permissions;
+17 profile rows, none with a value in a new column; 17 sign-in accounts,
+none blocked, none marked; `staff_notes` is empty.
 
 ## 12. Limitations and not implemented
 

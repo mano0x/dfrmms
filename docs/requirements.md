@@ -222,7 +222,7 @@ Written on 2026-11-30. No database change. Module document: `docs/reports-queue.
 ### Phase 3: students and profiles
 
 Module document: `docs/students-and-profiles.md`. The database additions of
-this phase are not made yet, so its server tests have not been run.
+this phase were made on 2026-11-30. Its server tests have not been run yet.
 
 | ID | Requirement | Status |
 |----|-------------|--------|
