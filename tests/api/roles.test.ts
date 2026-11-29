@@ -215,7 +215,11 @@ describe("what a warden may do before Phase 5", () => {
 });
 
 describe("pages are refused by the server", () => {
-  const ROLE_PAGES = ["/student", "/student/neighbour", "/student/free", "/technician", "/admin", "/admin/users", "/admin/accommodation", "/admin/events", "/admin/neighbour", "/admin/free", "/warden"];
+  // Added on 2026-11-29 (decision D64): the pages of the administrator's sections that are planned and not built.
+  const ROLE_PAGES = [
+    "/student", "/student/neighbour", "/student/free", "/technician", "/admin", "/admin/users", "/admin/accommodation", "/admin/events", "/admin/neighbour", "/admin/free", "/warden",
+    "/admin/staff", "/admin/cleaning", "/admin/notices", "/admin/payments", "/admin/statistics",
+  ];
   const SHARED = ["/notifications", "/help"];
   const ownerOf = (page: string) => ROLE_NAMES.find((role) => page === HOME[role] || page.startsWith(`${HOME[role]}/`))!;
 

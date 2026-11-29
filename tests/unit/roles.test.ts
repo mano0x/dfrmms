@@ -3,13 +3,14 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { canAssign, canCreateReport, canEditReport, canOverridePriority, canSetStatus, canViewReport, canWriteNote, type Actor } from "../../lib/access";
 import { STATUS_VALUES, allowedNextStatuses, newUserSchema } from "../../lib/maintenance";
-import { en } from "../../lib/messages/en";
+import { en, message } from "../../lib/messages/en";
 import { lt } from "../../lib/messages/lt";
 import { helpFor, roleWord, statusWord } from "../../lib/plain-words";
 import {
   ONLY_WARDEN_HAS_DORMITORY, PUBLIC_PAGES, ROLES, SHARED_PAGES, WARDEN_NEEDS_DORMITORY,
-  homeOf, isRole, mayOpen, ownerOf, sendAwayTo, tabsFor, wardenDormitoryProblem, type Role,
+  PLANNED_SECTIONS, hasBell, homeOf, isRole, mayOpen, moreFor, ownerOf, plannedSection, sendAwayTo, tabsFor, wardenDormitoryProblem, type Role,
 } from "../../lib/roles";
+import { SETTINGS } from "../../lib/settings";
 
 /** Every page of the application, as the path a browser asks for. */
 function pagePaths(): string[] {
@@ -151,8 +152,9 @@ describe("the tabs", () => {
     // Changed on purpose in Phase 3: the student has "My profile", the administrator has "Students".
     expect(tabsOf("student").map((tab) => tab.href)).toEqual(["/student", "/student/neighbour", "/student/free", "/notifications", "/student/profile"]);
     expect(tabsOf("technician").map((tab) => tab.href)).toEqual(["/technician", "/notifications"]);
-    // Changed on purpose on 2026-11-29: the order follows the owner's prototype (rooms before the community pages).
-    expect(tabsOf("admin").map((tab) => tab.href)).toEqual(["/admin", "/admin/students", "/admin/accommodation", "/admin/users", "/admin/neighbour", "/admin/free", "/admin/events", "/notifications"]);
+    // Changed on purpose on 2026-11-29 (decision D64): the administrator's row is the prototype's row. Users, the two
+    // community pages and the security events moved into the "More" menu, and the notifications into a bell.
+    expect(tabsOf("admin").map((tab) => tab.href)).toEqual(["/admin", "/admin/students", "/admin/staff", "/admin/accommodation", "/admin/cleaning", "/admin/notices", "/admin/payments", "/admin/statistics"]);
   });
 });
 
@@ -231,5 +233,139 @@ describe("what a warden can do with fault reports before Phase 5: nothing", () =
       expect(helpFor("warden", messages)).toHaveLength(5);
       for (const item of helpFor("warden", messages)) expect(item.answer.startsWith("SAMPLE")).toBe(true);
     }
+  });
+});
+
+describe("the administrator's header and tabs, after the owner's prototype (D64)", () => {
+  const tabsOf = (role: Role, showPlanned?: boolean) => tabsFor(role, showPlanned).flatMap((group) => group.tabs);
+  const nav = readFileSync("components/SectionNav.tsx", "utf8");
+  const bell = readFileSync("components/NotificationBell.tsx", "utf8");
+  const notBuilt = readFileSync("components/NotBuiltScreen.tsx", "utf8");
+  const ui = readFileSync("components/ui.tsx", "utf8");
+  const shell = ui.slice(ui.indexOf("export function AppShell"), ui.indexOf("export function Brand"));
+
+  it("FR-ADM-01: the administrator's tabs have the names and the order of the owner's prototype", () => {
+    expect(tabsOf("admin").map((tab) => en[tab.label])).toEqual(["Reports queue", "Students", "Staff", "Rooms", "Cleaning", "Notices", "Payments", "Statistics"]);
+    expect(tabsOf("admin").map((tab) => lt[tab.label])).toEqual(["Pranešimų eilė", "Studentai", "Darbuotojai", "Kambariai", "Valymas", "Skelbimai", "Mokėjimai", "Statistika"]);
+  });
+  it("FR-ADM-01: the student, the technician and the warden see the tabs they saw before, no menu and no bell", () => {
+    expect(tabsOf("student").map((tab) => en[tab.label])).toEqual(["Fault reports", "Neighbour notices", "Free stuff", "Notifications", "My profile"]);
+    expect(tabsOf("technician").map((tab) => en[tab.label])).toEqual(["Work queue", "Notifications"]);
+    expect(tabsOf("warden").map((tab) => en[tab.label])).toEqual(["My dormitory", "Notifications"]);
+    for (const role of ["student", "technician", "warden"] as const) {
+      expect(moreFor(role), role).toEqual([]);
+      expect(hasBell(role), role).toBe(false);
+      // The setting for the administrator's unbuilt sections changes nothing for them.
+      expect(tabsOf(role, false)).toEqual(tabsOf(role, true));
+    }
+  });
+  it("FR-ADM-01: on a phone the open tab is moved into sight, in the administrator's long row only", () => {
+    expect(nav).toContain("const longRow = hasBell(role);");
+    expect(nav).toContain("if (!longRow) return;\n    strip.current?.querySelector(\"[aria-current=page]\")?.scrollIntoView({ block: \"nearest\", inline: \"nearest\" });");
+  });
+  it("FR-ADM-02: the More menu holds Users, Neighbour notices, Free stuff and Security events", () => {
+    expect(moreFor("admin").map((link) => en[link.label])).toEqual(["Users", "Neighbour notices", "Free stuff", "Security events"]);
+    expect(moreFor("admin").map((link) => link.href)).toEqual(["/admin/users", "/admin/neighbour", "/admin/free", "/admin/events"]);
+    expect(en["nav.more"]).toBe("More");
+    expect(lt["nav.more"].length).toBeGreaterThan(2);
+  });
+  it("FR-ADM-02: every link of the menu is a page that exists, that the administrator may open and that is not also a tab", () => {
+    const tabs = tabsOf("admin").map((tab) => tab.href);
+    for (const link of moreFor("admin")) {
+      expect(existsSync(fileOf(link.href)), link.href).toBe(true);
+      expect(mayOpen("admin", link.href), link.href).toBe(true);
+      expect(tabs, link.href).not.toContain(link.href);
+      for (const role of ["student", "technician", "warden"] as const) expect(mayOpen(role, link.href), `${role} ${link.href}`).toBe(false);
+    }
+  });
+  it("FR-ADM-02: every page the administrator had a tab for is still one click or two away", () => {
+    const reachable = [...tabsOf("admin").map((tab) => tab.href), ...moreFor("admin").map((link) => link.href), "/notifications"];
+    for (const page of ["/admin", "/admin/students", "/admin/accommodation", "/admin/users", "/admin/neighbour", "/admin/free", "/admin/events", "/notifications"]) expect(reachable, page).toContain(page);
+  });
+  it("FR-ADM-02: the menu is a button that says whether its list is open; Escape closes it; the list is outside the strip that scrolls", () => {
+    expect(nav).toContain("aria-expanded={open} aria-controls={listId}");
+    expect(nav).toContain("<ul id={listId} hidden={!open}");
+    expect(nav).toContain("if (e.key !== \"Escape\") return;");
+    expect(nav).toContain("button.current?.focus();");
+    // The strip of tabs scrolls sideways and would cut the list off; the menu comes after it.
+    expect(nav.indexOf("overflow-x-auto")).toBeLessThan(nav.indexOf("<MoreMenu links={more}"));
+    expect(nav.slice(nav.indexOf("overflow-x-auto"), nav.indexOf("<MoreMenu links={more}"))).toContain("</ul>\n        {more.length > 0 &&");
+  });
+  it("FR-ADM-03: the administrator opens the notifications with a bell in the header, the other roles with a tab", () => {
+    expect(hasBell("admin")).toBe(true);
+    expect(tabsOf("admin").map((tab) => tab.href)).not.toContain("/notifications");
+    expect(mayOpen("admin", "/notifications")).toBe(true);
+    for (const role of ["student", "technician", "warden"] as const) expect(tabsOf(role).map((tab) => tab.href), role).toContain("/notifications");
+    expect(shell).toContain("{hasBell(role) && <NotificationBell />}");
+    expect(bell).toContain("href=\"/notifications\"");
+  });
+  it("FR-ADM-03: the bell says the number of unread notifications in words, not only as a dot", () => {
+    expect(bell).toContain("unread > 0 ? t(\"shell.bell.unread\", { count: unread }) : t(\"shell.bell\")");
+    expect(bell).toContain("aria-label={label}");
+    expect(message("shell.bell.unread", { count: 3 })).toBe("Notifications, 3 unread");
+    expect(message("shell.bell.unread", { count: 3 }, lt)).toContain("3");
+    // The unread number is asked once: the tab row does not ask again for a role that has the bell.
+    expect(nav).toContain("const unread = useUnread(!hasBell(role));");
+  });
+  it("FR-ADM-04: five sections are planned and not built; each names its phase and whether that phase is parked", () => {
+    expect(PLANNED_SECTIONS.map((section) => [section.slug, section.phase, section.parked])).toEqual([
+      ["staff", 6, true], ["cleaning", 8, true], ["notices", 7, false], ["payments", 10, true], ["statistics", 7, false],
+    ]);
+    for (const section of PLANNED_SECTIONS) expect(tabsOf("admin").map((tab) => tab.href), section.slug).toContain(section.href);
+  });
+  it("FR-ADM-04: each planned section has a page that checks the role on the server and shows \"Not built yet\" for its own section", () => {
+    for (const section of PLANNED_SECTIONS) {
+      const text = readFileSync(fileOf(section.href), "utf8");
+      expect(text, section.slug).toContain(`await requirePage("${section.href}")`);
+      expect(text, section.slug).toContain(`<NotBuiltScreen slug="${section.slug}" />`);
+      expect(mayOpen("admin", section.href), section.slug).toBe(true);
+      for (const role of ["student", "technician", "warden"] as const) expect(mayOpen(role, section.href), `${role} ${section.slug}`).toBe(false);
+      expect(plannedSection(section.slug)).toBe(section);
+    }
+  });
+  it("FR-ADM-04: the page says what will be there and in which phase, in both languages", () => {
+    for (const section of PLANNED_SECTIONS) {
+      for (const words of [en, lt]) {
+        expect(words[section.what].length, section.slug).toBeGreaterThan(60);
+        expect(words[section.label].length, section.slug).toBeGreaterThan(2);
+      }
+      expect(lt[section.what], section.slug).not.toBe(en[section.what]);
+    }
+    expect(message("planned.phase", { phase: 7 })).toBe("Phase 7 of the plan.");
+    expect(message("planned.phase.parked", { phase: 6 })).toBe("Phase 6 of the plan. This phase is parked: it is not being built now.");
+    expect(message("planned.phase.parked", { phase: 6 }, lt)).toContain("6");
+    expect(en["planned.badge"]).toBe("Not built yet");
+    expect(notBuilt).toContain("t(section.parked ? \"planned.phase.parked\" : \"planned.phase\", { phase: section.phase })");
+  });
+  it("FR-ADM-04: the \"Not built yet\" page has no button, no field and no example data, and asks the server for no data", () => {
+    expect(notBuilt).not.toMatch(/<button|<input|<select|<textarea|<table|<form/);
+    expect(notBuilt).not.toMatch(/fetch\(|\bapi\(|["'`]\/api\//);
+    expect(notBuilt).toContain("t(\"planned.badge\")");
+    // Nothing made up stands in for data: every text shown comes from the two language files.
+    expect(notBuilt).not.toMatch(/Demo data|Sample rows/i);
+  });
+  it("FR-ADM-04: one setting hides the tabs of the sections that are not built; the built ones stay, and the pages stay guarded", () => {
+    expect(SETTINGS.showPlannedSections).toBe(true);
+    expect(tabsOf("admin", false).map((tab) => tab.href)).toEqual(["/admin", "/admin/students", "/admin/accommodation"]);
+    expect(tabsOf("admin", true)).toHaveLength(8);
+  });
+  it("FR-ADM-05: only the administrator's header changes: a black badge, no initials, and Sign out in words", () => {
+    expect(shell).toContain("const admin = role === \"admin\";");
+    expect(shell).toContain("admin ? \"bg-ink text-on-brand\" : \"bg-brand-soft text-brand-ink\"");
+    expect(shell).toContain("{!admin && (\n              <span\n                className=\"hidden h-9 w-9 shrink-0 place-items-center rounded-full");
+    expect(shell).toContain("<span className={admin ? \"hidden sm:inline\" : \"hidden md:inline\"}>{t(\"shell.signOut\")}</span>");
+    expect(shell).toContain("admin ? t(\"shell.allDormitories\") : undefined");
+  });
+  it("FR-ADM-05: the language switch and Help stay in the header; on a phone Help is in the More menu", () => {
+    expect(shell).toContain("<LanguageSwitch />");
+    expect(shell).toContain("<span className={admin ? \"hidden sm:inline-flex\" : \"inline-flex\"}>\n              <Link href=\"/help\"");
+    expect(nav).toContain("<li className=\"sm:hidden\">\n            <Link href=\"/help\"");
+    expect(nav).toContain("withHelp={hasBell(role)}");
+  });
+  it("NFR-04: the More button, the links of its list and the bell are at least 44 px tall", () => {
+    expect(nav).toContain("className={tabCls(on)}>\n        {t(\"nav.more\")}");
+    expect(nav.slice(nav.indexOf("const tabCls"), nav.indexOf("export function SectionNav"))).toContain("inline-flex min-h-11");
+    expect(nav.slice(nav.indexOf("const menuLinkCls"), nav.indexOf("function MoreMenu"))).toContain("flex min-h-11");
+    expect(bell).toContain("inline-flex min-h-11 min-w-11");
   });
 });

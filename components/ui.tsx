@@ -2,9 +2,10 @@
 import type { ReactNode, SVGProps } from "react";
 import Link from "next/link";
 import { SectionNav } from "./SectionNav";
+import { NotificationBell } from "./NotificationBell";
 import { DraftNote, LanguageSwitch } from "./LanguageSwitch";
 import { statusWord } from "@/lib/plain-words";
-import type { Role } from "@/lib/roles";
+import { hasBell, type Role } from "@/lib/roles";
 import { useWords } from "@/lib/LanguageContext";
 
 /* ------------------------------------------------------------------ */
@@ -263,8 +264,10 @@ export function AppShell({
   children: ReactNode;
 }) {
   const { t } = useWords();
-  // An administrator works for every dormitory; the frame says so under the name, as in the owner's prototype.
-  const under = detail ?? (role === "admin" ? t("shell.allDormitories") : undefined);
+  // The administrator's header follows the owner's prototype (decision D64): a black badge, the name with
+  // "All dormitories" under it, a bell for the notifications and "Sign out" in words. The other roles keep theirs.
+  const admin = role === "admin";
+  const under = detail ?? (admin ? t("shell.allDormitories") : undefined);
   const initials = (name || "?")
     .split(/[\s@.]+/)
     .filter(Boolean)
@@ -278,8 +281,8 @@ export function AppShell({
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Brand />
-            <span className="hidden h-5 w-px bg-line sm:block" />
-            <span className="hidden rounded-md bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-ink sm:inline">
+            {!admin && <span className="hidden h-5 w-px bg-line sm:block" />}
+            <span className={cx("hidden rounded-md px-2 py-0.5 text-xs font-semibold sm:inline", admin ? "bg-ink text-on-brand" : "bg-brand-soft text-brand-ink")}>
               {t(`role.badge.${role}`)}
             </span>
           </div>
@@ -288,20 +291,26 @@ export function AppShell({
               <p className="truncate text-sm font-semibold text-ink">{name}</p>
               {under && <p className="truncate text-xs text-muted">{under}</p>}
             </div>
-            <span
-              className="hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-on-brand sm:grid"
-              aria-hidden
-            >
-              {initials}
-            </span>
+            {!admin && (
+              <span
+                className="hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-on-brand sm:grid"
+                aria-hidden
+              >
+                {initials}
+              </span>
+            )}
             <LanguageSwitch />
-            <Link href="/help" className={btn.ghost} aria-label={t("shell.help")} title={t("shell.help")}>
-              <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full border border-current text-xs font-bold">?</span>
-              <span className="hidden md:inline">{t("shell.help")}</span>
-            </Link>
+            {hasBell(role) && <NotificationBell />}
+            {/* On a phone the administrator's header has no room for Help; it is in the "More" menu there. */}
+            <span className={admin ? "hidden sm:inline-flex" : "inline-flex"}>
+              <Link href="/help" className={btn.ghost} aria-label={t("shell.help")} title={t("shell.help")}>
+                <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full border border-current text-xs font-bold">?</span>
+                <span className="hidden md:inline">{t("shell.help")}</span>
+              </Link>
+            </span>
             <button onClick={onSignOut} className={btn.ghost} aria-label={t("shell.signOut")}>
-              <Icon.Logout />
-              <span className="hidden md:inline">{t("shell.signOut")}</span>
+              <Icon.Logout className={admin ? "sm:hidden" : undefined} />
+              <span className={admin ? "hidden sm:inline" : "hidden md:inline"}>{t("shell.signOut")}</span>
             </button>
           </div>
         </div>

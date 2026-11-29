@@ -85,6 +85,16 @@ export const SETTINGS = {
   staffNotesPerHour: 120,
   /** How often one administrator can look at students' telephone and emergency contact in any 60 minutes. Every look is logged; this stops reading them all in one go. */
   contactLooksPerHour: 30,
+
+  /* ---------------- The administrator's tabs (D64) ---------------- */
+
+  /**
+   * Whether the administrator sees a tab for a section that is planned and
+   * not built (Staff, Cleaning, Notices, Payments, Statistics). Such a tab
+   * opens a page that says "Not built yet". Set this to false to hide those
+   * tabs, for example for a demonstration.
+   */
+  showPlannedSections: true,
 } as const;
 
 export type SettingName = keyof typeof SETTINGS;

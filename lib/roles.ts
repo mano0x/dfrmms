@@ -11,6 +11,7 @@
  * and see their own first page, and nothing else.
  */
 import type { MessageKey } from "./messages/en";
+import { SETTINGS } from "./settings";
 
 export const ROLES = ["student", "technician", "admin", "warden"] as const;
 export type Role = (typeof ROLES)[number];
@@ -72,12 +73,13 @@ export type TabGroup = { name?: MessageKey; tabs: Tab[] };
 const NOTIFICATIONS: TabGroup = { tabs: [{ href: "/notifications", label: "nav.notifications" }] };
 
 /**
- * The tabs of each role, in groups. A tab is listed only when its page
- * exists: a later phase adds its own tab here. The list decides what is
- * shown and nothing more; every page and every action checks the role again
- * on the server.
+ * The tabs of the student, the technician and the warden, in groups. For
+ * these roles a tab is listed only when its section is built: a later phase
+ * adds its own tab here. The administrator's tabs are below. The list
+ * decides what is shown and nothing more; every page and every action
+ * checks the role again on the server.
  */
-const TABS: Record<Role, TabGroup[]> = {
+const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
   student: [
     { name: "nav.group.maintenance", tabs: [{ href: "/student", label: "nav.faultReports" }] },
     { name: "nav.group.community", tabs: [{ href: "/student/neighbour", label: "nav.neighbourNotices" }, { href: "/student/free", label: "nav.freeStuff" }] },
@@ -88,21 +90,83 @@ const TABS: Record<Role, TabGroup[]> = {
     { name: "nav.group.maintenance", tabs: [{ href: "/technician", label: "nav.workQueue" }] },
     NOTIFICATIONS,
   ],
-  admin: [
-    { name: "nav.group.maintenance", tabs: [{ href: "/admin", label: "nav.faultReports" }] },
-    // The order of the owner's prototype: reports, then students (Phase 3), then rooms. Pages the prototype does not show come after.
-    { name: "nav.group.residents", tabs: [{ href: "/admin/students", label: "nav.students" }, { href: "/admin/accommodation", label: "nav.roomsAndResidents" }, { href: "/admin/users", label: "nav.users" }] },
-    { name: "nav.group.community", tabs: [{ href: "/admin/neighbour", label: "nav.neighbourNotices" }, { href: "/admin/free", label: "nav.freeStuff" }] },
-    { name: "nav.group.system", tabs: [{ href: "/admin/events", label: "nav.securityEvents" }] },
-    NOTIFICATIONS,
-  ],
   warden: [
     { name: "nav.group.dormitory", tabs: [{ href: "/warden", label: "nav.myDormitory" }] },
     NOTIFICATIONS,
   ],
 };
 
-export const tabsFor = (role: Role): TabGroup[] => TABS[role];
+/* ------------------------------------------------------------------ */
+/* The administrator's part, after the owner's prototype (D64)         */
+/* ------------------------------------------------------------------ */
+
+export type PlannedSlug = "staff" | "cleaning" | "notices" | "payments" | "statistics";
+
+/**
+ * A section of the administrator's part that is planned and not built. Its
+ * tab opens a page that says so, says what will be there and names the
+ * phase of the upgrade document that builds it. `parked` is true when the
+ * owner has set that phase aside for now. When a phase is built, its line
+ * is removed here and the page gets its real content.
+ */
+export type PlannedSection = { slug: PlannedSlug; href: string; label: MessageKey; what: MessageKey; phase: number; parked: boolean };
+
+export const PLANNED_SECTIONS: readonly PlannedSection[] = [
+  { slug: "staff", href: "/admin/staff", label: "nav.staff", what: "planned.staff.what", phase: 6, parked: true },
+  { slug: "cleaning", href: "/admin/cleaning", label: "nav.cleaning", what: "planned.cleaning.what", phase: 8, parked: true },
+  { slug: "notices", href: "/admin/notices", label: "nav.notices", what: "planned.notices.what", phase: 7, parked: false },
+  { slug: "payments", href: "/admin/payments", label: "nav.payments", what: "planned.payments.what", phase: 10, parked: true },
+  { slug: "statistics", href: "/admin/statistics", label: "nav.statistics", what: "planned.statistics.what", phase: 7, parked: false },
+];
+
+export const plannedSection = (slug: PlannedSlug): PlannedSection => PLANNED_SECTIONS.find((section) => section.slug === slug)!;
+
+const planned = (slug: PlannedSlug): Tab => ({ href: plannedSection(slug).href, label: plannedSection(slug).label });
+
+/**
+ * The administrator's tabs, in the order and with the names of the owner's
+ * prototype. Unlike the other roles, the administrator also sees the tabs
+ * of sections that are not built yet (decision D64, which replaces "a tab
+ * only when its phase is built" for this role alone).
+ */
+const ADMIN_TABS: readonly Tab[] = [
+  { href: "/admin", label: "nav.reportsQueue" },
+  { href: "/admin/students", label: "nav.students" },
+  planned("staff"),
+  { href: "/admin/accommodation", label: "nav.roomsAndResidents" },
+  planned("cleaning"),
+  planned("notices"),
+  planned("payments"),
+  planned("statistics"),
+];
+
+/**
+ * Pages that exist and that the prototype's row does not show. The
+ * administrator finds them in one "More" menu at the end of the row.
+ */
+const ADMIN_MORE: readonly Tab[] = [
+  { href: "/admin/users", label: "nav.users" },
+  { href: "/admin/neighbour", label: "nav.neighbourNotices" },
+  { href: "/admin/free", label: "nav.freeStuff" },
+  { href: "/admin/events", label: "nav.securityEvents" },
+];
+
+/**
+ * The tabs a role sees. With `showPlanned` false the administrator's tabs
+ * of sections that are not built are left out (one setting,
+ * `showPlannedSections` in lib/settings.ts).
+ */
+export function tabsFor(role: Role, showPlanned: boolean = SETTINGS.showPlannedSections): TabGroup[] {
+  if (role !== "admin") return TABS[role];
+  const notBuilt = new Set(PLANNED_SECTIONS.map((section) => section.href));
+  return [{ tabs: ADMIN_TABS.filter((tab) => showPlanned || !notBuilt.has(tab.href)) }];
+}
+
+/** The links of the "More" menu. Only the administrator has one. */
+export const moreFor = (role: Role): Tab[] => (role === "admin" ? [...ADMIN_MORE] : []);
+
+/** The administrator opens the notifications with a bell in the header; the other roles have a tab for them. */
+export const hasBell = (role: Role): boolean => role === "admin";
 
 /* ------------------------------------------------------------------ */
 /* The warden's dormitory                                              */

@@ -167,7 +167,7 @@ From `docs/dfrmms-upgrade.md`, in the order the owner set on 2026-11-29
 | FR-RO-02 | A warden runs exactly one dormitory, chosen by an administrator from the dormitories that exist and are in use, and stored on the server; the warden is told it by name; nobody else is given one | Built, unit-tested and server-tested; the field exists in the database since 2026-11-29; seen in a browser. Creating a warden through the form was not tried in a browser |
 | FR-RO-03 | After sign-in each role lands on its own first page | Built, unit-tested; seen in a browser for the warden, a student and an administrator |
 | FR-RO-04 | A page of another role is refused by the server before it is produced; the visitor is sent to the sign-in box or to their own first page; a signed-in account that asks for another role's page is written to the security event log | Built, unit-tested and server-tested (every role against every role page); seen in a browser; the refusal is in the event log |
-| FR-RO-05 | Each role sees only its own tabs; a tab exists only for a page that exists | Built, unit-tested |
+| FR-RO-05 | Each role sees only its own tabs; a tab exists only for a page that exists | Built, unit-tested. Since D64 the administrator's tabs include sections that are planned and not built; each has a page, which says so (FR-ADM-04) |
 | FR-RO-06 | Until Phase 5 a warden can sign in, see their first page, their own notifications, their own access log and Help, and nothing else: every other server route refuses a warden | Built, unit-tested (every route file is read by a test) and server-tested (23 actions and 2 uploads refused). |
 | FR-SET-01 | The values the dormitory may want to change are in one settings file; a value nobody decided is marked SAMPLE and listed; no value is invented for a parked phase; the only telephone number is 112 | Built, unit-tested |
 | FR-SEED-01 | Demo data is created only by a separate seed script, with made-up people, that writes nothing unless the command names the project the settings point at, and that never changes or deletes | Built, unit-tested; dry run tried. Never run with the write flag (D56) |
@@ -194,6 +194,18 @@ phase were made on 2026-11-29.
 | FR-BED-10 | The list of rooms can be narrowed to a dormitory, a room type and rooms with a free bed, and searched by room number or resident's name | Built, unit-tested; seen in a browser |
 | FR-BED-11 | Shared areas with an unfinished or a repeated fault are listed in a table of their own, per dormitory and area | Built, unit-tested and server-tested. The real data has no such area, so the table was seen empty in a browser |
 | FR-BED-12 | The rooms that existed before get their beds from a script that shows its list first, only creates, and gives no resident a bed (D58) | Built; run on 2026-11-29 with the owner's word: 12 beds created for 6 rooms, no resident given a bed |
+
+### The administrator's header and tabs after the prototype (D64, Step 1)
+
+Written on 2026-11-29. No database change. Described in `docs/roles.md`, section 6.
+
+| ID | Requirement | Status |
+|----|-------------|--------|
+| FR-ADM-01 | The administrator's tabs are Reports queue, Students, Staff, Rooms, Cleaning, Notices, Payments and Statistics, in this order. The tabs of the student, the technician and the warden do not change | Built, unit-tested; seen in a browser |
+| FR-ADM-02 | Users, Neighbour notices, Free stuff and Security events are in one "More" menu at the end of the row. It works with mouse, touch and keyboard, and Escape closes it | Built, unit-tested; tried in a browser with mouse and keyboard |
+| FR-ADM-03 | The administrator opens the notifications with a bell in the header that says the number of unread ones; the other roles keep their tab | Built, unit-tested; seen in a browser with no unread notification (the number itself was not seen) |
+| FR-ADM-04 | A tab whose section is not built opens a page that says "Not built yet", what will be there and its phase, in both languages. The page has no data, no buttons and asks the server for no data; the server checks the role first. One setting hides these tabs | Built, unit-tested; the five pages seen in a browser |
+| FR-ADM-05 | The administrator's header follows the prototype: a black "Administrator" badge, the name with "All dormitories", "Sign out" in words. The language switch and Help stay; on a phone Help is in the "More" menu | Built, unit-tested; seen in a browser at 1440 px and 360 px |
 
 ### Phase 3: students and profiles
 

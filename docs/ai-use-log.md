@@ -643,3 +643,48 @@ the declaration as well.
 - Be able to explain: why the mark is a label, why the current password is
   asked again, why the log entry is written before the answer, why a move
   starts tomorrow, what the limit on looks does and does not prevent.
+
+## 2026-11-29: the administrator's header and tabs after the prototype (D64, Step 1)
+
+**Module:** decision D64, Step 1 (FR-ADM-01 to FR-ADM-05).
+
+**What happened**
+
+- The owner decided to give the administrator's part the look of the
+  prototype first and to fill the sections phase by phase afterwards. The
+  AI was asked for a plan and for anything that was a bad idea. It named
+  three cautions: three tabs may still say "Not built yet" at the defence;
+  "Notices" and "Neighbour notices" sound alike; a phone header has no
+  room for five controls. The owner said "OK, build Step 1".
+
+**What the AI generated or changed**
+
+- `lib/roles.ts` (the administrator's tabs, the planned sections, the
+  "More" menu, the bell), `lib/settings.ts` (one setting),
+  `components/SectionNav.tsx` (rewritten), `components/NotificationBell.tsx`,
+  `components/NotBuiltScreen.tsx`, `lib/useUnread.ts`, the header in
+  `components/ui.tsx`, five pages under `app/admin`, 21 texts in each
+  language file, 17 new unit tests and one older test changed on purpose.
+
+**What the AI decided under D43 (recorded in D64)**
+
+- Help moves into the "More" menu on a phone. The open tab is scrolled
+  into sight in the administrator's row. One setting hides the tabs of
+  unbuilt sections. The texts of the five pages are short summaries of the
+  owner's own upgrade document; nothing was invented.
+
+**What went wrong and was corrected**
+
+- The development server did not notice four of the five new page files,
+  which a script had written in one go, and answered "not found". The
+  files were written again one by one; all five then answered.
+
+**What the author must review and verify**
+
+- Whether the three parked tabs are shown at the defence
+  (`showPlannedSections`).
+- The Lithuanian names of the tabs and the texts of the five pages.
+- The server tests for the five pages have not been run.
+- Be able to explain: why the list of the menu is outside the scrolling
+  strip, and why a "Not built yet" page still checks the role on the
+  server.

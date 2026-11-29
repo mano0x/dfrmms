@@ -147,6 +147,44 @@ roles are what they were. The warden has two: "My dormitory" and
 "Notifications". A tab is added only when its page exists; a test checks
 that every tab leads to a page file and that the role may open it.
 
+### The administrator's row since decision D64 (FR-ADM-01 to FR-ADM-05)
+
+On 2026-11-29 the owner decided that the administrator's part first gets
+the look of the prototype, and that the sections are filled phase by phase
+afterwards. For the administrator alone this replaces "a tab only when its
+page is built".
+
+- **Tabs** (`ADMIN_TABS` in `lib/roles.ts`): Reports queue, Students, Staff,
+  Rooms, Cleaning, Notices, Payments, Statistics.
+- **Planned sections** (`PLANNED_SECTIONS`): Staff (Phase 6, parked),
+  Cleaning (Phase 8, parked), Notices (Phase 7), Payments (Phase 10,
+  parked), Statistics (Phase 7). Each has a page whose server part checks
+  the role and whose screen (`components/NotBuiltScreen.tsx`) says "Not
+  built yet", what will be there (a summary of the owner's upgrade
+  document) and the phase. It shows no data and has no button. When a
+  phase is built, its line is removed from the list and the page gets its
+  content.
+- **"More" menu** (`moreFor`): Users, Neighbour notices, Free stuff,
+  Security events. A button with `aria-expanded` shows and hides a list of
+  links; Escape, a click elsewhere or leaving it with Tab closes it. The
+  list stands outside the strip of tabs, because that strip scrolls
+  sideways on a narrow screen and would cut the list off.
+- **Bell** (`hasBell`, `components/NotificationBell.tsx`): a link to the
+  Notifications page with the unread number, also in its spoken name.
+- **Header**: black badge, no initials, "Sign out" in words. On a phone
+  Help is in the "More" menu, because five controls do not fit in 360 px.
+- **One setting**, `showPlannedSections` in `lib/settings.ts`, hides the
+  tabs of sections that are not built. The pages stay guarded either way.
+
+The other three roles go through the same components and see what they
+saw before; a unit test fixes their tabs by name, and it was checked in a
+browser as a student.
+
+Limitations: the unread number on the bell was not seen with a real
+unread notification; the server tests for the five new pages are written
+into `tests/api/roles.test.ts` and have not been run; the Lithuanian
+words are a draft.
+
 ## 7. The settings file (FR-SET-01)
 
 `lib/settings.ts` holds the values the dormitory may want to change: the

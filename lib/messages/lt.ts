@@ -463,7 +463,7 @@ export const lt: Messages = {
   "addstudent.done.another": "Pridėti dar vieną studentą",
 
   /* ---- Phase 3: one student, as the administrator sees them ---- */
-  "student.crumb.reports": "Pranešimai apie gedimus",
+  "student.crumb.reports": "Pranešimų eilė",
   "student.loading": "Įkeliamas studentas…",
   "student.notFound": "Šis studentas nerastas.",
   "student.kind": "Studentas",
@@ -601,4 +601,27 @@ export const lt: Messages = {
   "password.done.body": "Buvote visur atjungti. Prisijunkite su nauju slaptažodžiu.",
   "password.signin": "Eiti į prisijungimą",
   "password.back": "Atgal",
+
+  /* Administratoriaus antraštė ir skirtukai pagal savininko prototipą (D64) */
+  "nav.reportsQueue": "Pranešimų eilė",
+  "nav.staff": "Darbuotojai",
+  "nav.cleaning": "Valymas",
+  "nav.notices": "Skelbimai",
+  "nav.payments": "Mokėjimai",
+  "nav.statistics": "Statistika",
+  "nav.more": "Daugiau",
+  "shell.bell": "Žinutės",
+  "shell.bell.unread": "Žinutės, {count} neskaitytų",
+  "planned.badge": "Dar nesukurta",
+  "planned.lead": "Ši skiltis suplanuota. Kol kas čia nieko negalima daryti.",
+  "planned.what": "Kas čia bus",
+  "planned.when": "Kada",
+  "planned.phase": "Plano {phase} etapas.",
+  "planned.phase.parked": "Plano {phase} etapas. Šis etapas atidėtas: šiuo metu jis nekuriamas.",
+  "planned.staff.what": "Vienas bendrabučio prižiūrėtojų, meistrų ir valytojų sąrašas: vaidmuo, darbas, bendrabutis, atviros užduotys ir ar žmogus dirba. Vieno žmogaus kontaktai, darbo laikas ir dabartiniai darbai. Žymėjimas, kad žmogus atostogauja, darbuotojų pridėjimas ir keitimas.",
+  "planned.cleaning.what": "Kiekvienos zonos savaitės valymo tvarkaraštis. Šios dienos apėjimai su būsena, priemonėmis ir studentų skundų skaičiumi. Apėjimo perdavimas kitam žmogui arba pažymėjimas, kad jis atliktas.",
+  "planned.notices.what": "Bendrabučio administracijos skelbimai studentams: pavadinimas, tipas, kas mato, pradžia, pabaiga ir tekstas. Suplanuotų, galiojančių ir pasibaigusių skelbimų sąrašas.",
+  "planned.notices.also": "Kaimynų pranešimai yra kitas dalykas ir veikia jau dabar:",
+  "planned.payments.what": "Nuomos ir užstatų apskaita, be mokėjimų kortele internetu. Kiek per mėnesį laukiama, gauta, laukia patvirtinimo ir vėluoja. Lentelė pagal studentą mokėjimui įrašyti ir priminimui išsiųsti.",
+  "planned.statistics.what": "Pasirinkto laikotarpio skaičiai: gauti pranešimai, vidutinis taisymo laikas, laiku sutaisytų dalis, iš naujo atidaryti pranešimai ir vidutinis įvertinimas. Lentelės pagal kategoriją, bendrabutį ir meistrą, taip pat pasikartojančių gedimų lentelė.",
 };

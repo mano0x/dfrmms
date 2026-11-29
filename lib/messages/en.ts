@@ -468,7 +468,7 @@ export const en = {
   "addstudent.done.another": "Add another student",
 
   /* ---- Phase 3: one student, as the administrator sees them ---- */
-  "student.crumb.reports": "Fault reports",
+  "student.crumb.reports": "Reports queue",
   "student.loading": "Loading the student…",
   "student.notFound": "This student was not found.",
   "student.kind": "Student",
@@ -606,6 +606,29 @@ export const en = {
   "password.done.body": "You were signed out everywhere. Sign in with your new password.",
   "password.signin": "Go to sign-in",
   "password.back": "Back",
+
+  /* The administrator's header and tabs after the owner's prototype (D64) */
+  "nav.reportsQueue": "Reports queue",
+  "nav.staff": "Staff",
+  "nav.cleaning": "Cleaning",
+  "nav.notices": "Notices",
+  "nav.payments": "Payments",
+  "nav.statistics": "Statistics",
+  "nav.more": "More",
+  "shell.bell": "Notifications",
+  "shell.bell.unread": "Notifications, {count} unread",
+  "planned.badge": "Not built yet",
+  "planned.lead": "This section is planned. Nothing can be done here yet.",
+  "planned.what": "What will be here",
+  "planned.when": "When",
+  "planned.phase": "Phase {phase} of the plan.",
+  "planned.phase.parked": "Phase {phase} of the plan. This phase is parked: it is not being built now.",
+  "planned.staff.what": "One list of wardens, technicians and cleaners: their role, their work, their dormitory, their open tasks and whether they are available. A panel with the contact details, working hours and current work of one person. Marking a person as on leave, and adding and editing staff.",
+  "planned.cleaning.what": "The weekly cleaning schedule for each area. Today's rounds with their status, the supplies and the number of complaints from students. Giving a round to somebody else or marking it as done.",
+  "planned.notices.what": "Notices from the dormitory office to students: a title, a type, who sees it, a start, an end and a message. A list of scheduled, active and ended notices.",
+  "planned.notices.also": "Notices between neighbours are a different thing and exist today:",
+  "planned.payments.what": "Tracking of rent and deposits, without card payments online. What is expected, received, waiting to be confirmed and overdue in a month. A table by student for recording a payment and sending a reminder.",
+  "planned.statistics.what": "Numbers for a chosen period: reports received, average time to fix, share fixed within the target time, reopened reports and average rating. Tables by category, by dormitory and per technician, and a table of faults that come back.",
 } as const;
 
 export type MessageKey = keyof typeof en;
