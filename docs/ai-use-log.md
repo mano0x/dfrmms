@@ -426,3 +426,41 @@ the declaration as well.
   server).
 - The API tests of this module had not been run when this entry was
   written.
+
+## 2026-11-29: the upgrade document and the new order of work
+
+**Module:** none (planning). No code was changed.
+
+**What happened**
+
+- On 2026-11-28 the owner gave a new document, "DFRMMS upgrade" (five
+  roles, eleven phases). Its text was written with the help of another AI
+  assistant that did not know this site.
+- The AI saved it word for word (`docs/dfrmms-upgrade.md`), read the site
+  against it, and reported what exists, what is missing and what does not
+  fit decisions already made (visit code, who may close a report,
+  passwords, languages).
+- On 2026-11-29 the owner answered: earlier decisions win; a shorter
+  order (U8, Phases 1 to 5 and 7, then the threat model, the privacy
+  notice and the user guides); Phases 6, 8, 9 and 10 parked.
+
+**What the AI generated or changed**
+
+- `docs/dfrmms-upgrade.md` (the owner's two messages, unchanged),
+  `docs/dfrmms-progress.md` (the checklist and the plan for Phase 1),
+  decisions D49 to D57 and the note at the top of `docs/build-plan.md`.
+- The branch `dfrmms-upgrade`, made from `feature/dormitory-portal`.
+
+**What the AI decided under D43 (recorded as D57)**
+
+- Which items of the earlier plan are built inside which new phase, and
+  which are parked.
+- That the one sign-in box and the language switch belong to Phase 1, and
+  that the warden sees no reports before Phase 5.
+
+**What the author must review and verify**
+
+- Read the list "Parked" in `docs/dfrmms-progress.md`: it holds items you
+  asked for earlier. Say so if one of them should be built after all.
+- The claim "the bug was not found in the real site" rests on reading the
+  code, not on a click test.

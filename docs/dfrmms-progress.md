@@ -1,0 +1,246 @@
+# DFRMMS upgrade: progress
+
+Checklist for the owner's document `docs/dfrmms-upgrade.md` (2026-11-28) in
+the order the owner set on 2026-11-29. A step is ticked only when it is
+built, tested and accepted by the owner.
+
+**A new session starts here:** read this file, then `docs/dfrmms-upgrade.md`
+(the rule and the answers at its top come first), then continue at the first
+unticked step. The working rules are in `docs/build-plan.md`, section 2, and
+every decision is in its section 3 (D1 to D57).
+
+Status on 2026-11-29: the order is set. U8 waits for the owner's answer.
+The plan for Phase 1 is written below and waits for the owner's OK. No code
+of this document is built yet.
+
+## Rules that stand
+
+- **Earlier decisions win.** Where the document disagrees with a decision
+  the owner made before, the earlier decision counts, unless the owner's
+  answers of 2026-11-29 say otherwise (D49).
+- **Branch:** `dfrmms-upgrade`, made on 2026-11-29 from `feature/dormitory-portal`
+  at `d2666e7`. Pushed to GitHub as a backup after each approval. Never
+  merged into `main` and never deployed without the owner's word.
+- **Live database:** ask before every write. Schema changes only through
+  `scripts/appwrite-setup.mjs`, after the owner saw `npm run appwrite:check`.
+  The seed is not run.
+- **Languages:** every new screen takes its words from `lib/messages/en.ts`
+  and `lib/messages/lt.ts` from the start. The Lithuanian text is an
+  unchecked draft until a native speaker has read it (D44).
+- **Screenshots:** the owner adds them to `docs/prototype/` before a phase.
+  Without them, the document and the existing style are followed.
+- **Money:** whole cents.
+
+## The order
+
+### [ ] 0. The administrator's main page (U8)
+
+Built, tested and checked in a browser on 2026-11-28 (`docs/admin-main-page.md`).
+**The owner's answer is open:** the line in the answers of 2026-11-29 was left
+unfilled. Not pushed yet.
+
+### [ ] 1. Phase 1 - Foundations (warden only)
+
+Plan: see "Plan for Phase 1" below. Waits for the owner's OK.
+
+Changed by the owner: no cleaner role now. The "administrator clicks a
+student" bug is removed from the plan: it was a mistake of the prototype.
+
+### [ ] 2. Phase 2 - Rooms and beds
+
+Before it starts:
+- Tell the owner what a second Appwrite project only for testing would take.
+- Ask (Part 8): how are students matched to beds? Today a student is linked
+  to a room, not to a bed.
+
+Exists: dormitories, room types, rooms (floor, number, number of places),
+who lives in which room and from when to when, the page "Rooms and
+residents". A room cannot be over-filled, also when two administrators act
+at the same moment.
+
+Missing: beds with a letter; blocking one bed; room status "under repair"
+and "closed"; own bathroom and kitchen; occupancy bars and the table by room
+type; the repeat-fault mark; adding a range of rooms; a table of common
+areas.
+
+### [ ] 3. Phase 3 - Students and profiles
+
+Owner's decisions: the administrator keeps typing a starting password, and
+the student must change it at the first sign-in (D54). Parked: the
+invitation e-mail and the import from a file.
+
+Exists: the Users page, "Add user", "forgot password" by e-mail.
+
+Missing: the students list with details; student ID; internal staff notes;
+suspend; change of bed; the forced change of the starting password; the
+page "My profile"; emergency contact; visit preferences on the profile.
+
+Built inside this phase from the earlier plan: edit and suspend a user,
+change of one's own password (were B7).
+
+### [ ] 4. Phase 4 - Reporting and tracking (student)
+
+Owner's decisions:
+- The 6-digit code at the door stays. No plain "Start job" button (D52).
+- The student closes a report as now. The administrator may also close it,
+  but must give a reason. Who closed it is recorded (D53).
+
+Exists: the report form (category, how urgent, photo, "in my room" or "in a
+shared area"); dormitory and room come from the account; the counts; "what
+happens next"; my reports with the history; "Is it fixed?" with yes, no and
+a rating; automatic closing after 7 days; notifications; limits.
+
+Missing: "My bed area"; the categories Cleaning and Pests; the "Call"
+button for an emergency (the number comes from the settings: 112); "Me
+too"; messages with staff; the visit time; the reason when an administrator
+closes; the statuses Reviewed, Rejected and Waiting for parts.
+
+To ask before it starts: "No, reopen it" goes back to "assigned" today
+(D35). The document says "in progress". The earlier decision wins unless
+the owner says otherwise.
+
+Built inside this phase from the earlier plan: "Me too" covers the linking
+of duplicate reports (FR-UX-12); the visit time (FR-UX-08).
+
+### [ ] 5. Phase 5 - Handling reports (warden, administrator, technician)
+
+Before it starts:
+- Suggest ONE simple and safe way to handle a student who is not at home,
+  and ask the owner (D52).
+- Ask (Part 8): does the warden only check, or also assign?
+
+Exists: the administrator's page "Fault reports"; the technician's work
+queue; the history of a report.
+
+Missing: everything for the warden; both urgencies in one row; a reason for
+changing the urgency; the number of jobs per technician; messages; the
+history of a room; merging duplicates; "Export list"; "Need parts" and
+"Parts arrived"; "Call student".
+
+Not built here, because Phase 6 is parked: offering only technicians with
+the right trade who are not on leave.
+
+Built inside this phase from the earlier plan: the technician's phone
+screen (FR-UX-14).
+
+### [ ] 6. Phase 7 - Notices and statistics
+
+Owner's decision: the statistics count reports closed by the student and
+reports closed by the administrator separately (D53).
+
+Exists: "Neighbour notices" (from residents to each other). These are not
+office notices.
+
+Missing: office notices with a start and an end; all statistics; the
+export.
+
+Built inside this phase from the earlier plan: announcements (FR-UX-11);
+the statistics of B6; the monthly summary without names (FR-UX-15).
+
+### [ ] 7. Documents for what exists
+
+- [ ] Threat model (`docs/threat-model.md`).
+- [ ] Privacy notice.
+- [ ] User guide for each role.
+
+**From then on, every phase that adds personal data also updates the threat
+model and the privacy notice.**
+
+## Parked: build nothing for these now
+
+Nothing here is deleted. It waits for the owner's word.
+
+- **Phase 6** (staff), **Phase 8** (cleaning, and the cleaner role),
+  **Phase 9** (guests, keys, incidents), **Phase 10** (payments),
+  **Phase 11** (only if the owner asks).
+- **Invitation e-mail** (FR-UX-16) and **import of students from a file**
+  (FR-UX-13).
+- From the earlier plan, with no place in the phases above: the public page
+  of emergency numbers (FR-UX-03), the "New here?" page (FR-UX-05), fault by
+  picture and the tips (FR-UX-06, 07), the first-week checklist (FR-UX-09),
+  the setup checklist, the walk-through, the poster and the welcome cards
+  (FR-UX-17 to 20), the "who can see this" notes (FR-UX-22), the new lockout
+  rule, the completion photo, identity-document numbers, emergency
+  contacts with emergency access, dormitory rules, applications,
+  agreements, fines and appeals, events, the campus map, "My data" and the
+  retention job, two-step sign-in, the accessibility scan.
+
+## Plan for Phase 1
+
+Shown to the owner on 2026-11-29. Waits for the OK.
+
+**What you will see when it is done**
+
+- One sign-in box for everybody. The site no longer asks "Who are you
+  signing in as?". The account decides where you land.
+- A switch "English / Lietuvių" on every page.
+- A new kind of user, the warden. An administrator creates a warden and
+  chooses the ONE dormitory that warden runs.
+- A warden who signs in sees a small home page: the name of the dormitory,
+  the notifications and the Help page. Nothing else yet. The warden's work
+  with reports comes in Phase 5.
+- One settings file that holds the values you may want to change.
+- A seed file with demo data. It is written, not run.
+
+**Steps**
+
+- [ ] Rules as pure functions with unit tests (`lib/roles.ts`): the four
+      roles, the home page of each, the tabs of each, which section each
+      may open; a warden always has exactly one dormitory.
+- [ ] Settings file `lib/settings.ts`. The values that exist today move
+      into it (target times, days before automatic closing, limits,
+      categories, shared areas, the emergency number 112). Values nobody
+      decided yet are marked `SAMPLE`. Values for parked phases (rent, bank
+      details, guest hours) are not invented.
+- [ ] Database, with the owner's word at each step: the role name "warden";
+      one new field on a user for the warden's dormitory; one test warden
+      account. Nothing is changed or removed.
+- [ ] Server: sign-in knows the warden; an administrator can create a
+      warden with a dormitory; the dormitory is checked against the real
+      list; nobody can set their own role or dormitory.
+- [ ] Pages: the sign-in box; the language switch; the warden's home page;
+      the tabs taken from the rules; "Add user" offers "Warden".
+- [ ] A page of another role is refused by the server before it loads
+      (today the browser sends the visitor away and the server refuses the
+      data). To be checked first against the Next.js 16 documentation.
+- [ ] Seed file `scripts/seed-demo.mjs`: made-up people only; shows the
+      project ID and does nothing without a clear "yes"; **not run**.
+- [ ] Server tests: a warden signs in; a warden is refused on every
+      administrator, student and technician action; nobody else can open
+      the warden's page data; an administrator creates a warden; a warden
+      without a dormitory is refused; a made-up dormitory is refused;
+      another origin; too many tries; invalid input.
+- [ ] `docs/roles.md`, `docs/requirements.md`, `docs/data-inventory.md`,
+      the AI-use log; lint, type-check, unit tests, build.
+- [ ] Stop report with a click-by-click test list for each role.
+
+**Choices made by the assistant for Phase 1 (D57)**
+
+- The one sign-in box and the language switch are built now. Both were the
+  owner's earlier requests (FR-UX-01, FR-UX-04), and four roles and two
+  languages need them.
+- The warden sees no reports until Phase 5. What a warden may see of a
+  student is decided there.
+- Old screens are moved to the two message files when their phase touches
+  them. Until then an old screen stays English also when Lithuanian is
+  chosen.
+- New tabs appear only when their page exists.
+
+**Not in Phase 1:** the cleaner; the warden's report page; any tab for a
+page that does not exist yet.
+
+## In the site today, not named in the document (kept)
+
+- Proof of a repair visit by a 6-digit code.
+- Limits against misuse (reports per day, photos, sign-in attempts).
+- The security event log and its page.
+- Neighbour notices and Free stuff, with the administrator's checks.
+- The Help page and the plain status words.
+- 401 unit tests and 350 server tests, each named after a requirement.
+
+## Log
+
+| Date | What | Result |
+|------|------|--------|
+| 2026-11-28 | Document saved, project read, checklist written | No code changed. Two questions open. |
+| 2026-11-29 | Owner's answers received: general rule, five answers, how to work, new order | Rule and answers added to the top of `docs/dfrmms-upgrade.md`; this checklist rewritten in the new order; decisions D49 to D57 in `docs/build-plan.md`; branch `dfrmms-upgrade` made from `d2666e7`. The answer about U8 was left unfilled and is open. Plan for Phase 1 written; no code changed. |
