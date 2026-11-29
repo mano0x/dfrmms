@@ -1,0 +1,37 @@
+/**
+ * Browser-side data layer for students and profiles. Every function calls
+ * one of the application's own server routes; the server decides what the
+ * signed-in user may see and do (lib/students.ts).
+ */
+import { api } from "./api";
+import type { EmergencyContact, OwnProfileInput, StudentRow } from "./students";
+import type { NoteView, OwnProfile, StudentDetails, StudentsData } from "./server/students"; // types only - no server code is bundled
+
+export type { NoteView, OwnProfile, StudentDetails, StudentRow, StudentsData };
+
+export type NewStudentForm = {
+  name: string; studentNumber: string; email: string; password: string; phone: string | null; university: string | null;
+  preferredLanguage: "en" | "lt" | null; roomId: string | null; bedId: string | null; startDate: string | null; endDate: string | null;
+};
+
+const base = "/api/students";
+const at = (id: string, rest = "") => `${base}/${encodeURIComponent(id)}${rest}`;
+
+export const fetchStudents = () => api<StudentsData>(base);
+export const addStudent = async (input: NewStudentForm) => (await api<{ student: { id: string; name: string; email: string } }>(base, { method: "POST", body: input })).student;
+export const fetchStudent = (id: string) => api<StudentDetails>(at(id));
+
+/** Ask to see a student's telephone and emergency contact. The reason is recorded and the student can read it. */
+export const showContact = async (id: string, reason: string) =>
+  (await api<{ contact: { phone: string | null; emergency: EmergencyContact | null } }>(at(id, "/contact"), { method: "POST", body: { reason } })).contact;
+
+export const saveNote = async (id: string, text: string) => (await api<{ note: NoteView }>(at(id, "/notes"), { method: "POST", body: { text } })).note;
+export const suspendStudent = (id: string, suspended: boolean, reason: string | null) => api<{ status: string }>(at(id), { method: "PATCH", body: { action: "suspend", suspended, reason } });
+export const setStartingPassword = (id: string, password: string) => api<{ mustChangePassword: boolean }>(at(id), { method: "PATCH", body: { action: "password", password } });
+export const moveStudent = (id: string, roomId: string, bedId: string | null) => api<unknown>(at(id), { method: "PATCH", body: { action: "move", roomId, bedId } });
+
+export const fetchProfile = async () => (await api<{ profile: OwnProfile }>("/api/profile")).profile;
+export const saveProfile = async (input: OwnProfileInput) => (await api<{ profile: OwnProfile }>("/api/profile", { method: "PATCH", body: input })).profile;
+
+/** Change one's own password. Every session of the account ends afterwards, this one too. */
+export const changePassword = (current: string, next: string) => api<{ changed: boolean }>("/api/auth/password", { method: "POST", body: { current, next } });

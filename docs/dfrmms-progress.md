@@ -19,9 +19,10 @@ run and the pages were checked in a browser. **Phase 1 was approved by the
 owner on 2026-11-29.** **Phase 2 (rooms and beds) is written and tested**:
 the database additions are made, the 12 beds exist, all 406 server tests
 pass in one run and the page was checked in a browser. **Phase 2 was
-approved by the owner on 2026-11-29.** Phase 3 (students and profiles) is
-next; its plan is shown to the owner first. No code
-of this document is built yet.
+approved by the owner on 2026-11-29.** **Phase 3 (students and profiles) is
+written**: unit tests, lint, type-check and build pass; the pages were
+looked at in a browser. Its 14 database additions and its server tests
+wait for the owner's word.
 
 ## Rules that stand
 
@@ -99,10 +100,31 @@ areas.
 **Plan shown to the owner on 2026-11-29. The owner answered the one question:
 "Show with a reason" (D61).** The phase was started and then paused the same
 day: the owner said the administrator's pages were not what was wanted and
-sent a prototype (D62). The Rooms pages were rebuilt first. When this phase
-goes on, the pictures `phase3-students-list`, `phase3-add-student` and
-`phase3-student-details` are followed. So far one file exists,
-`lib/students.ts` (rules, not yet used, not committed).
+sent a prototype (D62). The Rooms pages were rebuilt first. The phase then went
+on after the pictures `phase3-students-list`, `phase3-add-student` and
+`phase3-student-details`.
+
+**State on 2026-11-29: written, not yet in the database.** Module document:
+`docs/students-and-profiles.md`. Choices: D63.
+
+- [x] Rules as pure functions with unit tests (`lib/students.ts`, 48 tests).
+- [x] Server: the list, adding a student, one student's page, notes, the
+  look at contact details with a reason, suspend and reactivate, a new
+  starting password, a move; the student's own profile; the change of
+  one's own password; the mark for a starting password in
+  `requireCaller()` and `requirePage()`; three hourly limits.
+- [x] Pages in both languages: Students, Add student, one student, My
+  profile, Change my password. Compared with the three pictures at
+  1440 px; checked at 360 px and in Lithuanian.
+- [x] `tests/api/students.test.ts` written (58 tests). Not run yet.
+- [x] `docs/students-and-profiles.md`, `docs/requirements.md`
+  (FR-STU-01 to 14), `docs/data-inventory.md`, `docs/ai-use-log.md`, D63.
+- [ ] Database: 14 additions, shown by `npm run appwrite:check`, with the
+  owner's word.
+- [ ] Server tests run: the new file, then all eighteen files.
+- [ ] The buttons pressed in a browser with test accounts.
+- [ ] Stop report with a click-by-click list for each role; the owner's
+  approval.
 
 New personal data this phase collects: student ID, telephone number,
 emergency contact (name, telephone, relationship), visit preferences, staff
@@ -349,3 +371,7 @@ page that does not exist yet.
 | 2026-11-29 | The Rooms pages rebuilt after the prototype (`phase2-rooms-and-beds`, `phase2-add-room`, `phase2-add-room-several`, `phase2-add-room-confirmation`) | Tab bar as one plain row, in the prototype's order; "All dormitories" under the administrator's name; the page 1280 px wide. Rooms page: title "Rooms and beds", "+ Add room", five counts, Occupancy with one card per dormitory, By room type, search with chips, a table with Room, Type, Beds, Used, Open faults, Reports in 60 days and Note, the footnote, Common areas. "Add room" is a page of its own with the prototype's form, the beds that will be created, the two side cards and the confirmation. The server now also sends the number of reports in 60 days for a room and an area; a range can be added as "under repair" and with a note. No change to the database |
 | 2026-11-29 | After the rebuild: `npm test`, lint, type-check, build | **537 of 537** unit tests; lint 0 errors, 5 older warnings; type-check and build pass |
 | 2026-11-29 | After the rebuild: looked at in a browser as the test administrator, beside the pictures, at 1440 px and at 360 px | Rooms page and "Add room" page (a range 401 to 420 with a type of three beds, not sent) match the pictures in layout, order and wording, with the differences of D62. At 360 px nothing overflows, each room is a card, no control is lower than 44 px. **Not done:** the server tests were not run again after the rebuild; adding a room by sending the form was not tried in the browser |
+| 2026-11-29 | The owner: "Yes, continue". Phase 3 written after the three pictures | Rules, server, six route files, five pages with their server wrappers, 203 texts in each language file. Nothing written to the database |
+| 2026-11-29 | The AI reviewed its own server code before testing it | Three things found and corrected: the routes that create something had no hourly limit (three limits added, in the settings file); a look at contact details could have been answered although its log entry failed (the entry is now written in a transaction, so a failure shows nothing); a move did not count towards the limit for new stays |
+| 2026-11-29 | Looked at in a browser as the test administrator and as a test student, read-only, at 1440 px, at 360 px and in Lithuanian | The three administrator pages match the pictures with the differences listed in the module document. Two things found and corrected: the student's name in the list was a link only 24 px tall; the tab row gave two groups the same key (a warning in the browser console, no visible effect). **Not done:** no button that writes was pressed |
+| 2026-11-29 | `npm test`, lint, type-check, build | **585 of 585** unit tests over 24 files; lint 0 errors, 5 older warnings; type-check and build pass. Server tests: written (58), **not run** |

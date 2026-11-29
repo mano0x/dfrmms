@@ -12,6 +12,7 @@ import { allResidences, allocate, residenceFor } from "@/lib/server/accommodatio
 import { withCurrentName } from "@/lib/names";
 import { recordEvent } from "@/lib/server/events";
 import { wardenDormitoryProblem } from "@/lib/roles";
+import { MUST_CHANGE_LABEL } from "@/lib/students";
 import { dormitoryNames, usableDormitory } from "@/lib/server/wardens";
 
 const optionalText = (max: number) =>
@@ -95,7 +96,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    await users.updateLabels({ userId, labels: [role] });
+    // The role, and the mark that the starting password must be replaced at the first sign-in (D54).
+    await users.updateLabels({ userId, labels: [role, MUST_CHANGE_LABEL] });
     const row = await tablesDB.createRow({
       ...profileRow,
       rowId: userId,

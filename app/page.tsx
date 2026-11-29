@@ -43,7 +43,7 @@ export default function SignInPage() {
   // Already signed in: go straight to the first page of the role.
   useEffect(() => {
     if (loading || !user || !role) return;
-    router.push(homeOf(role));
+    router.push(user.mustChangePassword ? "/change-password" : homeOf(role));
   }, [user, role, loading, router]);
 
   const signIn = async () => {
@@ -54,7 +54,7 @@ export default function SignInPage() {
       const { user: signedIn } = await api<{ user: AuthUser }>("/api/auth/login", { method: "POST", body: { email, password } });
       await refresh();
       // The role comes from the server. An answer without a role we know opens nothing.
-      router.push(isRole(signedIn.role) ? homeOf(signedIn.role) : "/");
+      router.push(signedIn.mustChangePassword ? "/change-password" : isRole(signedIn.role) ? homeOf(signedIn.role) : "/");
     } catch (err) {
       if (err instanceof ApiError) setError(locale === "en" ? err.message : t(refusalKey(err.status)));
       else setError(t("signin.error.other"));

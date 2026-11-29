@@ -8,6 +8,7 @@ import { getProfile } from "@/lib/server/profiles";
 import { residenceFor } from "@/lib/server/accommodation";
 import { recordEvent } from "@/lib/server/events";
 import { wardenDormitoryOf } from "@/lib/server/wardens";
+import { MUST_CHANGE_LABEL } from "@/lib/students";
 
 /**
  * Sign in. One box for everybody: the caller sends an e-mail address and a
@@ -77,6 +78,7 @@ export async function POST(request: Request) {
         roomNumber: residence?.roomNumber ?? null,
         specialization: profile?.specialization ?? null,
         wardenDormitory: wardenOf?.name ?? null,
+        mustChangePassword: user.labels?.includes(MUST_CHANGE_LABEL) === true,
       },
     });
   } catch {

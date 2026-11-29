@@ -71,7 +71,8 @@ describe("the first screen", () => {
   });
   it("FR-UX-01: after sign-in the page opens the first page of the role the server answered", () => {
     // A role the page does not know opens nothing.
-    expect(readFileSync("app/page.tsx", "utf8")).toContain("router.push(isRole(signedIn.role) ? homeOf(signedIn.role) : \"/\")");
+    // Changed on purpose in Phase 3: somebody with a starting password goes to the page where it is replaced.
+    expect(readFileSync("app/page.tsx", "utf8")).toContain("router.push(signedIn.mustChangePassword ? \"/change-password\" : isRole(signedIn.role) ? homeOf(signedIn.role) : \"/\")");
   });
   it("FR-UX-01: a wrong address and a wrong password get the same words, in both languages", () => {
     // One key for both cases: the page cannot tell them apart, and neither can the reader.

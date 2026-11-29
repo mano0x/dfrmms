@@ -56,6 +56,8 @@ const ITEM_STATUSES = ["available", "reserved", "collected", "removed"];
 const RESERVATION_STATUSES = ["active", "cancelled", "expired", "collected"];
 const ALLOCATION_STATUSES = ["active", "ended", "cancelled"];
 const ROOM_STATUSES = ["available", "under-repair", "closed"];
+const LANGUAGES = ["en", "lt"];
+const VISIT_NOTIFY = ["app", "phone"];
 // "confirmed" and "not-fixed" were added for module B2 (the resident's answer after a repair).
 const LOG_TYPES = ["created", "edited", "status", "assignment", "priority", "note", "confirmed", "not-fixed", "visit-verified", "entered-in-absence", "emergency-entry", "entry-authorised", "no-access"];
 
@@ -83,11 +85,26 @@ const TABLES = [
       text("specialization", 80),
       // The one dormitory a warden runs (Phase 1 of the upgrade). Empty for every other role.
       text("wardenDormitoryId", 36),
+      // Phase 3 of the upgrade: what is kept about a student. Empty for every other role.
+      text("studentNumber", 20),
+      text("university", 80),
+      choice("preferredLanguage", LANGUAGES),
+      // The telephone and the emergency contact are stored encrypted (lib/server/crypto.ts); the text here is not readable.
+      text("phoneEnc", 400),
+      text("emergencyEnc", 1200),
+      flag("entryWhenOut"),
+      text("bestVisitTime", 80),
+      choice("visitNotify", VISIT_NOTIFY),
+      date("suspendedAt"),
+      text("suspendedById", 36),
+      text("suspendedReason", 200),
       date("createdAt"),
     ],
     indexes: [
       { key: "email_unique", type: TablesDBIndexType.Unique, columns: ["email"] },
       { key: "role", type: TablesDBIndexType.Key, columns: ["role"] },
+      // Two students cannot have the same student ID. Rows without one do not collide.
+      { key: "student_number_unique", type: TablesDBIndexType.Unique, columns: ["studentNumber"] },
     ],
   },
   {
@@ -407,6 +424,22 @@ const TABLES = [
       { key: "roomId", type: TablesDBIndexType.Key, columns: ["roomId"] },
       { key: "dormitoryId", type: TablesDBIndexType.Key, columns: ["dormitoryId"] },
       { key: "status", type: TablesDBIndexType.Key, columns: ["status"] },
+    ],
+  },
+  {
+    // Notes staff keep about a student (Phase 3). Added, never changed or
+    // removed: the application has no route that updates or deletes a row.
+    // Only administrators read them; the student does not.
+    id: "staff_notes",
+    name: "Staff notes",
+    columns: [
+      text("studentId", 36, true),
+      text("authorId", 36, true),
+      text("text", 1000, true),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "studentId", type: TablesDBIndexType.Key, columns: ["studentId"] },
     ],
   },
   {

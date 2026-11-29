@@ -195,6 +195,28 @@ phase were made on 2026-11-29.
 | FR-BED-11 | Shared areas with an unfinished or a repeated fault are listed in a table of their own, per dormitory and area | Built, unit-tested and server-tested. The real data has no such area, so the table was seen empty in a browser |
 | FR-BED-12 | The rooms that existed before get their beds from a script that shows its list first, only creates, and gives no resident a bed (D58) | Built; run on 2026-11-29 with the owner's word: 12 beds created for 6 rooms, no resident given a bed |
 
+### Phase 3: students and profiles
+
+Module document: `docs/students-and-profiles.md`. The database additions of
+this phase are not made yet, so its server tests have not been run.
+
+| ID | Requirement | Status |
+|----|-------------|--------|
+| FR-STU-01 | An administrator has a list of students with student ID, dormitory, room and bed, number of fault reports, state of the account and contract end; it can be searched and narrowed to a dormitory and a state; a line has no telephone number | Built, unit-tested; server tests written, not run yet |
+| FR-STU-02 | A student ID has 3 to 20 characters, is stored in capital letters and is unique | Built, unit-tested; server tests written, not run yet |
+| FR-STU-03 | An administrator adds a student: name, student ID, e-mail address and a starting password; optionally telephone, university, language, room, bed, move-in day and contract end. Nothing else is read from the form; a failure half-way leaves no account behind | Built, unit-tested; server tests written, not run yet |
+| FR-STU-04 | An account whose password was typed by an administrator is marked on the server; until the person has chosen their own password, every route that asks for a role refuses them and every page sends them to the password page (D54) | Built, unit-tested; server tests written, not run yet |
+| FR-STU-05 | A student's page shows personal details, accommodation and access, the student's fault reports and the account, as in the owner's prototype | Built; seen in a browser; server tests written, not run yet |
+| FR-STU-06 | Telephone and emergency contact are stored encrypted. An administrator sees them only after giving a reason; the look is recorded before the answer is given, and the student can read that it happened and why (D61) | Built, unit-tested; server tests written, not run yet |
+| FR-STU-07 | Administrators keep notes about a student. A note is added, never changed or removed; the student does not see them | Built, unit-tested; server tests written, not run yet |
+| FR-STU-08 | An administrator suspends a student's account with a reason, and reactivates it. A suspended account cannot sign in and loses its sessions; room and bed stay | Built, unit-tested; server tests written, not run yet |
+| FR-STU-09 | An administrator sets a new starting password; the student is signed out everywhere and must replace it | Built, unit-tested; server tests written, not run yet |
+| FR-STU-10 | An administrator moves a student to another room: the present stay ends today and the new one starts tomorrow, in one transaction, with a bed if one is chosen | Built, unit-tested; server tests written, not run yet |
+| FR-STU-11 | A student reads their own profile and changes only their telephone, emergency contact and visit preferences. The record is always the caller's own | Built, unit-tested; server tests written, not run yet |
+| FR-STU-12 | A student sees the people in the same room by name, and nothing else about them | Built, unit-tested; server tests written, not run yet |
+| FR-STU-13 | The state of an account (active, suspended, moved out) is worked out from the records and never typed in | Built, unit-tested; server tests written, not run yet |
+| FR-STU-14 | Any signed-in person changes their own password by giving the current one; wrong tries are counted like wrong sign-ins; every session ends afterwards | Built, unit-tested; server tests written, not run yet |
+
 ## Security requirements
 
 | ID | Requirement | State | Module | Note |
@@ -211,13 +233,13 @@ phase were made on 2026-11-29.
 | SEC-10 | Append-only histories written with the change | Built | | |
 | SEC-11 | Security events recorded and readable by administrators | Built | A3 | The network address is stored as a keyed hash only. |
 | SEC-12 | A notice never reveals its sender; a lookup needs a reason and is logged | Built | A3 | The lookup is also in the event log, written with the lookup itself, and the sender can read that it happened. |
-| SEC-13 | Abuse limits on every create route | Partly | A3, B4 | Notices and listings: the limit now holds under simultaneous requests (A3, API-tested); dormitories, room types, rooms and allocations have an hourly limit shared by all administrators (unit-tested, not tested through the API); reports and photo uploads: limited since B4 (`docs/abuse-limits.md`), visit codes and "no access" since B3. Earlier note: reports, photos and account creation have none. |
+| SEC-13 | Abuse limits on every create route | Partly | A3, B4 | Notices and listings: the limit now holds under simultaneous requests (A3, API-tested); dormitories, room types, rooms and allocations have an hourly limit shared by all administrators (unit-tested, not tested through the API); reports and photo uploads: limited since B4 (`docs/abuse-limits.md`), visit codes and "no access" since B3. Earlier note: reports, photos and account creation have none. Phase 3 of the upgrade: adding a student, staff notes and looks at a student's contact details have hourly limits, and a move counts as a new stay (unit-tested; the limit on looks is in the server tests, not run yet). Still without a limit: creating an account on the page "Users". |
 | SEC-14 | Generic error messages; no internal detail leaves the server | Built | | |
 | SEC-15 | Secrets only in server settings; dependency audit and secret scan in CI | Built | A1 | CI first ran on 2026-11-21; both jobs succeeded. The audit step fails on high or critical advisories only. |
-| SEC-16 | A deactivated account cannot sign in and loses its sessions; starting passwords must be changed | Partly | B7 | A disabled account is refused; there is no way to deactivate one in the application, sessions are not revoked, and no forced change exists. |
+| SEC-16 | A deactivated account cannot sign in and loses its sessions; starting passwords must be changed | Built for students; server tests written, not run yet | B7, Phase 3 of the upgrade | An administrator suspends a student: sign-in is blocked and every session ends (FR-STU-08). A password typed by an administrator must be replaced before anything else works, for every role (FR-STU-04). Not built: suspending a technician, a warden or an administrator in the application. |
 | SEC-17 | Minimal personal data in responses; privacy notice; retention and erasure; processing in the EU | Partly | F1 | Responses are minimal and Appwrite runs in Frankfurt; the rest does not exist. Vercel's function region is not pinned (A1). |
 | SEC-18 | Second factor for staff | To build | F2 | |
-| SEC-19 | Sensitive fields are encrypted with authenticated encryption, bound to their record; keys can be replaced without losing older values | Rules built; nothing uses it yet | A3, first used in C2 | Added on 2026-11-24: the brief asks for this in its section on sensitive data but gave it no ID. Unit-tested in `tests/unit/platform.test.ts`. |
+| SEC-19 | Sensitive fields are encrypted with authenticated encryption, bound to their record; keys can be replaced without losing older values | Built; first used in Phase 3 of the upgrade | A3 | Added on 2026-11-24: the brief asks for this in its section on sensitive data but gave it no ID. Unit-tested in `tests/unit/platform.test.ts`. Since Phase 3 a student's telephone and emergency contact are stored this way (FR-STU-06; server tests written, not run yet). |
 
 ## Quality requirements
 

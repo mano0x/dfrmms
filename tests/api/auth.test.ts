@@ -205,7 +205,8 @@ describe("user management is for administrators only", () => {
     expect(JSON.stringify(created.data)).not.toContain(body.password);
 
     const account = await users.get({ userId: created.data.user.id });
-    expect(account.labels).toEqual(["student"]);
+    // Changed on purpose in Phase 3: an account made with a typed password also carries the mark that it must be replaced (D54).
+    expect(account.labels).toEqual(["student", "mustchangepw"]);
 
     const signIn = await call("/api/auth/login", { method: "POST", body: { email: body.email, password: body.password, role: "student" } });
     expect(signIn.status).toBe(200);

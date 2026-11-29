@@ -37,6 +37,8 @@ export async function GET() {
       specialization: profile?.specialization ?? null,
       // The one dormitory a warden runs, by name. Null for everybody else.
       wardenDormitory: wardenOf?.name ?? null,
+      // True while the person still has a password that somebody else typed for them.
+      mustChangePassword: caller.mustChangePassword,
     },
   });
 }

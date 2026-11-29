@@ -30,7 +30,7 @@ export const homeOf = (role: Role): string => HOME[role];
 export const PUBLIC_PAGES: readonly string[] = ["/", "/login", "/forgot-password", "/reset-password"];
 
 /** Pages every signed-in person may open, whatever their role. */
-export const SHARED_PAGES: readonly string[] = ["/notifications", "/help"];
+export const SHARED_PAGES: readonly string[] = ["/notifications", "/help", "/change-password"];
 
 export type PageOwner = "public" | "shared" | Role;
 
@@ -82,6 +82,7 @@ const TABS: Record<Role, TabGroup[]> = {
     { name: "nav.group.maintenance", tabs: [{ href: "/student", label: "nav.faultReports" }] },
     { name: "nav.group.community", tabs: [{ href: "/student/neighbour", label: "nav.neighbourNotices" }, { href: "/student/free", label: "nav.freeStuff" }] },
     NOTIFICATIONS,
+    { tabs: [{ href: "/student/profile", label: "nav.myProfile" }] },
   ],
   technician: [
     { name: "nav.group.maintenance", tabs: [{ href: "/technician", label: "nav.workQueue" }] },
@@ -90,7 +91,7 @@ const TABS: Record<Role, TabGroup[]> = {
   admin: [
     { name: "nav.group.maintenance", tabs: [{ href: "/admin", label: "nav.faultReports" }] },
     // The order of the owner's prototype: reports, then students (Phase 3), then rooms. Pages the prototype does not show come after.
-    { name: "nav.group.residents", tabs: [{ href: "/admin/accommodation", label: "nav.roomsAndResidents" }, { href: "/admin/users", label: "nav.users" }] },
+    { name: "nav.group.residents", tabs: [{ href: "/admin/students", label: "nav.students" }, { href: "/admin/accommodation", label: "nav.roomsAndResidents" }, { href: "/admin/users", label: "nav.users" }] },
     { name: "nav.group.community", tabs: [{ href: "/admin/neighbour", label: "nav.neighbourNotices" }, { href: "/admin/free", label: "nav.freeStuff" }] },
     { name: "nav.group.system", tabs: [{ href: "/admin/events", label: "nav.securityEvents" }] },
     NOTIFICATIONS,

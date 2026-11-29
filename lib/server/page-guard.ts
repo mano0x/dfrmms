@@ -19,6 +19,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { mayOpen, sendAwayTo } from "../roles";
+import { CHANGE_PASSWORD_PAGE } from "../students";
 import { recordEvent } from "./events";
 import { SessionUnavailable, getCaller } from "./session";
 
@@ -36,6 +37,8 @@ export async function requirePage(path: string): Promise<{ unavailable: boolean 
     throw err;
   }
   const role = caller?.role ?? null;
+  // Somebody with a starting password is taken to the page where they choose their own, whatever they asked for.
+  if (caller?.mustChangePassword && path !== CHANGE_PASSWORD_PAGE) redirect(CHANGE_PASSWORD_PAGE);
   if (mayOpen(role, path)) return { unavailable: false };
 
   if (caller) {

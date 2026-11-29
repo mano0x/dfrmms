@@ -40,6 +40,7 @@ All data in the project is made up, except as listed here.
 | Password | Sign-in | Nobody. Appwrite stores only a hash; the application never stores or logs a password. |
 | Role label (`student`, `technician`, `admin`) | Decides what the account may do | Server only |
 | Sessions | Keep the person signed in for up to 12 hours | Server only |
+| Label `mustchangepw` (Phase 3 of the upgrade) | Marks a password that an administrator typed and that the person must replace | Server only. No personal data. |
 
 ## Database tables
 
@@ -74,6 +75,31 @@ one new field on their allocation (`allocations.bedId`): personal data of
 the same kind as the room they live in, seen by administrators only. Rooms
 get four new fields (`status`, `ownBathroom`, `ownKitchen`, `note`); the
 note is free text for staff and must not hold facts about a person.
+
+**Phase 3 of the upgrade (code written on 2026-11-29; the columns are not in
+the database yet).** The table `users` gets, for residents:
+
+| New data | Why | Who reads it |
+|----------|-----|--------------|
+| Student ID (`studentNumber`), university, preferred language | To know which student this is | The resident; administrators |
+| Telephone number (`phoneEnc`), stored encrypted | To reach the resident about a repair | The resident. An administrator only after typing a reason; each look is an entry in `security_events` that the resident can read |
+| Emergency contact (`emergencyEnc`): a name, a telephone number and who they are, stored encrypted as one value | To reach somebody if something happens to the resident or the room | The same as the telephone number |
+| Whether staff may enter when nobody is in, the best time for a visit, how to be told (`entryWhenOut`, `bestVisitTime`, `visitNotify`) | To plan a repair visit | The resident; administrators |
+| For a suspended account: when, by which administrator and why (`suspendedAt`, `suspendedById`, `suspendedReason`) | To block sign-in and to be able to say why | Administrators (the reason; not shown to the resident) |
+
+The emergency contact is personal data of a third person, who is not asked
+by the system. The privacy notice must say so.
+
+A new table `staff_notes`: the resident's account ID, the administrator's
+account ID, a free text of at most 1000 characters and the time. Why: what
+staff need to remember about a resident's reports. Who reads it:
+administrators only; the resident does not. Rows are only added; the
+application has no operation that changes or removes one.
+
+New kinds of entry in `security_events`: account suspended, account
+reactivated, password changed, starting password set, and telephone and
+emergency contact viewed (with the reason typed by the administrator). No
+password and no contact value is ever written there.
 
 ## Files
 
@@ -119,6 +145,8 @@ here before they are built.
 ## Open points
 
 - Retention periods and the erasure of a departed resident: module F1.
-- "Who looked at my data" exists since A3 for one kind of lookup (the sender of a notice); C2 and C3 add theirs.
+- "Who looked at my data" exists since A3 for one kind of lookup (the sender of a notice); C2 and C3 add theirs. Phase 3 of the upgrade adds the look at a resident's telephone and emergency contact.
+- How long staff notes, telephone numbers and emergency contacts are kept after a resident has left: not decided.
+- Staff notes are free text. Nothing stops an administrator from writing sensitive facts about a person there; the page should say what belongs in a note.
 - The event log is never emptied; its retention period is `TO DECIDE` in F1.
 - The tester account with a real address: keep, anonymise or remove.

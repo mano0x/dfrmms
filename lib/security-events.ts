@@ -16,9 +16,9 @@ import type { Actor } from "./access";
 
 export const SECURITY_EVENT_TYPES = [
   "sign-in", "sign-in-failed", "sign-in-locked", "sign-out",
-  "account-created",
+  "account-created", "account-suspended", "account-reactivated", "password-changed", "password-reset",
   "access-refused", "origin-refused", "rate-limited",
-  "identity-viewed",
+  "identity-viewed", "contact-viewed",
   "allocation-created", "allocation-changed", "reference-data-changed",
   "visit-code-void", "room-entered", "emergency-entry-authorised",
   "job-run",
@@ -34,10 +34,15 @@ export const SECURITY_EVENT_LABEL: Record<SecurityEventType, string> = {
   "sign-in-locked": "Sign-in blocked after repeated failures",
   "sign-out": "Signed out",
   "account-created": "Account created",
+  "account-suspended": "Account suspended",
+  "account-reactivated": "Account reactivated",
+  "password-changed": "Password changed by the person",
+  "password-reset": "New starting password set by an administrator",
   "access-refused": "Access refused",
   "origin-refused": "Request from another site refused",
   "rate-limited": "Limit reached",
   "identity-viewed": "Identity of a notice sender viewed",
+  "contact-viewed": "Telephone and emergency contact of a student viewed",
   "allocation-created": "Room allocated",
   "allocation-changed": "Room allocation ended or cancelled",
   "reference-data-changed": "Dormitory, room or room type changed",
@@ -156,7 +161,7 @@ export function eventForAdmin(event: StoredSecurityEvent, names: ReadonlyMap<str
  * looked at their data. They learn that it happened, when, and the reason
  * given, but not which administrator it was.
  */
-export const OWNER_VISIBLE_TYPES: readonly SecurityEventType[] = ["identity-viewed"];
+export const OWNER_VISIBLE_TYPES: readonly SecurityEventType[] = ["identity-viewed", "contact-viewed"];
 
 export const isVisibleToSubject = (event: Pick<StoredSecurityEvent, "type" | "subjectId">, viewerId: string): boolean =>
   event.subjectId === viewerId && (OWNER_VISIBLE_TYPES as readonly string[]).includes(event.type);

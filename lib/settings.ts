@@ -76,6 +76,15 @@ export const SETTINGS = {
   visitCodesPerHour: 3,
   /** How often "nobody was there" can be recorded for one report in any 24 hours. */
   noAccessPerDay: 3,
+
+  /* ---------------- Students and profiles (Phase 3, D63) ---------------- */
+
+  /** Students all administrators together can add in any 60 minutes. Far above normal use; it stops a runaway script or a stolen session. */
+  studentsAddedPerHour: 300,
+  /** Staff notes one administrator can add in any 60 minutes. */
+  staffNotesPerHour: 120,
+  /** How often one administrator can look at students' telephone and emergency contact in any 60 minutes. Every look is logged; this stops reading them all in one go. */
+  contactLooksPerHour: 30,
 } as const;
 
 export type SettingName = keyof typeof SETTINGS;

@@ -88,7 +88,7 @@ describe("the warden's dormitory", () => {
     expect(JSON.stringify(created.data)).not.toContain(body.password);
 
     // The role is a label on the account, and the dormitory is on the server's record.
-    expect((await users.get({ userId: created.data.user.id })).labels).toEqual(["warden"]);
+    expect((await users.get({ userId: created.data.user.id })).labels).toEqual(["warden", "mustchangepw"]);
     const stored = await tablesDB.getRow({ databaseId: DB, tableId: "users", rowId: created.data.user.id });
     expect(stored.wardenDormitoryId).toBe(dormitoryA);
 

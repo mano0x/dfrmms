@@ -30,6 +30,7 @@ import {
   type Allocation, type AllocationView, type CreationKind, type Dormitory, type OwnAllocationView, type Room, type RoomExtras, type RoomStatus, type RoomType, type RoomView,
 } from "../accommodation";
 import { bedIdOf, bedLetters, planBeds, type BedPlan } from "../bed-plan";
+import { moveInputSchema } from "../students";
 import {
   NOT_A_BED_OF_THIS_ROOM, bedChoiceInputSchema, bedChoiceProblem, bedStateOf, blockInputSchema, blockProblem, faultsByRoom, faultsBySharedArea, holderOf, retireProblem, roomNumbersInRange,
   type Bed, type BedState, type FaultMark, type SharedAreaRow,
@@ -789,3 +790,88 @@ export async function setBedBlocked(actor: Actor, bedId: string, body: unknown):
     return { id: bed.id, letter: bed.letter, blocked: data.blocked, blockedReason: data.blockedReason };
   });
 }
+
+/* ------------------------------------------------------------------ */
+/* Moving to another room                                              */
+/* ------------------------------------------------------------------ */
+
+/** The calendar day after `day`. */
+const dayAfter = (day: string): string => {
+  const date = new Date(`${day}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+};
+
+/**
+ * Move a resident to another room in one step (Phase 3). Two stays of one
+ * resident must not share a day, so the stay in the present room ends today
+ * and the stay in the new room starts tomorrow, with the same last day as
+ * before. Both changes are written in one transaction, under the locks of
+ * the resident and of the new room, after the same rules as for any new
+ * stay. Administrators only. Nothing is deleted: the old stay remains as
+ * the record of where the resident lived.
+ */
+export async function moveResident(actor: Actor, residentId: string, body: unknown): Promise<AllocationView> {
+  requireAdmin(actor);
+  const input = parse<{ roomId: string; bedId?: string | null }>(moveInputSchema, body);
+  await requireResident(residentId);
+  // A move creates a stay, so it counts towards the same hourly limit as any new stay.
+  await checkCreationLimit("allocations");
+  const on = today();
+  const tomorrow = dayAfter(on);
+  const room = await getOr404(roomTable, input.roomId, toRoom, "Room");
+  const dormitory = await getOr404(dormitoryTable, room.dormitoryId, toDormitory, "Dormitory");
+  if (!dormitory.active) throw new HttpError(400, "This dormitory is not in use.");
+  const { tablesDB } = adminServices();
+  const newId = ID.unique();
+  const at = new Date().toISOString();
+  let moved: StoredAllocation | null = null;
+
+  await withLocks([lockId("resident", residentId), lockId("room", room.id)], actor.id, async () => {
+    const [inRoom, ofResident] = await Promise.all([liveAllocations("roomId", room.id), liveAllocations("residentId", residentId)]);
+    const present = ofResident.find((a) => allocationState(a, on) === "current") ?? null;
+    if (!present) throw new HttpError(409, "This resident has no room today. Give them a room instead.");
+    if (present.roomId === room.id) throw new HttpError(400, "The resident already lives in this room. To change the bed, open the room.");
+    if (present.endDate !== null && present.endDate <= on) throw new HttpError(409, "The stay in the present room ends today already.");
+    const wanted = { residentId, startDate: tomorrow, endDate: present.endDate };
+    // The present stay is judged as it will be: ending today.
+    const existing = [...inRoom, ...ofResident.filter((a) => a.roomId !== room.id)].map((a) => (a.id === present.id ? { ...a, endDate: on } : a));
+    const problem = allocationProblem(room, existing, wanted, on);
+    if (problem) throw new HttpError(409, problem);
+    if (input.bedId) {
+      const bed = (await bedsOfRoom(room.id)).find((b) => b.id === input.bedId) ?? null;
+      const bedProblem = bedChoiceProblem(bed, room, inRoom, wanted, on);
+      if (bedProblem) throw new HttpError(bedProblem === NOT_A_BED_OF_THIS_ROOM ? 400 : 409, bedProblem);
+    }
+    const data = {
+      residentId, roomId: room.id, dormitoryId: dormitory.id, startDate: tomorrow, endDate: present.endDate, status: "active",
+      rentOverrideCents: null, createdById: actor.id, createdAt: at, updatedAt: at, ...(input.bedId ? { bedId: input.bedId } : {}),
+    };
+    await inTransaction(async (transactionId) => {
+      await tablesDB.updateRow({ ...allocationTable, rowId: present.id, transactionId, data: { endDate: on, endedById: actor.id, updatedAt: at } });
+      await tablesDB.createRow({ ...allocationTable, rowId: newId, transactionId, permissions: [], data });
+      await recordEvent({
+        type: "allocation-changed", outcome: "ok", actorId: actor.id, actorRole: actor.role, subjectId: residentId,
+        targetType: "allocation", targetId: present.id, detail: `Ended on ${on}: moved to another room.`,
+      }, undefined, transactionId);
+      await recordEvent({
+        type: "allocation-created", outcome: "ok", actorId: actor.id, actorRole: actor.role, subjectId: residentId,
+        targetType: "allocation", targetId: newId, detail: `Room ${room.id} from ${tomorrow}${present.endDate ? ` to ${present.endDate}` : ""}.`,
+      }, undefined, transactionId);
+      await notify(transactionId, residentId, {
+        type: "allocation-changed", title: "You move to another room",
+        body: `From ${tomorrow} you live in ${dormitory.name}, room ${room.number}. Your stay in the present room ends today.`, link: NOTIFICATION_PAGE,
+      }, at);
+    });
+    // Second check, after the write, as for every new stay: the room must still be within its places.
+    const after = (await liveAllocations("roomId", room.id)).filter((a) => allocationState(a, on) !== "past");
+    if (peakOccupancy(after, wanted) > room.capacity) {
+      await tablesDB.updateRow({ ...allocationTable, rowId: newId, data: { status: "cancelled", endedById: "system", updatedAt: new Date().toISOString() } });
+      await tablesDB.updateRow({ ...allocationTable, rowId: present.id, data: { endDate: present.endDate, endedById: null, updatedAt: new Date().toISOString() } });
+      throw new HttpError(409, "This room is full in that period.");
+    }
+    moved = toAllocation({ $id: newId, ...data });
+  });
+  return shapedAllocation(moved!, room, dormitory);
+}
+

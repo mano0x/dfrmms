@@ -17,11 +17,18 @@ import { sessionServices } from "../appwrite/server";
 import { fail, isSameOrigin } from "./http";
 import { recordEvent } from "./events";
 import { SESSION_UNAVAILABLE_MESSAGE, lookUpSession } from "../session-rules";
+import { MUST_CHANGE_LABEL } from "../students";
 
 export const SESSION_COOKIE = "dfrmms_session";
 const SESSION_MAX_AGE_SECONDS = 12 * 60 * 60; // 12 hours
 
-export type Caller = { id: string; name: string; email: string; role: Role; sessionSecret: string };
+export type Caller = {
+  id: string; name: string; email: string; role: Role; sessionSecret: string;
+  /** The password was typed by somebody else (a starting password) and must be replaced before anything else is done. */
+  mustChangePassword: boolean;
+};
+
+export const MUST_CHANGE_MESSAGE = "Choose your own password first. The one you have was set for you.";
 
 export async function setSessionCookie(secret: string) {
   (await cookies()).set(SESSION_COOKIE, secret, {
@@ -70,7 +77,7 @@ export async function getCaller(): Promise<Caller | null> {
   const user = result.value;
   const role = roleFromLabels(user.labels);
   if (!role || user.status === false) return null;
-  return { id: user.$id, name: user.name || user.email, email: user.email, role, sessionSecret: secret };
+  return { id: user.$id, name: user.name || user.email, email: user.email, role, sessionSecret: secret, mustChangePassword: user.labels?.includes(MUST_CHANGE_LABEL) === true };
 }
 
 /** The answer to a request whose session could not be checked: "try again", with a hint when. */
@@ -100,6 +107,8 @@ export async function requireCaller(request: Request, allowed: readonly Role[]):
     throw err;
   }
   if (!caller) return { response: fail(401, "You are not signed in.") };
+  // A starting password opens nothing but the page where it is replaced (that route does not come through here).
+  if (caller.mustChangePassword) return { response: fail(403, MUST_CHANGE_MESSAGE) };
   if (!allowed.includes(caller.role)) {
     // A signed-in account asked for something its role may not do. The path is recorded, never the body.
     await recordEvent({ type: "access-refused", outcome: "refused", actorId: caller.id, actorRole: caller.role, detail: `${request.method} ${new URL(request.url).pathname}` }, request);

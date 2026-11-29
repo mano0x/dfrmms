@@ -13,6 +13,8 @@ export type AuthUser = {
   specialization: string | null;
   /** The name of the dormitory a warden runs; null for everybody else. */
   wardenDormitory: string | null;
+  /** True while the person still has a starting password that somebody else typed. */
+  mustChangePassword: boolean;
 };
 
 interface AuthContextType {

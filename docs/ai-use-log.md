@@ -585,3 +585,61 @@ the declaration as well.
 - Say whether the orange of the prototype is wanted after all; today the
   rule "black and white only" decides.
 - The server tests were not run again after this rebuild.
+
+## 2026-11-29: Phase 3 of the upgrade, students and profiles
+
+**Module:** Phase 3 (FR-STU-01 to FR-STU-14), decisions D54, D61, D62, D63.
+
+**What happened**
+
+- The owner answered one question ("Show with a reason", D61) and later
+  said "Yes, continue". The AI wrote the phase after the three pictures of
+  the owner's prototype.
+- Before testing, the AI read its own server code again as a reviewer and
+  found three faults in it: no hourly limit on the routes that create
+  something; a look at contact details that would still have been answered
+  if its log entry could not be saved (the code comment claimed the
+  opposite); a move that did not count towards the limit for new stays. All
+  three were corrected and given unit tests.
+- In the browser the AI found two more: a link lower than 44 px, and two
+  tab groups with the same key.
+
+**What the AI generated or changed**
+
+- New: `lib/students.ts`, `lib/server/students.ts`, `lib/students-client.ts`,
+  the routes `app/api/students` (four files), `app/api/profile`,
+  `app/api/auth/password`, the pages `app/admin/students` (list, add, one
+  student), `app/student/profile`, `app/change-password`,
+  `tests/unit/students.test.ts` (48 tests), `tests/api/students.test.ts`
+  (58 tests), `docs/students-and-profiles.md`.
+- Changed: `lib/server/session.ts` and `lib/server/page-guard.ts` (the mark
+  for a starting password), `lib/server/accommodation.ts` (`moveResident`),
+  `lib/roles.ts` (two tabs), `lib/security-events.ts` (five kinds of entry),
+  `lib/settings.ts` (three limits), `app/api/users/route.ts`, the sign-in
+  page, `components/SectionNav.tsx`, both language files (203 texts each),
+  `scripts/appwrite-setup.mjs` and `lib/appwrite/config.ts` (14 additions,
+  not applied).
+- Four older tests changed on purpose, each with a comment (the tab lists,
+  one line of the sign-in page, the labels of a new account in two server
+  test files).
+
+**What the AI decided under D43 and D49 (recorded in D63)**
+
+- Fifteen choices, listed in D63. The ones with the most weight: the mark
+  is a label checked in `requireCaller()`; a student may be added without a
+  room; notes cannot be edited; the three limits and their numbers; no
+  "Edit" for an existing student because the prototype has none.
+
+**What the author must review and verify**
+
+- The server tests have not been run. Until they are, "refused" and "works"
+  for the new routes are claims of the unit tests and of reading the code.
+- The 14 database additions: read the output of `npm run appwrite:check`
+  before saying yes.
+- D63, especially points 6, 13 and 15, and the limits' numbers.
+- The Lithuanian text of the five new pages is a draft by the AI.
+- The wording about the emergency contact as data of a third person must
+  be checked when the privacy notice is written.
+- Be able to explain: why the mark is a label, why the current password is
+  asked again, why the log entry is written before the answer, why a move
+  starts tomorrow, what the limit on looks does and does not prevent.

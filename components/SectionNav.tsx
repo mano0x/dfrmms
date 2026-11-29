@@ -35,7 +35,7 @@ export function SectionNav({ role }: { role: Role }) {
       <ul className="mx-auto flex max-w-7xl items-stretch overflow-x-auto px-4 [scrollbar-width:thin] sm:px-6">
         {groups.map((group) => (
           <li
-            key={group.name ?? "other"}
+            key={group.tabs[0]?.href ?? group.name}
             role={group.name ? "group" : undefined}
             aria-label={group.name ? t(group.name) : undefined}
             className="flex shrink-0 items-stretch"

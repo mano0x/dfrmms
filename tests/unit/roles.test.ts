@@ -148,10 +148,11 @@ describe("the tabs", () => {
     expect(tabsOf("warden").map((tab) => tab.href)).toEqual(["/warden", "/notifications"]);
   });
   it("FR-RO-05: the tabs of the three older roles are what they were", () => {
-    expect(tabsOf("student").map((tab) => tab.href)).toEqual(["/student", "/student/neighbour", "/student/free", "/notifications"]);
+    // Changed on purpose in Phase 3: the student has "My profile", the administrator has "Students".
+    expect(tabsOf("student").map((tab) => tab.href)).toEqual(["/student", "/student/neighbour", "/student/free", "/notifications", "/student/profile"]);
     expect(tabsOf("technician").map((tab) => tab.href)).toEqual(["/technician", "/notifications"]);
     // Changed on purpose on 2026-11-29: the order follows the owner's prototype (rooms before the community pages).
-    expect(tabsOf("admin").map((tab) => tab.href)).toEqual(["/admin", "/admin/accommodation", "/admin/users", "/admin/neighbour", "/admin/free", "/admin/events", "/notifications"]);
+    expect(tabsOf("admin").map((tab) => tab.href)).toEqual(["/admin", "/admin/students", "/admin/accommodation", "/admin/users", "/admin/neighbour", "/admin/free", "/admin/events", "/notifications"]);
   });
 });
 
