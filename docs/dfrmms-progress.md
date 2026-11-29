@@ -7,14 +7,13 @@ built, tested and accepted by the owner.
 **A new session starts here:** read this file, then `docs/dfrmms-upgrade.md`
 (the rule and the answers at its top come first), then continue at the first
 unticked step. The working rules are in `docs/build-plan.md`, section 2, and
-every decision is in its section 3 (D1 to D57).
+every decision is in its section 3 (D1 to D59).
 
 Status on 2026-11-29: the order is set and U8 is approved. **Phase 1 is
 written** (the owner said "OK Phase 1" on 2026-11-29); unit tests, lint,
 type-check and build pass. The database additions are made and the test
-warden exists (owner's word, 2026-11-29). Its own server tests pass (25 of
-25) and the pages were checked in a browser. **Open:** the full run of all
-server tests, and the owner's approval. No code
+warden exists (owner's word, 2026-11-29). All 375 server tests pass in one
+run and the pages were checked in a browser. **Open:** the owner's approval. No code
 of this document is built yet.
 
 ## Rules that stand
@@ -46,18 +45,29 @@ opened for the owner to look at. Pushed with the branch `dfrmms-upgrade`.
 ### [ ] 1. Phase 1 - Foundations (warden only)
 
 Plan: see "Plan for Phase 1" below. Written on 2026-11-29; module document
-`docs/roles.md`. **Open:** the full run of all sixteen server test files
-(only the two files of this phase were run), and the owner's approval.
+`docs/roles.md`. **Open:** the owner's approval.
 
 Changed by the owner: no cleaner role now. The "administrator clicks a
 student" bug is removed from the plan: it was a mistake of the prototype.
 
 ### [ ] 2. Phase 2 - Rooms and beds
 
-Before it starts:
-- Tell the owner what a second Appwrite project only for testing would take.
-- Ask (Part 8): how are students matched to beds? Today a student is linked
-  to a room, not to a bed.
+Before it starts (both done on 2026-11-29):
+- The owner was told what a second Appwrite project only for testing would
+  take: a second project in Frankfurt, an API key and `localhost` as a web
+  platform (the owner's part, about 20 minutes); then `.env.test.local`,
+  `npm run tp:setup` and `npm run tp:test-users` (about 15 minutes).
+  Appwrite's education page, read that day, says students can create 2
+  projects at no cost; this was not checked in the owner's account. The
+  owner has not yet said when to do it. Phase 2 does not wait for it.
+- Asked (Part 8) how students are matched to beds. **The owner's answer:
+  "I choose by hand"** (D58): every student starts without a bed, and the
+  administrator gives each one a bed on the Rooms page.
+
+Choice for this phase (D59): the room types stay rows the administrator
+manages, with a number of places per room (earlier decision, A2). Beds are
+made from the number of places and lettered A, B, C and so on. The fixed
+types Single, Double, Triple and Custom of the document are not introduced.
 
 Exists: dormitories, room types, rooms (floor, number, number of places),
 who lives in which room and from when to when, the page "Rooms and
@@ -215,9 +225,8 @@ Shown to the owner on 2026-11-29 and accepted ("OK Phase 1").
       each page (`lib/server/page-guard.ts`), not in a layout or the proxy.
 - [x] Seed file `scripts/seed-demo.mjs`: made-up people only; shows the
       project ID and does nothing without a clear "yes"; **not run**.
-- [ ] `tests/api/roles.test.ts`: **25 of 25** on 2026-11-29, and
-      `tests/api/auth.test.ts` 19 of 19. **The full run of all sixteen files
-      is still open**, so this step is not ticked.
+- [x] `tests/api/roles.test.ts`: **25 of 25** on 2026-11-29; the full run
+      of all sixteen files: **375 of 375** in one run.
       Server tests: a warden signs in; a warden is refused on every
       administrator, student and technician action; nobody else can open
       the warden's page data; an administrator creates a warden; a warden
@@ -225,7 +234,8 @@ Shown to the owner on 2026-11-29 and accepted ("OK Phase 1").
       another origin; too many tries; invalid input.
 - [x] `docs/roles.md`, `docs/requirements.md`, `docs/data-inventory.md`,
       the AI-use log; lint, type-check, unit tests, build.
-- [ ] Stop report with a click-by-click test list for each role.
+- [x] Stop report with a click-by-click test list for each role. Given on
+      2026-11-29.
 
 **Choices made by the assistant for Phase 1 (D57)**
 
@@ -273,3 +283,6 @@ page that does not exist yet.
 | 2026-11-29 | Phase 1: `npm run test:api` (all sixteen files) | **Not run.** The permission system of the assistant's tool refused the command. The fourteen files other than the two above have not been run against the code of this phase |
 | 2026-11-29 | Phase 1: browser check with test accounts, local development server, owner's word | First screen signed out (English, Lithuanian, 360 px, a wrong password on purpose); test warden (own page in both languages, `/admin` and `/student` end on `/warden`, Notifications, Help); test student (`/admin`, `/warden` and `/` end on `/student`); test administrator (Users page lists the test warden with "Runs Dormitory A"; a warden without a dormitory is refused on the page). Details in `docs/roles.md`, section 9. Not done: creating a warden through the form (refused by the tool's permission system) |
 | 2026-11-29 | Phase 1: clean-up after the browser check | Removed 9 log entries (8 of test accounts, 1 failed sign-in made on purpose) and the failed-attempt counter of the test lockout address. **Kept:** 1 log entry of a real account, the sign-out of the administrator who was signed in in the browser panel when the check began. Counts afterwards: 17 accounts, 6 reports, 6 history rows, 0 notifications, 10 log entries, 5 failed-attempt rows |
+| 2026-11-29 | Phase 1: `npm run test:api` (all sixteen files, 375 tests), local development server, live project, owner's word "Run API tests" | **375 of 375 in one run**, 1139 s. Clean-up: nothing was left behind |
+| 2026-11-29 | Phase 1: row counts after the run (read only) | 17 accounts, 17 profiles, 6 reports, 6 history rows, 0 notifications, 0 visit codes, 5 failed-attempt rows, 11 log entries. No account created by a test was left. The log has two entries more than before the phase: the sign-out of the administrator in the browser panel, and one refused call to the daily job's address without its secret, made by the assistant when warming up the local server before the run. Both are true records and were left in place |
+| 2026-11-29 | Before Phase 2: the owner was told about a test project and asked about beds | Answer about beds: "I choose by hand" (D58). No answer yet about when to make the test project |

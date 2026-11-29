@@ -503,5 +503,6 @@ the declaration as well.
 - Know which behaviour changed on purpose: a wrong role chosen at sign-in
   is no longer an error, because there is nothing to choose.
 - The server tests of this phase had not been run when this entry was
-  written. Do not describe them as passing.
+  written. They were run later the same day: 375 of 375 in one run
+  (`docs/dfrmms-progress.md`, log).
 - The Lithuanian text needs a native reader before real use.

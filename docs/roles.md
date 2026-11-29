@@ -8,11 +8,9 @@ was not tested.
 
 Status on 2026-11-29: written; unit tests, lint, type-check and build pass.
 The three additions to the database were made and the test warden was
-created, with the owner's word. The server tests of this phase pass (25 of
-25), and so does the changed sign-in file (19 of 19). The pages were
-checked in a browser. **Not done:** the other fourteen server test files
-were not run again after this phase (section 9). Not merged into `main` and
-not deployed.
+created, with the owner's word. All 375 server tests of the project pass on
+this code in one run (section 9), and the pages were checked in a browser.
+Waits for the owner's approval. Not merged into `main` and not deployed.
 
 ## 1. Purpose
 
@@ -206,12 +204,11 @@ Appwrite project, with the owner's word:
 - `tests/api/roles.test.ts`: **25 of 25** on the first run.
 - `tests/api/auth.test.ts`: **19 of 19**, including the three tests changed
   on purpose.
-- **The full run of all sixteen files was not made.** The permission system
-  of the assistant's tool refused the command. So the fourteen other files
-  (331 tests when last run, on 2026-11-28, before this phase) have not been
-  run against the code of this phase. This phase touched code they use: the
-  session, the report list's scope, the values now read from the settings
-  file. Until they are run, "all server tests pass" must not be claimed.
+- The full run of all sixteen files (`npm run test:api`), later the same
+  day: **375 of 375 in one run**, 1139 s. The clean-up after it reported
+  that nothing was left behind. (A first attempt at the full run had been
+  refused by the permission system of the assistant's tool; the owner then
+  gave the word again.)
 
 `tests/api/roles.test.ts` covers:
 sign-in of each role without a role in the request; fields a caller must
