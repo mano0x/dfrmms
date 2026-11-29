@@ -26,8 +26,8 @@ import { administratorIds, notify } from "./notifications";
 import { SYSTEM_ACTOR_ID, notificationsForChanges } from "../report-notifications";
 import { autoCloseDue, canSeeRating, confirmInputSchema, confirmProblem, effectiveStatus, notFixedInputSchema, notFixedProblem } from "../confirmation";
 import { rowsToFetch, toPage, type PageQuery } from "../paging";
-import { EMPTY_SUMMARY, filterProblem, overdueCutoffs, reportFilterSchema, type ReportFilter, type ReportSummary } from "../report-list";
-import { PRIORITY_VALUES } from "../maintenance";
+import { DEFAULT_SORT, EMPTY_SUMMARY, filterProblem, overdueCutoffs, reportFilterSchema, urgencySegments, type ReportFilter, type ReportSummary } from "../report-list";
+import { PRIORITY_VALUES, type Priority } from "../maintenance";
 import { EMERGENCY_REPORT_LIMIT, REPORT_LIMIT, reportLimitProblem, windowStart } from "../abuse-limits";
 import { oneAtATime } from "./limiter";
 import { storedLocation } from "../fault-location";
@@ -234,8 +234,46 @@ function filterQueries(actor: Actor, filter: ReportFilter, now: Date): string[] 
     ...(filter.assigned === "me" ? [assignedTo(actor)] : []),
     ...(filter.assigned === "none" ? [Query.equal("status", "open"), Query.isNull("assignedTo"), Query.isNull("assignedToId")] : []),
     ...(filter.q ? [Query.or([Query.contains("title", filter.q), Query.contains("studentName", filter.q), Query.contains("roomNumber", filter.q)])] : []),
+    ...(filter.dormitory ? [Query.equal("dormitory", filter.dormitory)] : []),
+    ...(filter.category ? [Query.equal("category", filter.category)] : []),
   ];
 }
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * The rows of a page in "most urgent first" order: one priority after the
+ * other, the oldest report first within each. The page reference is the ID
+ * of the last row shown, as in every other order; its priority says where
+ * to go on. A reference to a report the caller may not see is refused like
+ * one that names no report.
+ */
+async function rowsByUrgency(actor: Actor, base: string[], only: Priority | undefined, page: PageQuery): Promise<any[]> {
+  const { tablesDB } = adminServices();
+  let after: string | null = null;
+  let lastPriority: string | null = null;
+  if (page.cursor) {
+    const last = await tablesDB.getRow({ ...reportTable, rowId: page.cursor }).catch(() => null);
+    if (!last || !canViewReport(actor, toReport(last))) throw new HttpError(400, "Invalid page reference.");
+    after = page.cursor;
+    lastPriority = String(last.priority);
+  }
+  const segments = urgencySegments(only, lastPriority);
+  if (page.cursor && segments.length === 0) throw new HttpError(400, "Invalid page reference.");
+  const wanted = rowsToFetch(page.limit);
+  const found: any[] = [];
+  for (const priority of segments) {
+    if (found.length >= wanted) break;
+    const { rows } = await tablesDB.listRows({
+      ...reportTable,
+      queries: [...base, Query.equal("priority", priority), Query.orderAsc("createdAt"), Query.orderAsc("$id"), ...(after ? [Query.cursorAfter(after)] : []), Query.limit(wanted - found.length)],
+    });
+    found.push(...rows);
+    // Only the first priority read continues after the last row shown; the next ones start at their beginning.
+    after = null;
+  }
+  return found;
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /** How many reports match, counted by the database. */
 async function count(queries: string[]): Promise<number> {
@@ -270,7 +308,7 @@ export async function summarise(actor: Actor, now: Date = new Date()): Promise<R
     : [0, 0];
   return {
     ...EMPTY_SUMMARY, total: open + assigned + inProgress + resolved + closed, open, assigned, inProgress, resolved, closed, overdue, unassignedOpen,
-    today: staff ? { emergencies, fresh, withoutTechnician: unassignedOpen, overdue, awaitingConfirmation: resolved } : null,
+    today: staff ? { emergencies, fresh, withoutTechnician: unassignedOpen, overdue, awaitingConfirmation: resolved, inProgress } : null,
     mine: mine ? { total: myTotal, open: myOpen, assigned: myAssigned, inProgress: myInProgress, resolved: myResolved, overdue: myOverdue } : null,
   };
 }
@@ -278,8 +316,10 @@ export async function summarise(actor: Actor, now: Date = new Date()): Promise<R
 export type ReportPage = { reports: ReportDTO[]; nextCursor: string | null; summary: ReportSummary | null };
 
 /**
- * One page of the reports the caller may see, newest first, filtered in the
- * database. The first page also carries the counts for the page's headings.
+ * One page of the reports the caller may see, filtered and put in order in
+ * the database: newest first unless another order is asked for
+ * (lib/report-list.ts). The first page also carries the counts for the
+ * page's headings.
  */
 export async function listReports(actor: Actor, filterInput: unknown, page: PageQuery): Promise<ReportPage> {
   const parsed = reportFilterSchema.safeParse(filterInput);
@@ -288,16 +328,15 @@ export async function listReports(actor: Actor, filterInput: unknown, page: Page
   if (problem) throw new HttpError(400, problem);
 
   const now = new Date();
-  const queries = [
-    ...scopeOf(actor), ...filterQueries(actor, parsed.data, now),
-    Query.orderDesc("createdAt"), Query.orderDesc("$id"),
-    ...(page.cursor ? [Query.cursorAfter(page.cursor)] : []),
-    Query.limit(rowsToFetch(page.limit)),
-  ];
+  const sort = parsed.data.sort ?? DEFAULT_SORT;
+  const base = [...scopeOf(actor), ...filterQueries(actor, parsed.data, now)];
+  const order = sort === "oldest" ? [Query.orderAsc("createdAt"), Query.orderAsc("$id")] : [Query.orderDesc("createdAt"), Query.orderDesc("$id")];
+  const queries = [...base, ...order, ...(page.cursor ? [Query.cursorAfter(page.cursor)] : []), Query.limit(rowsToFetch(page.limit))];
   let rows;
   try {
-    rows = (await adminServices().tablesDB.listRows({ ...reportTable, queries })).rows;
+    rows = sort === "urgent" ? await rowsByUrgency(actor, base, parsed.data.priority, page) : (await adminServices().tablesDB.listRows({ ...reportTable, queries })).rows;
   } catch (err) {
+    if (err instanceof HttpError) throw err;
     // A cursor that names no row is a bad request, not a server fault.
     if (page.cursor && (err as { code?: number })?.code === 400) throw new HttpError(400, "Invalid page reference.");
     throw err;

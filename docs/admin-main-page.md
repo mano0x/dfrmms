@@ -1,5 +1,11 @@
 # The administrator's main page
 
+> **Note of 2026-11-30.** The layout described here was replaced by the
+> reports queue of decision D64: six small counts, a panel beside the list,
+> other columns and filters. See `docs/reports-queue.md`, which also says
+> which rules of this module still hold. This file is kept as the record of
+> module U8 as it was approved on 2026-11-29.
+
 Thesis material for module U8 on branch `feature/dormitory-portal`
 (FR-UX-10 and FR-UX-26 to FR-UX-35 of the owner's add-ons of 2026-11-28).
 Everything under a heading exists in the code. Section 6 says exactly which

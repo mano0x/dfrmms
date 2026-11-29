@@ -71,6 +71,8 @@ export function useReportList(enabled: boolean, filter: ReportListFilter) {
     nextCursor: list.nextCursor,
     /** True until the first page has arrived. */
     loading: enabled && list.key === null && !error,
+    /** True while the rows shown still belong to the filter chosen before: the new ones are on their way. */
+    refreshing: enabled && list.key !== null && list.key !== key && !error,
     loadingMore,
     error,
     loadMore,

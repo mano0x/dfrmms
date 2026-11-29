@@ -9,10 +9,20 @@
  */
 import { z } from "zod";
 import type { Actor } from "./access";
-import { PRIORITY_VALUES, STATUS_VALUES, TARGET_HOURS, type Priority } from "./maintenance";
+import { CATEGORY_VALUES, PRIORITY_VALUES, STATUS_VALUES, TARGET_HOURS, type Priority } from "./maintenance";
 import type { TodayCounts } from "./admin-today";
 
 export const ASSIGNED_VALUES = ["me", "none"] as const;
+
+/**
+ * The orders a list can be in. "newest" is the order every list had before
+ * and still has when nothing is asked for. "urgent" is the most urgent
+ * priority first and, within one priority, the oldest report first: the
+ * one that has waited longest at that urgency is on top.
+ */
+export const SORT_VALUES = ["newest", "oldest", "urgent"] as const;
+export type ReportSort = (typeof SORT_VALUES)[number];
+export const DEFAULT_SORT: ReportSort = "newest";
 
 export const reportFilterSchema = z.object({
   status: z.enum(STATUS_VALUES, { message: "Choose a valid status." }).optional(),
@@ -27,16 +37,37 @@ export const reportFilterSchema = z.object({
   active: z.literal("1", { message: "Invalid filter." }).optional(),
   /** Text looked for in the title, the reporter's name and the room number. */
   q: z.string().trim().min(2, "Type at least 2 characters to search.").max(60, "The search text must be at most 60 characters.").optional(),
+  /** The dormitory, by the name written on the report. */
+  dormitory: z.string().trim().min(1, "Choose a dormitory from the list.").max(80, "Choose a dormitory from the list.").optional(),
+  category: z.enum(CATEGORY_VALUES, { message: "Choose a valid category." }).optional(),
+  sort: z.enum(SORT_VALUES, { message: "Choose a valid order." }).optional(),
 });
 export type ReportFilter = z.infer<typeof reportFilterSchema>;
 
-export const REPORT_FILTER_KEYS = ["status", "priority", "overdue", "assigned", "fresh", "active", "q"] as const;
+export const REPORT_FILTER_KEYS = ["status", "priority", "overdue", "assigned", "fresh", "active", "q", "dormitory", "category", "sort"] as const;
 
 /** Why this caller may not use this filter, or null. */
 export function filterProblem(actor: Actor, filter: ReportFilter): string | null {
   if (filter.assigned === "me" && actor.role !== "technician") return "Only technicians can list the reports assigned to them.";
   if (filter.assigned === "none" && actor.role === "student") return "This filter is for staff.";
   return null;
+}
+
+/** The priorities from the most to the least urgent: the order of "most urgent first". */
+export const URGENCY_ORDER: readonly Priority[] = ["critical", "high", "medium", "low"];
+
+/**
+ * A list sorted by urgency is read one priority after the other. This says
+ * which priorities a page still has to read: all of them for the first
+ * page, or from the priority of the last row already shown. `only` is the
+ * one priority the filter asks for, if it asks for one. An empty answer
+ * means the page reference does not fit the filter.
+ */
+export function urgencySegments(only: Priority | undefined, lastShown: string | null): Priority[] {
+  const order = only ? [only] : [...URGENCY_ORDER];
+  if (lastShown === null) return order;
+  const from = order.indexOf(lastShown as Priority);
+  return from < 0 ? [] : order.slice(from);
 }
 
 /**

@@ -143,9 +143,9 @@ Built together with FR-UX-10 as module U8.
 |----|-------------------|-------------|--------|
 | FR-UX-26 | U8 | The administrator's main page leads with what needs action, for example "1 report is overdue" | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
 | FR-UX-27 | U8 | Active reports are shown first; closed ones are hidden by default | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
-| FR-UX-28 | U8 | Four cards: New, Without technician, Overdue, Waiting for confirmation; clicking a card filters the list | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
+| FR-UX-28 | U8 | Four cards: New, Without technician, Overdue, Waiting for confirmation; clicking a card filters the list | Replaced on 2026-11-30 by six small cards (FR-ADM-06, decision D64). A click still filters the list |
 | FR-UX-29 | U8 | The location never shows ".": dormitory and room, or "No location" | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
-| FR-UX-30 | U8 | Dates are shown as "28 Nov 2026", with how long the report has been waiting | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
+| FR-UX-30 | U8 | Dates are shown as "28 Nov 2026", with how long the report has been waiting | Built. Since 2026-11-30 (D64) the waiting time is in the panel of the report, under "Submitted", and the list shows when the report is due. `docs/reports-queue.md` |
 | FR-UX-31 | U8 | Status and technician are labels in the list; they are changed inside the report, with a confirmation | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
 | FR-UX-32 | U8 | Urgent and overdue rows stand out without colour: weight, a filled label or an icon | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
 | FR-UX-33 | U8 | Users are in their own section with one "Add user" button | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
@@ -206,6 +206,18 @@ Written on 2026-11-29. No database change. Described in `docs/roles.md`, section
 | FR-ADM-03 | The administrator opens the notifications with a bell in the header that says the number of unread ones; the other roles keep their tab | Built, unit-tested; seen in a browser with no unread notification (the number itself was not seen) |
 | FR-ADM-04 | A tab whose section is not built opens a page that says "Not built yet", what will be there and its phase, in both languages. The page has no data, no buttons and asks the server for no data; the server checks the role first. One setting hides these tabs | Built, unit-tested; the five pages seen in a browser |
 | FR-ADM-05 | The administrator's header follows the prototype: a black "Administrator" badge, the name with "All dormitories", "Sign out" in words. The language switch and Help stay; on a phone Help is in the "More" menu | Built, unit-tested; seen in a browser at 1440 px and 360 px |
+
+### The reports queue after the prototype (D64, Step 2)
+
+Written on 2026-11-30. No database change. Module document: `docs/reports-queue.md`.
+
+| ID | Requirement | Status |
+|----|-------------|--------|
+| FR-ADM-06 | Six small counts in one row above the list: Overdue first and standing out, then Without technician, Emergencies, In progress, Waiting for confirmation, New. The server counts them; a click shows the reports a number counts | Built, unit-tested; tried in a browser; server tests written, not run |
+| FR-ADM-07 | From 1280 px the chosen report is in a panel beside the list; below that it opens over the page; on a phone each report is a card | Built, unit-tested; tried in a browser at 1440, 1024 and 360 px |
+| FR-ADM-08 | The table has the columns Report (with the place under the title), Category, Urgency (with the student's choice), Status, Assigned to and Due. An overdue report stands out by weight, an icon and a word, not by colour | Built, unit-tested; tried in a browser |
+| FR-ADM-09 | The list is searched, narrowed to a dormitory, a category and a status, and put in one of three orders (most urgent first, oldest first, newest first), all on the server. It opens with everything that is not closed, the most urgent first | Built, unit-tested; tried in a browser; server tests written, not run |
+| FR-ADM-10 | The panel shows the report, who reported it (a link to the student's page), whether staff may enter, the due time, and lets an administrator change urgency (with a reason), technician and status; each change asks first. Only what works today is shown | Built, unit-tested; tried in a browser up to the question, not confirmed on real reports |
 
 ### Phase 3: students and profiles
 

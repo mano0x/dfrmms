@@ -176,3 +176,78 @@ describe("counts for staff", () => {
     expect(JSON.stringify((await list(admin, "?limit=50")).data)).not.toContain("@");
   });
 });
+
+/** Added on 2026-11-30 (decision D64, Step 2): the reports queue narrows the list to a dormitory and a category and puts it in three orders. */
+describe("order, dormitory and category", () => {
+  type Placed = Listed & { dormitory: string; category: string; createdAt: string };
+  const mine = async (cookie: string, query: string) => (await list(cookie, `?q=${WORD}${query}`)).data.reports as Placed[];
+
+  it("FR-ADM-09: without an order the list is newest first, as before; \"oldest\" turns it round", async () => {
+    const newest = (await mine(admin, "")).map((r) => r.id);
+    expect(newest).toEqual([other, door, tap, lamp]);
+    expect((await mine(admin, "&sort=newest")).map((r) => r.id)).toEqual(newest);
+    expect((await mine(admin, "&sort=oldest")).map((r) => r.id)).toEqual([lamp, tap, door, other]);
+  });
+  it("FR-ADM-09: \"most urgent first\" puts the critical report on top and, within one priority, the oldest first", async () => {
+    const urgent = await mine(admin, "&sort=urgent");
+    expect(urgent.map((r) => r.id)).toEqual([lamp, tap, door, other]);
+    expect(urgent.map((r) => r.priority)).toEqual(["critical", "low", "low", "low"]);
+  });
+  it("NFR-07: the urgent order is cut into pages that neither repeat nor skip a report", async () => {
+    const first = await list(admin, `?q=${WORD}&sort=urgent&limit=1`);
+    expect(first.data.reports.map((r: Listed) => r.id)).toEqual([lamp]);
+    expect(first.data.nextCursor).toBe(lamp);
+    // The next page starts in the same priority and then goes on to the next one.
+    const second = await list(admin, `?q=${WORD}&sort=urgent&limit=2&cursor=${lamp}`);
+    expect(second.data.reports.map((r: Listed) => r.id)).toEqual([tap, door]);
+    expect(second.data.nextCursor).toBe(door);
+    const third = await list(admin, `?q=${WORD}&sort=urgent&limit=2&cursor=${door}`);
+    expect(third.data.reports.map((r: Listed) => r.id)).toEqual([other]);
+    expect(third.data.nextCursor).toBeNull();
+  });
+  it("SEC-04: a page reference to a report the caller may not see, or to no report, is refused", async () => {
+    // `other` belongs to the second resident.
+    expect((await list(student1, `?sort=urgent&cursor=${other}`)).status).toBe(400);
+    expect((await list(admin, "?sort=urgent&cursor=no-such-report")).status).toBe(400);
+    // A reference that does not fit the filter: the last row shown was critical, the filter asks for low only.
+    expect((await list(admin, `?sort=urgent&priority=low&cursor=${lamp}`)).status).toBe(400);
+  });
+  it("SEC-04: an order or a filter never shows a resident somebody else's report", async () => {
+    for (const query of ["&sort=urgent", "&sort=oldest", "&category=electrical"]) {
+      expect((await mine(student2, query)).map((r) => r.id), query).toEqual([other]);
+      expect((await mine(student1, query)).every((r) => r.studentId === "test-student1"), query).toBe(true);
+    }
+  });
+  it("FR-ADM-09: the list is narrowed to one category", async () => {
+    expect((await mine(admin, "&category=electrical")).map((r) => r.id).sort()).toEqual([door, lamp, other, tap].sort());
+    expect(await mine(admin, "&category=plumbing")).toEqual([]);
+  });
+  it("FR-ADM-09: the list is narrowed to one dormitory, by the name written on the report", async () => {
+    const all = await mine(admin, "");
+    const names = [...new Set(all.map((r) => r.dormitory))];
+    let found = 0;
+    for (const name of names) {
+      const rows = await mine(admin, `&dormitory=${encodeURIComponent(name)}`);
+      expect(rows.every((r) => r.dormitory === name), name).toBe(true);
+      found += rows.length;
+    }
+    expect(found).toBe(4);
+    expect(await mine(admin, `&dormitory=${encodeURIComponent("No such dormitory")}`)).toEqual([]);
+  });
+  it("SEC-07: an order, a category or a dormitory that is not valid is refused", async () => {
+    for (const bad of ["?sort=random", "?sort=", "?category=nonsense", `?dormitory=${"x".repeat(81)}`, "?sort[$ne]=newest"]) {
+      const res = await list(admin, bad);
+      // An empty value counts as absent (the list as before); everything else that is not valid is refused.
+      expect(res.status, bad).toBe(bad === "?sort=" || bad === "?sort[$ne]=newest" ? 200 : 400);
+    }
+  });
+  it("FR-ADM-06: the counts for the six cards come with the first page, and \"in progress\" is the number of reports in that status", async () => {
+    const first = await list(admin, "?limit=1");
+    const today = first.data.summary.today as Record<string, number>;
+    expect(Object.keys(today).sort()).toEqual(["awaitingConfirmation", "emergencies", "fresh", "inProgress", "overdue", "withoutTechnician"]);
+    expect(today.inProgress).toBe(await countRows([Query.equal("status", "in-progress")]));
+    expect(today.inProgress).toBe(first.data.summary.inProgress);
+    // A resident gets no such counts.
+    expect((await list(student1, "?limit=1")).data.summary.today).toBeNull();
+  });
+});

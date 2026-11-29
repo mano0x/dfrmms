@@ -688,3 +688,61 @@ the declaration as well.
 - Be able to explain: why the list of the menu is outside the scrolling
   strip, and why a "Not built yet" page still checks the role on the
   server.
+
+## 2026-11-30: the reports queue after the prototype (D64, Step 2)
+
+**Module:** decision D64, Step 2 (FR-ADM-06 to FR-ADM-10), choices D65.
+
+**What happened**
+
+- The owner asked for the administrator's page of fault reports to follow
+  the prototype, with only functions that work today, and approved the
+  AI's plan. The AI rebuilt the page and added three words to the server's
+  list of reports (dormitory, category, order). The database was not
+  changed.
+- The AI told the owner beforehand that the request was not only a matter
+  of look: filtering and sorting had to be done on the server to be true
+  for more than one page.
+
+**What the AI generated or changed**
+
+- New: `components/QueueReport.tsx`, `lib/queue-words.ts`, `lib/useWide.ts`,
+  `tests/unit/reports-queue.test.ts` (28 tests), `docs/reports-queue.md`.
+- Rewritten: `app/admin/screen.tsx`.
+- Changed: `lib/report-list.ts` (orders, two filters, which priorities a
+  page reads), `lib/server/reports.ts` (the orders, the two filters, one
+  more count), `lib/admin-today.ts` (six cards, views, the sentence and
+  the waiting time as keys, the due time, the place in parts),
+  `lib/useReportList.ts` (one more value), 132 texts in each language file,
+  `tests/unit/admin-today.test.ts` (the test of the four cards changed on
+  purpose into the test of the six), nine server tests added to
+  `tests/api/report-list.test.ts`.
+
+**What the AI decided under D43 (recorded in D65)**
+
+- Ten choices, listed in D65. The ones with the most weight: sorting by
+  urgency without a new column, by reading one priority after the other;
+  one status list that also holds the kinds the cards count; the panel
+  from 1280 px.
+
+**What went wrong and was corrected**
+
+- Three new tests were wrong, not the code: two expected a shared area
+  without a name to count as shared, and one looked for the word "export"
+  and found it in the code's own `export` lines. A fourth, about "merge",
+  matched "Emergencies". All four were corrected in the tests.
+- The rebuild had dropped "waiting 3 days", a requirement of module U8.
+  The AI noticed it when writing the document and put it into the panel.
+
+**What the author must review and verify**
+
+- The server tests have not been run. The new orders and filters were
+  tried by hand in a browser on four real reports only.
+- "Yes, change it" was not pressed in the browser, because the reports
+  there are real. The three changes use the server routes that existed
+  before.
+- D65, especially points 3 and 4.
+- The Lithuanian words of the page are a draft.
+- Be able to explain: why sorting is done on the server; how "most urgent
+  first" works without a number column and what its weak spot is; why the
+  cards and the status list are one setting.
