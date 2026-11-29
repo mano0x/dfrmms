@@ -3,13 +3,14 @@ import { message as words } from "@/lib/messages/en";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
-import { MAX_ROOM_CAPACITY, type AllocationState, type AllocationView, type Dormitory, type RoomType, type RoomView } from "@/lib/accommodation";
+import type { AllocationState, AllocationView, Dormitory, RoomType } from "@/lib/accommodation";
 import {
-  allocateRoom, cancelAllocation, endAllocation, fetchAccommodation, saveDormitory, saveRoom, saveRoomType, type Accommodation,
+  allocateRoom, cancelAllocation, endAllocation, fetchAccommodation, saveDormitory, saveRoomType, type Accommodation,
 } from "@/lib/rooms";
 import { errorMessage } from "@/lib/reports";
 import { announceInboxChange } from "@/lib/community";
-import { Alert, AppShell, Card, EmptyState, Field, LoadingScreen, PageHeader, Tabs, Tag, btn, inputCls, selectCls, selectInlineCls } from "@/components/ui";
+import { RoomsBoard } from "@/components/RoomsBoard";
+import { Alert, AppShell, Card, EmptyState, Field, LoadingScreen, PageHeader, Tabs, Tag, btn, inputCls, selectCls } from "@/components/ui";
 
 type Tab = "allocations" | "rooms" | "dormitories" | "types";
 
@@ -28,7 +29,7 @@ export default function AdminAccommodationPage() {
   const router = useRouter();
   const [data, setData] = useState<Accommodation | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [tab, setTab] = useState<Tab>("allocations");
+  const [tab, setTab] = useState<Tab>("rooms");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
@@ -41,16 +42,6 @@ export default function AdminAccommodationPage() {
   const [showAll, setShowAll] = useState(false);
   const [endingId, setEndingId] = useState<string | null>(null);
   const [lastDay, setLastDay] = useState("");
-
-  // Room form
-  const [roomEditId, setRoomEditId] = useState<string | null>(null);
-  const [roomDormId, setRoomDormId] = useState("");
-  const [roomNumber, setRoomNumber] = useState("");
-  const [roomFloor, setRoomFloor] = useState("");
-  const [roomTypeId, setRoomTypeId] = useState("");
-  const [roomCapacity, setRoomCapacity] = useState("2");
-  const [roomActive, setRoomActive] = useState(true);
-  const [roomFilter, setRoomFilter] = useState("all");
 
   // Dormitory form
   const [dormEditId, setDormEditId] = useState<string | null>(null);
@@ -118,7 +109,6 @@ export default function AdminAccommodationPage() {
   }
 
   const { dormitories, roomTypes, rooms, allocations, residents, today } = data;
-  const dormName_ = (id: string) => dormitories.find((d) => d.id === id)?.name ?? "—";
   const activeDormitories = dormitories.filter((d) => d.active);
   const activeTypes = roomTypes.filter((t) => t.active);
   const roomsToReview = rooms.filter((r) => r.needsReview).length;
@@ -141,32 +131,6 @@ export default function AdminAccommodationPage() {
     setLastDay(a.endDate && a.endDate >= today ? a.endDate : today);
     setMessage(null);
   };
-
-  /* ---- Rooms ---- */
-  const shownRooms = rooms.filter((r) => roomFilter === "all" || (roomFilter === "review" ? r.needsReview : r.dormitoryId === roomFilter));
-  const resetRoom = () => {
-    setRoomEditId(null);
-    setRoomNumber("");
-    setRoomFloor("");
-    setRoomCapacity("2");
-    setRoomActive(true);
-  };
-  const editRoom = (r: RoomView) => {
-    setRoomEditId(r.id);
-    setRoomDormId(r.dormitoryId);
-    setRoomNumber(r.number);
-    setRoomFloor(r.floor === null ? "" : String(r.floor));
-    setRoomTypeId(r.roomTypeId);
-    setRoomCapacity(String(r.capacity));
-    setRoomActive(r.active);
-    setMessage(null);
-  };
-  const submitRoom = () =>
-    run(
-      () => saveRoom(roomEditId, { dormitoryId: roomDormId, number: roomNumber, floor: numberOrNull(roomFloor), roomTypeId, capacity: Number(roomCapacity), active: roomActive }),
-      roomEditId ? "The room was saved." : "The room was added.",
-      resetRoom,
-    );
 
   /* ---- Dormitories ---- */
   const resetDorm = () => {
@@ -225,7 +189,7 @@ export default function AdminAccommodationPage() {
       {roomsToReview > 0 && (
         <div className="mb-6">
           <Alert tone="info">
-            {roomsToReview} room{roomsToReview > 1 ? "s were" : " was"} created from the old free-text room numbers, with a placeholder type and capacity. Open the Rooms tab, check each one and save it.
+            {roomsToReview} room{roomsToReview > 1 ? "s were" : " was"} created from the old free-text room numbers, with a placeholder type and capacity. Under Rooms they are marked &ldquo;To check&rdquo;: open each one, check it and save it.
           </Alert>
         </div>
       )}
@@ -235,15 +199,15 @@ export default function AdminAccommodationPage() {
           active={tab}
           onChange={changeTab}
           tabs={[
-            { value: "allocations", label: "Residents in rooms", count: allocations.filter((a) => a.state === "current").length },
             { value: "rooms", label: "Rooms", count: rooms.length },
+            { value: "allocations", label: "Residents in rooms", count: allocations.filter((a) => a.state === "current").length },
             { value: "dormitories", label: "Dormitories", count: dormitories.length },
             { value: "types", label: "Room types", count: roomTypes.length },
           ]}
         />
       </div>
 
-      {message && <div className="mb-6"><Alert tone={message.tone}>{message.text}</Alert></div>}
+      {message && tab !== "rooms" && <div className="mb-6"><Alert tone={message.tone}>{message.text}</Alert></div>}
 
       {tab === "allocations" && (
         <div className="grid gap-6 lg:grid-cols-3">
@@ -368,94 +332,8 @@ export default function AdminAccommodationPage() {
         </div>
       )}
 
-      {tab === "rooms" && (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="min-w-0 p-5 lg:col-span-1">
-            <h2 className="mb-4 text-base font-semibold text-ink">{roomEditId ? "Change room" : "Add a room"}</h2>
-            <form
-              className="grid gap-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                submitRoom();
-              }}
-            >
-              <Field label="Dormitory" required htmlFor="room-dorm" hint={roomEditId ? "A room stays in its dormitory." : undefined}>
-                <select id="room-dorm" required value={roomDormId} onChange={(e) => setRoomDormId(e.target.value)} className={selectCls} disabled={!!roomEditId}>
-                  <option value="">Choose a dormitory</option>
-                  {(roomEditId ? dormitories : activeDormitories).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </select>
-              </Field>
-              <Field label="Room number" required htmlFor="room-number">
-                <input id="room-number" required maxLength={20} value={roomNumber} onChange={(e) => setRoomNumber(e.target.value)} className={inputCls} />
-              </Field>
-              <Field label="Floor" htmlFor="room-floor">
-                <input id="room-floor" type="number" min={-5} max={100} step={1} value={roomFloor} onChange={(e) => setRoomFloor(e.target.value)} className={inputCls} />
-              </Field>
-              <Field label="Room type" required htmlFor="room-type">
-                <select id="room-type" required value={roomTypeId} onChange={(e) => setRoomTypeId(e.target.value)} className={selectCls}>
-                  <option value="">Choose a type</option>
-                  {roomTypes.filter((t) => t.active || t.id === roomTypeId).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
-              </Field>
-              <Field label="Places" required htmlFor="room-capacity" hint="How many residents the room holds. It cannot be set below the residents already placed.">
-                <input id="room-capacity" type="number" required min={1} max={MAX_ROOM_CAPACITY} step={1} value={roomCapacity} onChange={(e) => setRoomCapacity(e.target.value)} className={inputCls} />
-              </Field>
-              {activeBox("room-active", roomActive, setRoomActive, "In use (new residents can be placed)")}
-              <div className="flex flex-wrap gap-2">
-                <button type="submit" className={btn.primary} disabled={busy}>{roomEditId ? "Save room" : "Add room"}</button>
-                {roomEditId && <button type="button" className={btn.ghost} onClick={resetRoom}>Stop changing</button>}
-              </div>
-            </form>
-          </Card>
-
-          <div className="min-w-0 lg:col-span-2">
-            <div className="mb-3 flex flex-wrap items-center gap-3">
-              <label htmlFor="room-filter" className="text-sm font-medium text-ink-2">Show</label>
-              <select id="room-filter" value={roomFilter} onChange={(e) => setRoomFilter(e.target.value)} className={selectInlineCls}>
-                <option value="all">All rooms</option>
-                <option value="review">Rooms to check</option>
-                {dormitories.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </select>
-              <span className="text-sm text-muted">{shownRooms.length} of {rooms.length}</span>
-            </div>
-            {shownRooms.length === 0 ? (
-              <EmptyState title={words("empty.accommodation.rooms.title")} body={words(rooms.length ? "empty.accommodation.rooms.filter" : "empty.accommodation.rooms.body")} />
-            ) : (
-              <Card className="overflow-x-auto">
-                <table className={`${tableCls} min-w-[620px]`}>
-                  <thead className={headCls}>
-                    <tr>
-                      <th className={th}>Room</th>
-                      <th className={th}>Type</th>
-                      <th className={th}>Floor</th>
-                      <th className={th}>Places taken</th>
-                      <th className={th}>Notes</th>
-                      <th className={th} aria-label="Actions" />
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {shownRooms.map((r) => (
-                      <tr key={r.id}>
-                        <td className={`${td} font-medium text-ink`}>{dormName_(r.dormitoryId)}, room {r.number}</td>
-                        <td className={td}>{r.roomTypeName || "—"}</td>
-                        <td className={td}>{r.floor ?? "—"}</td>
-                        <td className={`${td} tabular-nums`}>{r.occupiedToday} of {r.capacity}{r.upcoming > 0 && ` (+${r.upcoming} later)`}</td>
-                        <td className={td}>
-                          <span className="flex flex-wrap gap-1">
-                            {r.needsReview && <Tag>Check type and places</Tag>}
-                            {!r.active && <Tag>Not in use</Tag>}
-                          </span>
-                        </td>
-                        <td className={`${td} text-right`}><button type="button" className={btn.secondary} onClick={() => editRoom(r)}>Change</button></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </Card>
-            )}
-          </div>
-        </div>
-      )}
+      {/* The Rooms board: beds, how full, faults that come back, adding and changing rooms (components/RoomsBoard.tsx). */}
+      {tab === "rooms" && <RoomsBoard data={data} reload={load} />}
 
       {tab === "dormitories" && (
         <div className="grid gap-6 lg:grid-cols-3">

@@ -29,6 +29,7 @@ export const TABLES = {
   rooms: "rooms",
   allocations: "allocations",
   allocationLocks: "allocation_locks",
+  beds: "beds",
   securityEvents: "security_events",
   limitPlaces: "rate_limit_places",
   visitCodes: "visit_codes",

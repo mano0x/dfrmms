@@ -506,3 +506,40 @@ the declaration as well.
   written. They were run later the same day: 375 of 375 in one run
   (`docs/dfrmms-progress.md`, log).
 - The Lithuanian text needs a native reader before real use.
+
+
+## 2026-11-29: Phase 2 of the upgrade, rooms and beds
+
+**Module:** Phase 2 (FR-BED-01 to FR-BED-12).
+
+**What the AI generated or changed**
+
+- New: `lib/bed-plan.ts`, `lib/beds.ts`, `components/RoomsBoard.tsx`,
+  `scripts/beds-create.mjs`, the routes `rooms/range` and `beds/[id]`,
+  `tests/unit/beds.test.ts` (57), `tests/api/beds.test.ts` (31, not run),
+  `docs/rooms-and-beds.md`.
+- Changed: `lib/accommodation.ts` (room status and facts, a bed on a stay,
+  the range input), `lib/server/accommodation.ts` (rooms and beds written
+  together, giving and blocking a bed, ranges, the marks for faults), the
+  Rooms tab of `app/admin/accommodation/screen.tsx`, the setup script
+  (prepared, not run), about 95 texts in each language file.
+- All Lithuanian text was written by the AI and is an unchecked draft.
+
+**What the owner decided:** beds are chosen by hand (D58).
+
+**What the AI decided under D43 and D49 (recorded as D59 and D60)**
+
+- Beds come from the number of places; the fixed room types of the upgrade
+  document are not introduced, because room types as rows were decided
+  earlier.
+- A bed is never deleted, only retired; its state is worked out, not stored.
+- Only the Rooms tab is in both languages in this phase.
+
+**What the author must review and verify**
+
+- Be able to explain why one bed cannot get two residents: the lock of the
+  room in `assignBed`, and the server test that sends two requests at once.
+- Check the numbers on the page against your own count of rooms and beds
+  once the beds exist.
+- The server tests of this phase had not been run when this entry was
+  written. Do not describe them as passing.

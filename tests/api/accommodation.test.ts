@@ -64,6 +64,8 @@ async function cleanUp() {
   const people = [...ROOMLESS, ...created, ...createdUserIds];
   for (const a of await all("allocations", [Query.equal("residentId", people)])) await drop("allocations", a.$id);
   if (rooms.length) for (const a of await all("allocations", [Query.equal("roomId", rooms.map((r) => r.$id))])) await drop("allocations", a.$id);
+  // Since Phase 2 of the upgrade every room has beds; the beds of a test room go with it.
+  if (rooms.length) for (const b of await all("beds", [Query.equal("roomId", rooms.map((r) => r.$id))]).catch(() => [])) await drop("beds", b.$id);
   for (const r of rooms) await drop("rooms", r.$id);
   for (const d of dormitories) await drop("dormitories", d.$id);
   for (const t of (await all("room_types")).filter((t) => String(t.name).startsWith(MARK))) await drop("room_types", t.$id);

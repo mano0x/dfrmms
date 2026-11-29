@@ -11,7 +11,11 @@ export type Accommodation = AccommodationData;
 
 export type DormitoryForm = { name: string; address: string | null; latitude: number | null; longitude: number | null; active: boolean };
 export type RoomTypeForm = { name: string; active: boolean };
-export type RoomForm = { dormitoryId: string; number: string; floor: number | null; roomTypeId: string; capacity: number; active: boolean };
+export type RoomForm = {
+  dormitoryId: string; number: string; floor: number | null; roomTypeId: string; capacity: number; active: boolean;
+  status?: "available" | "under-repair" | "closed"; ownBathroom?: boolean; ownKitchen?: boolean; note?: string | null;
+};
+export type RoomRangeForm = { dormitoryId: string; from: string; to: string; floor: number | null; roomTypeId: string; capacity: number; ownBathroom: boolean; ownKitchen: boolean };
 export type AllocationForm = { residentId: string; roomId: string; startDate: string; endDate: string | null };
 
 const base = "/api/accommodation";
@@ -37,3 +41,14 @@ export const endAllocation = async (id: string, lastDay: string) =>
 
 export const cancelAllocation = async (id: string) =>
   (await api<{ allocation: AllocationView }>(at("allocations", id), { method: "PATCH", body: { action: "cancel" } })).allocation;
+
+/** Add the rooms numbered from one number to another. The answer names the numbers added and those that were already there. */
+export const addRoomRange = (input: RoomRangeForm) => api<{ created: string[]; skipped: string[] }>(`${base}/rooms/range`, { method: "POST", body: input });
+
+/** Give the resident of an allocation a bed of their room; null takes them out of their bed. */
+export const chooseBed = async (allocationId: string, bedId: string | null) =>
+  (await api<{ allocation: AllocationView }>(at("allocations", allocationId), { method: "PATCH", body: { action: "bed", bedId } })).allocation;
+
+/** Block a bed with a reason, or unblock it. */
+export const blockBed = (bedId: string, blocked: boolean, reason: string | null) =>
+  api<{ bed: { id: string; letter: string; blocked: boolean; blockedReason: string | null } }>(at("beds", bedId), { method: "PATCH", body: { blocked, reason } });

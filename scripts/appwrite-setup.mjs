@@ -55,6 +55,7 @@ const ITEM_CONDITIONS = ["new", "good", "used"];
 const ITEM_STATUSES = ["available", "reserved", "collected", "removed"];
 const RESERVATION_STATUSES = ["active", "cancelled", "expired", "collected"];
 const ALLOCATION_STATUSES = ["active", "ended", "cancelled"];
+const ROOM_STATUSES = ["available", "under-repair", "closed"];
 // "confirmed" and "not-fixed" were added for module B2 (the resident's answer after a repair).
 const LOG_TYPES = ["created", "edited", "status", "assignment", "priority", "note", "confirmed", "not-fixed", "visit-verified", "entered-in-absence", "emergency-entry", "entry-authorised", "no-access"];
 
@@ -365,6 +366,11 @@ const TABLES = [
       // Set by the data migration: type and capacity are placeholders to check.
       flag("needsReview"),
       flag("active"),
+      // Phase 2 of the upgrade. A room saved before it has none of these; it then counts as available.
+      choice("status", ROOM_STATUSES),
+      flag("ownBathroom"),
+      flag("ownKitchen"),
+      text("note", 300),
       date("createdAt", true),
       date("updatedAt", true),
     ],
@@ -389,6 +395,8 @@ const TABLES = [
       // Monthly rent in whole cents when it differs from the room type's
       // rent. Empty until the charges module uses it.
       whole("rentOverrideCents"),
+      // The bed chosen for this stay (Phase 2). Empty: no bed chosen yet.
+      text("bedId", 36),
       text("createdById", 36),
       text("endedById", 36),
       date("createdAt", true),
@@ -399,6 +407,28 @@ const TABLES = [
       { key: "roomId", type: TablesDBIndexType.Key, columns: ["roomId"] },
       { key: "dormitoryId", type: TablesDBIndexType.Key, columns: ["dormitoryId"] },
       { key: "status", type: TablesDBIndexType.Key, columns: ["status"] },
+    ],
+  },
+  {
+    // The beds of a room: one row per bed, lettered A, B, C and so on, made by
+    // the server from the room's number of places (lib/bed-plan.ts). A bed is
+    // never deleted: when a room gets fewer places the bed is marked as not
+    // active. Who sleeps in a bed is on the allocation (bedId), not here.
+    id: "beds",
+    name: "Beds",
+    columns: [
+      text("roomId", 36, true),
+      text("dormitoryId", 36, true),
+      text("letter", 2, true),
+      flag("blocked"),
+      text("blockedReason", 200),
+      flag("active"),
+      date("createdAt", true),
+      date("updatedAt", true),
+    ],
+    indexes: [
+      { key: "roomId", type: TablesDBIndexType.Key, columns: ["roomId"] },
+      { key: "bed_unique", type: TablesDBIndexType.Unique, columns: ["roomId", "letter"] },
     ],
   },
   {

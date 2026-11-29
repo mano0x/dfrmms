@@ -54,6 +54,9 @@ export const SETTINGS = {
   /** A report counts as "new" on the administrator's main page for this many hours (D47). */
   newReportHours: 24,
 
+  /** A room has a "repeat fault" when the same kind of fault is reported there more than once within this many days (upgrade document, Phase 2). */
+  repeatFaultDays: 60,
+
   /* ---------------- Limits against misuse (D39) ---------------- */
 
   /** Fault reports one resident can submit in any 24 hours. */

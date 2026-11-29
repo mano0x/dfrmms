@@ -72,6 +72,26 @@ export type Dormitory = {
 /** Room types are data an administrator manages, not a fixed list in the code. */
 export type RoomType = { id: string; name: string; active: boolean };
 
+/**
+ * What a room is used for today (Phase 2 of the upgrade). A room under
+ * repair keeps its residents and takes no new one; a closed room is out of
+ * use. Nothing is deleted: a room with a history is closed.
+ */
+export const ROOM_STATUS_VALUES = ["available", "under-repair", "closed"] as const;
+export type RoomStatus = (typeof ROOM_STATUS_VALUES)[number];
+
+/** Facts about a room added in Phase 2. Rooms saved before it have none of them stored. */
+export type RoomExtras = { status: RoomStatus; ownBathroom: boolean; ownKitchen: boolean; note: string | null };
+
+/**
+ * The status of a room. A room that is not in use is closed, whatever else
+ * is stored; a room saved before Phase 2 is available.
+ */
+export function roomStatusOf(room: { active: boolean; status?: string | null }): RoomStatus {
+  if (!room.active) return "closed";
+  return room.status === "under-repair" ? "under-repair" : "available";
+}
+
 export type Room = {
   id: string;
   dormitoryId: string;
@@ -133,8 +153,26 @@ export const roomInputSchema = z.object({
   roomTypeId: id,
   capacity: z.number().int("The capacity must be a whole number.").min(1, "A room holds at least 1 resident.").max(MAX_ROOM_CAPACITY, `A room holds at most ${MAX_ROOM_CAPACITY} residents.`),
   active: z.boolean().default(true),
+  // Phase 2. When a status is sent it decides; "closed" is the same as not active.
+  status: z.enum(ROOM_STATUS_VALUES, { message: "Choose a valid room status." }).optional(),
+  ownBathroom: z.boolean().default(false),
+  ownKitchen: z.boolean().default(false),
+  note: z.string().trim().max(300, "The note must be at most 300 characters.").nullish(),
 });
 export type RoomInput = z.infer<typeof roomInputSchema>;
+
+/** Adding several rooms on one floor at once: the numbers from `from` to `to`, all with the same type and places. */
+export const roomRangeInputSchema = z.object({
+  dormitoryId: id,
+  from: z.string().trim().min(1, "Enter the first room number.").max(6, "The room number is too long."),
+  to: z.string().trim().min(1, "Enter the last room number.").max(6, "The room number is too long."),
+  floor: z.number().int("The floor must be a whole number.").min(-5, "The floor must be between -5 and 100.").max(100, "The floor must be between -5 and 100.").nullish(),
+  roomTypeId: id,
+  capacity: z.number().int("The capacity must be a whole number.").min(1, "A room holds at least 1 resident.").max(MAX_ROOM_CAPACITY, `A room holds at most ${MAX_ROOM_CAPACITY} residents.`),
+  ownBathroom: z.boolean().default(false),
+  ownKitchen: z.boolean().default(false),
+});
+export type RoomRangeInput = z.infer<typeof roomRangeInputSchema>;
 
 export const allocationInputSchema = z
   .object({
@@ -142,6 +180,8 @@ export const allocationInputSchema = z
     roomId: id,
     startDate: day("Enter a valid first day."),
     endDate: day("Enter a valid last day.").nullish(),
+    // Phase 2: the bed chosen for the stay. Left out or null: no bed chosen yet (D58).
+    bedId: id.nullish(),
     rentOverrideCents: z.number().int("The rent must be in whole cents.").min(0, "The rent cannot be negative.").max(10_000_000, "The rent is too large.").nullish(),
   })
   .refine((a) => !a.endDate || a.endDate >= a.startDate, "The last day cannot be before the first day.");
@@ -211,13 +251,14 @@ type Placement = Pick<Allocation, "id" | "residentId" | "roomId" | "status" | "s
  * pass.
  */
 export function allocationProblem(
-  room: Pick<Room, "id" | "capacity" | "active">,
+  room: Pick<Room, "id" | "capacity" | "active"> & { status?: RoomStatus },
   existing: readonly Placement[],
   wanted: Period & { residentId: string },
   on: Day,
   ignoreAllocationId?: string,
 ): string | null {
   if (!room.active) return "This room is not in use.";
+  if (room.status === "under-repair") return "This room is under repair. It takes no new resident.";
   const live = existing.filter((a) => a.id !== ignoreAllocationId && holdsPlace(a, on));
 
   // One place at a time: the resident's own stays must not overlap the new one.
@@ -278,11 +319,15 @@ export function residenceOf(allocations: readonly Allocation[], on: Day): Reside
 /* ------------------------------------------------------------------ */
 
 /** A room with how full it is today, as sent to an administrator's page. */
-export type RoomView = Room & { roomTypeName: string; occupiedToday: number; upcoming: number };
+export type RoomView = Room & RoomExtras & { roomTypeName: string; occupiedToday: number; upcoming: number };
 
-export function roomView(room: Room, roomTypeName: string, roomAllocations: readonly Placement[], on: Day): RoomView {
+export function roomView(room: Room & Partial<RoomExtras>, roomTypeName: string, roomAllocations: readonly Placement[], on: Day): RoomView {
   return {
     ...room,
+    status: roomStatusOf(room),
+    ownBathroom: room.ownBathroom === true,
+    ownKitchen: room.ownKitchen === true,
+    note: room.note ?? null,
     roomTypeName,
     occupiedToday: roomAllocations.filter((a) => allocationState(a, on) === "current").length,
     upcoming: roomAllocations.filter((a) => allocationState(a, on) === "upcoming").length,

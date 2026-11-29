@@ -7,14 +7,16 @@ built, tested and accepted by the owner.
 **A new session starts here:** read this file, then `docs/dfrmms-upgrade.md`
 (the rule and the answers at its top come first), then continue at the first
 unticked step. The working rules are in `docs/build-plan.md`, section 2, and
-every decision is in its section 3 (D1 to D59).
+every decision is in its section 3 (D1 to D60).
 
 Status on 2026-11-29: the order is set and U8 is approved. **Phase 1 is
 written** (the owner said "OK Phase 1" on 2026-11-29); unit tests, lint,
 type-check and build pass. The database additions are made and the test
 warden exists (owner's word, 2026-11-29). All 375 server tests pass in one
 run and the pages were checked in a browser. **Phase 1 was approved by the
-owner on 2026-11-29.** Phase 2 (rooms and beds) is next. No code
+owner on 2026-11-29.** **Phase 2 (rooms and beds) is written** and waits
+for the owner's word on the additions to the database and on creating the
+beds of the existing rooms. No code
 of this document is built yet.
 
 ## Rules that stand
@@ -53,6 +55,12 @@ Changed by the owner: no cleaner role now. The "administrator clicks a
 student" bug is removed from the plan: it was a mistake of the prototype.
 
 ### [ ] 2. Phase 2 - Rooms and beds
+
+**Written on 2026-11-29** (module document `docs/rooms-and-beds.md`); unit
+tests, lint, type-check and build pass. **Open:** the additions to the
+database (7, listed by the check), the beds of the 6 existing rooms (12,
+listed by the dry run), the run of the server tests, the browser check, the
+owner's approval.
 
 Before it starts (both done on 2026-11-29):
 - The owner was told what a second Appwrite project only for testing would
@@ -289,3 +297,8 @@ page that does not exist yet.
 | 2026-11-29 | Phase 1: row counts after the run (read only) | 17 accounts, 17 profiles, 6 reports, 6 history rows, 0 notifications, 0 visit codes, 5 failed-attempt rows, 11 log entries. No account created by a test was left. The log has two entries more than before the phase: the sign-out of the administrator in the browser panel, and one refused call to the daily job's address without its secret, made by the assistant when warming up the local server before the run. Both are true records and were left in place |
 | 2026-11-29 | Before Phase 2: the owner was told about a test project and asked about beds | Answer about beds: "I choose by hand" (D58). No answer yet about when to make the test project |
 | 2026-11-29 | The owner answered "Approve Phase 1" | Phase 1 ticked; branch `dfrmms-upgrade` pushed to GitHub as a backup. `main` untouched |
+| 2026-11-29 | Phase 2 written | Beds from the number of places (`lib/bed-plan.ts`, `lib/beds.ts`), the server side in `lib/server/accommodation.ts`, two new routes and one new action, the Rooms board (`components/RoomsBoard.tsx`) in both languages, `scripts/beds-create.mjs`. No write to the database |
+| 2026-11-29 | Phase 2: `npm test`, `npm run lint`, `npx tsc --noEmit`, `npm run build` | **528 of 528** unit tests over 23 files (57 new). Lint: 0 errors, 5 older warnings. Type-check passes. Build succeeds |
+| 2026-11-29 | Phase 2: `npm run appwrite:check` (reads only), project `6afa1cbf000cec97cead` | 237 present, 7 missing: columns `rooms.status`, `rooms.ownBathroom`, `rooms.ownKitchen`, `rooms.note`, `allocations.bedId`; table `beds` with 8 columns and 2 indexes. **Not applied.** |
+| 2026-11-29 | Phase 2: `npm run beds:create` (dry run, reads only) | 6 rooms, 0 beds exist, 12 beds to create (A and B in each): Dormitory A rooms 001, 204, 310, 412; Dormitory B rooms 117 and 306 B. No resident is given a bed. **Nothing written.** |
+| 2026-11-29 | Phase 2: server tests | **Not run.** `tests/api/beds.test.ts` (31 tests) needs the additions to the database |
