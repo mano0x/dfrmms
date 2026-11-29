@@ -208,7 +208,7 @@ Appwrite project, with the owner's word:
   on purpose.
 - **The full run of all sixteen files was not made.** The permission system
   of the assistant's tool refused the command. So the fourteen other files
-  (306 tests when last run, on 2026-11-28, before this phase) have not been
+  (331 tests when last run, on 2026-11-28, before this phase) have not been
   run against the code of this phase. This phase touched code they use: the
   session, the report list's scope, the values now read from the settings
   file. Until they are run, "all server tests pass" must not be claimed.
