@@ -94,6 +94,31 @@ areas.
 
 ### [ ] 3. Phase 3 - Students and profiles
 
+**Plan shown to the owner on 2026-11-29; waits for the owner's answer to one
+question** (how an administrator gets to see a student's telephone number and
+emergency contact: at once, or after pressing "Show" and giving a reason that
+is recorded). No screenshots were in `docs/prototype/`.
+
+New personal data this phase collects: student ID, telephone number,
+emergency contact (name, telephone, relationship), visit preferences, staff
+notes about a student, whether an account is suspended.
+
+Choices the assistant intends to make (told to the owner, who can say no):
+- "Send password reset" becomes "Set a new starting password", typed by the
+  administrator; the student must change it at the next sign-in (D54). No
+  e-mail is sent.
+- "Message the student" waits for Phase 4, where messages are built.
+- Staff notes can be added, never changed or deleted; each shows who wrote
+  it and when; administrators only.
+- A suspended student cannot sign in and keeps room and bed until the stay
+  is ended.
+- A student can change telephone, emergency contact and visit preferences,
+  and not name, e-mail or student ID.
+- A student sees the names of the people in the same room, and nothing else
+  about them.
+- Moving to another room ends the stay today and starts the new one
+  tomorrow, because two stays of one resident must not share a day.
+
 Owner's decisions: the administrator keeps typing a starting password, and
 the student must change it at the first sign-in (D54). Parked: the
 invitation e-mail and the import from a file.
