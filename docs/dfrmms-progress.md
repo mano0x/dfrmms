@@ -14,9 +14,10 @@ written** (the owner said "OK Phase 1" on 2026-11-29); unit tests, lint,
 type-check and build pass. The database additions are made and the test
 warden exists (owner's word, 2026-11-29). All 375 server tests pass in one
 run and the pages were checked in a browser. **Phase 1 was approved by the
-owner on 2026-11-29.** **Phase 2 (rooms and beds) is written** and waits
-for the owner's word on the additions to the database and on creating the
-beds of the existing rooms. No code
+owner on 2026-11-29.** **Phase 2 (rooms and beds) is written and tested**:
+the database additions are made, the 12 beds exist, all 406 server tests
+pass in one run and the page was checked in a browser. **Open:** the
+owner's approval. No code
 of this document is built yet.
 
 ## Rules that stand
@@ -56,11 +57,11 @@ student" bug is removed from the plan: it was a mistake of the prototype.
 
 ### [ ] 2. Phase 2 - Rooms and beds
 
-**Written on 2026-11-29** (module document `docs/rooms-and-beds.md`); unit
-tests, lint, type-check and build pass. **Open:** the additions to the
-database (7, listed by the check), the beds of the 6 existing rooms (12,
-listed by the dry run), the run of the server tests, the browser check, the
-owner's approval.
+**Written and tested on 2026-11-29** (module document
+`docs/rooms-and-beds.md`). The 7 additions to the database were made and
+the 12 beds of the 6 existing rooms were created, with the owner's word
+("Yes, all four"). Server tests 406 of 406 in one run; page checked in a
+browser. **Open:** the owner's approval.
 
 Before it starts (both done on 2026-11-29):
 - The owner was told what a second Appwrite project only for testing would
@@ -302,3 +303,11 @@ page that does not exist yet.
 | 2026-11-29 | Phase 2: `npm run appwrite:check` (reads only), project `6afa1cbf000cec97cead` | 237 present, 7 missing: columns `rooms.status`, `rooms.ownBathroom`, `rooms.ownKitchen`, `rooms.note`, `allocations.bedId`; table `beds` with 8 columns and 2 indexes. **Not applied.** |
 | 2026-11-29 | Phase 2: `npm run beds:create` (dry run, reads only) | 6 rooms, 0 beds exist, 12 beds to create (A and B in each): Dormitory A rooms 001, 204, 310, 412; Dormitory B rooms 117 and 306 B. No resident is given a bed. **Nothing written.** |
 | 2026-11-29 | Phase 2: server tests | **Not run.** `tests/api/beds.test.ts` (31 tests) needs the additions to the database |
+| 2026-11-29 | Phase 2: `npm run appwrite:setup`, project `6afa1cbf000cec97cead` (live), owner's word "Yes, all four" | Created: columns `rooms.status`, `rooms.ownBathroom`, `rooms.ownKitchen`, `rooms.note`, `allocations.bedId`; table `beds` with 8 columns and 2 indexes. Read back: `appwrite:check` 253 present, 0 missing. Rows unchanged: 6 rooms, 7 allocations, 6 reports, 6 history rows, 0 notifications, 11 log entries, 17 accounts; no room has a stored status |
+| 2026-11-29 | Phase 2: `npm run beds:create -- --write-to=6afa1cbf000cec97cead` | Created 12 beds (A and B in each of the 6 rooms). Read back: 12 beds, all in use, none blocked, no permissions; 0 of 7 allocations have a bed. A second dry run: nothing to create |
+| 2026-11-29 | Phase 2: `npm run test:api -- tests/api/beds.test.ts`, local development server, live project | **31 of 31** on the first run, 148 s. Clean-up: nothing was left behind |
+| 2026-11-29 | Phase 2: `npm run test:api -- tests/api/accommodation.test.ts` | **43 of 43**, 155 s. Rows afterwards: 6 rooms, 12 beds, 7 allocations, 2 dormitories, 3 room types |
+| 2026-11-29 | Phase 2: `npm run test:api` (all seventeen files, 406 tests) | **406 of 406 in one run**, 1305 s. Clean-up: nothing was left behind |
+| 2026-11-29 | Phase 2: browser check as the test administrator, local development server, live project, owner's word | Rooms tab with the real data: 6 rooms, 12 beds, 5 free, 7 residents without a bed; "All dormitories: 7 of 12 beds filled, 5 free"; A 5 of 8, B 2 of 4. In the room of a test resident: bed given, bed blocked with a reason, unblocked, resident taken out; left as found. Filters, search, the preview of a range (not sent), 360 px, Lithuanian. **Found and corrected:** tabs inside the page 36 px tall (now 44); the room form kept an old choice after a change (now cleared). Details in `docs/rooms-and-beds.md`, section 9 |
+| 2026-11-29 | Phase 2: clean-up after the browser check | Removed 7 log entries of the test administrator (1 sign-in, 6 about the test resident's bed) and 2 messages to the test resident. Counts afterwards: 6 rooms, 12 beds (none blocked), 7 allocations (none with a bed), 6 reports, 6 history rows, 0 notifications, 11 log entries. No row named BED-TEST or ACC-TEST is left |
+| 2026-11-29 | Phase 2 after the two corrections: `npm test`, lint, type-check, build | 529 of 529 unit tests; lint 0 errors, 5 older warnings; type-check and build pass. The server tests were not run again after the two corrections, which change the page only |

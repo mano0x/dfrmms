@@ -542,4 +542,5 @@ the declaration as well.
 - Check the numbers on the page against your own count of rooms and beds
   once the beds exist.
 - The server tests of this phase had not been run when this entry was
-  written. Do not describe them as passing.
+  written. They were run later the same day: 406 of 406 in one run
+  (`docs/dfrmms-progress.md`, log).

@@ -63,6 +63,10 @@ describe("the size of controls", () => {
   it("NFR-04: text fields and lists are at least 44 px tall", () => {
     expect(ui.slice(ui.indexOf("export const inputCls"), ui.indexOf("export const selectCls"))).toContain("min-h-11");
   });
+  it("NFR-04: the tabs inside a page are at least 44 px tall", () => {
+    const tabs = ui.slice(ui.indexOf("export function Tabs"), ui.indexOf("export function Field"));
+    expect(tabs).toContain("inline-flex min-h-11 shrink-0");
+  });
   it("NFR-04: the tabs and the language buttons are at least 44 px tall", () => {
     expect(readFileSync("components/SectionNav.tsx", "utf8")).toContain("inline-flex min-h-11");
     expect(readFileSync("components/LanguageSwitch.tsx", "utf8")).toContain("min-h-11 min-w-11");

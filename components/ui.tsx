@@ -397,7 +397,7 @@ export function Tabs<T extends string>({
             aria-selected={on}
             onClick={() => onChange(t.value)}
             className={cx(
-              "inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-4 focus-visible:ring-ring",
+              "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-4 focus-visible:ring-ring",
               on ? "bg-brand text-on-brand shadow-card" : "text-muted hover:bg-surface-2 hover:text-ink"
             )}
           >

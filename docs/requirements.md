@@ -178,22 +178,22 @@ and FR-UX-04 above.
 ### Phase 2: rooms and beds
 
 Module document: `docs/rooms-and-beds.md`. The database additions of this
-phase have not been made yet.
+phase were made on 2026-11-29.
 
 | ID | Requirement | Status |
 |----|-------------|--------|
-| FR-BED-01 | Every room has one bed for each place, lettered A, B, C and so on, made by the server and never typed in; a room and its beds are written together; a bed is never deleted, only retired | Built, unit-tested. Server tests written, not yet run. |
-| FR-BED-02 | A bed is free, occupied or blocked, worked out from the stays and today's date, never stored; a resident is never hidden by a block | Built, unit-tested |
-| FR-BED-03 | The administrator gives a resident of a room one of its beds by hand, moves them to another, or takes them out; one bed has one resident at a time, also when two requests come together; the change is recorded and the resident is told | Built, unit-tested. Server tests written, not yet run. |
-| FR-BED-04 | A bed with a resident cannot be blocked or retired; a room cannot get fewer places than it has residents | Built, unit-tested. Server tests written, not yet run. |
-| FR-BED-05 | One bed can be blocked with a reason while the room stays in use; a blocked bed cannot be given | Built, unit-tested. Server tests written, not yet run. |
-| FR-BED-06 | Beds, filled, free and percent filled are worked out from the data, for all dormitories, for each one and by room type; a resident without a chosen bed still fills a place | Built, unit-tested. Server tests written, not yet run. |
-| FR-BED-07 | A room has a status (available, under repair, closed), own bathroom, own kitchen and a note; a room under repair takes no new resident; no room is deleted | Built, unit-tested. Server tests written, not yet run. |
-| FR-BED-08 | Rooms are added one at a time or as a range on one floor; the page shows the beds that will be created; numbers that exist are skipped and left as they are | Built, unit-tested. Server tests written, not yet run. |
-| FR-BED-09 | A room where the same kind of fault was reported more than once in 60 days is marked; rooms with an unfinished fault are counted | Built, unit-tested. Server tests written, not yet run. |
-| FR-BED-10 | The list of rooms can be narrowed to a dormitory, a room type and rooms with a free bed, and searched by room number or resident's name | Built, unit-tested. Not yet seen in a browser |
-| FR-BED-11 | Shared areas with an unfinished or a repeated fault are listed in a table of their own, per dormitory and area | Built, unit-tested. Server tests written, not yet run. |
-| FR-BED-12 | The rooms that existed before get their beds from a script that shows its list first, only creates, and gives no resident a bed (D58) | Built; dry run tried on 2026-11-29 (6 rooms, 12 beds). Not run with the write flag |
+| FR-BED-01 | Every room has one bed for each place, lettered A, B, C and so on, made by the server and never typed in; a room and its beds are written together; a bed is never deleted, only retired | Built, unit-tested and server-tested; the 12 beds of the existing rooms exist since 2026-11-29 |
+| FR-BED-02 | A bed is free, occupied or blocked, worked out from the stays and today's date, never stored; a resident is never hidden by a block | Built, unit-tested; seen in a browser |
+| FR-BED-03 | The administrator gives a resident of a room one of its beds by hand, moves them to another, or takes them out; one bed has one resident at a time, also when two requests come together; the change is recorded and the resident is told | Built, unit-tested and server-tested, including two requests at the same moment; seen in a browser |
+| FR-BED-04 | A bed with a resident cannot be blocked or retired; a room cannot get fewer places than it has residents | Built, unit-tested and server-tested |
+| FR-BED-05 | One bed can be blocked with a reason while the room stays in use; a blocked bed cannot be given | Built, unit-tested and server-tested; seen in a browser |
+| FR-BED-06 | Beds, filled, free and percent filled are worked out from the data, for all dormitories, for each one and by room type; a resident without a chosen bed still fills a place | Built, unit-tested and server-tested; the numbers were compared with the real data in a browser |
+| FR-BED-07 | A room has a status (available, under repair, closed), own bathroom, own kitchen and a note; a room under repair takes no new resident; no room is deleted | Built, unit-tested and server-tested. Changing a room's details was not tried in a browser |
+| FR-BED-08 | Rooms are added one at a time or as a range on one floor; the page shows the beds that will be created; numbers that exist are skipped and left as they are | Built, unit-tested and server-tested; the preview was seen in a browser, the form was not sent there |
+| FR-BED-09 | A room where the same kind of fault was reported more than once in 60 days is marked; rooms with an unfinished fault are counted | Built, unit-tested and server-tested. No room of the real data has a repeat fault, so the mark itself was not seen in a browser |
+| FR-BED-10 | The list of rooms can be narrowed to a dormitory, a room type and rooms with a free bed, and searched by room number or resident's name | Built, unit-tested; seen in a browser |
+| FR-BED-11 | Shared areas with an unfinished or a repeated fault are listed in a table of their own, per dormitory and area | Built, unit-tested and server-tested. The real data has no such area, so the table was seen empty in a browser |
+| FR-BED-12 | The rooms that existed before get their beds from a script that shows its list first, only creates, and gives no resident a bed (D58) | Built; run on 2026-11-29 with the owner's word: 12 beds created for 6 rooms, no resident given a bed |
 
 ## Security requirements
 

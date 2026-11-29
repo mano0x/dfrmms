@@ -450,7 +450,7 @@ New tables by module. Every table: row security on, no permissions.
 | B3 | `visit_codes` | `entryAllowed` on `fault_reports`; `assigned` status (O3) |
 | B5 | none | `locationType`, `area` on `fault_reports` |
 | Phase 1 of the upgrade | none | `wardenDormitoryId` on `users`; the value `warden` in `users.role` and in `status_log.actorRole` (added 2026-11-29) |
-| Phase 2 of the upgrade | `beds` | `bedId` on `allocations`; `status`, `ownBathroom`, `ownKitchen`, `note` on `rooms` (prepared 2026-11-29, not yet added) |
+| Phase 2 of the upgrade | `beds` | `bedId` on `allocations`; `status`, `ownBathroom`, `ownKitchen`, `note` on `rooms` (added 2026-11-29) |
 | B6 | none | `assignedAt`, `startedAt`, `resolvedAt`, `closedAt` on `fault_reports` |
 | B7 | `auth_attempts` reused with new row keys | `mustChangePassword` on `users` |
 | C1 | `community_role_requests` | profile columns on `users` |

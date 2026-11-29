@@ -67,7 +67,7 @@ All data in the project is made up, except as listed here.
 | `rate_limit_places` | None (the row ID is a hash of a limit's name and an account ID) | Lock rows for limits | Server only. Normally empty. |
 | `visit_codes` | Account IDs of the resident and the technician; a keyed hash of the visit code (never the code); when it expires, was used or made void; the number of guesses | Proving who is at the door (module B3) | Server only. The resident sees the state of their own code. Rows are removed by the daily job one day after the code expired. |
 
-**Phase 2 of the upgrade (not yet in the database).** A new table `beds`:
+**Phase 2 of the upgrade (in the database since 2026-11-29; 12 beds).** A new table `beds`:
 the room, the dormitory, a letter, whether the bed is blocked and why, and
 whether it is in use. It holds no personal data. Which bed a resident has is
 one new field on their allocation (`allocations.bedId`): personal data of

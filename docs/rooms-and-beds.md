@@ -6,10 +6,11 @@ under a heading exists in the code. Section 9 says exactly which tests were
 run and what was not tested.
 
 Status on 2026-11-29: written; unit tests, lint, type-check and build pass.
-**Not yet done:** the additions to the database have not been made, the
-existing rooms have no beds yet, the server tests of this phase are written
-and have not been run, and the page has not been looked at in a browser.
-Not merged into `main` and not deployed.
+The additions to the database were made and the six existing rooms got
+their twelve beds, with the owner's word. All 406 server tests of the
+project pass on this code in one run, and the page was checked in a browser
+(section 9). Waits for the owner's approval. Not merged into `main` and not
+deployed.
 
 ## 1. Purpose
 
@@ -150,7 +151,7 @@ rooms with a free bed", and searched by room number or resident's name
 
 ## 9. Tests
 
-Unit tests (`npm test` on 2026-11-29: **528 of 528** over 23 files):
+Unit tests (`npm test` on 2026-11-29: **529 of 529** over 23 files):
 `tests/unit/beds.test.ts` (57 tests): the letters of the beds; bed IDs; the
 plan for more and fewer places; the state of a bed, including stays that are
 over, cancelled or not started; who can be given which bed; blocking and
@@ -158,8 +159,16 @@ retiring; the numbers, including "9 of 17 beds filled, 8 free" and odd data;
 the status of a room; ranges; repeat faults at the 60-day boundary; shared
 areas; the filters and the search.
 
-Server tests: `tests/api/beds.test.ts` (31 tests) is written and **has not
-been run**: it needs the additions to the database. It covers: a new room
+Server tests, run on 2026-11-29 against a local development server and the
+Appwrite project, with the owner's word:
+
+- `tests/api/beds.test.ts`: **31 of 31** on the first run.
+- `tests/api/accommodation.test.ts`: **43 of 43**.
+- The full run of all seventeen files (`npm run test:api`): **406 of 406 in
+  one run**, 1305 s. The clean-up after it reported that nothing was left
+  behind.
+
+`tests/api/beds.test.ts` covers: a new room
 gets its beds; more and fewer places; the status and facts of a room; a room
 under repair; a resident without a bed; giving, moving and taking out;
 one bed, one resident; **two requests for one bed at the same moment**; a bed
@@ -170,12 +179,48 @@ with the database; repeat faults in a room and in a shared area.
 `tests/api/accommodation.test.ts` was changed in one place: its clean-up now
 also removes the beds of its test rooms.
 
-Run without writing anything, on 2026-11-29: `npm run appwrite:check` (7
-additions listed) and `npm run beds:create` as a dry run (6 rooms, 12 beds
-to create).
+On the live project, on 2026-11-29, with the owner's word: `npm run
+appwrite:setup` made the 7 additions the check had listed (read back: 253
+present, 0 missing, no row changed); `npm run beds:create` with the write
+flag created the 12 beds the dry run had listed (read back: 12 beds, all in
+use, none blocked, no permissions; no allocation has a bed; a second dry
+run finds nothing to create).
 
-Not tested: everything in a browser; the server tests; the bed script with
-its write flag.
+Checked in a browser on 2026-11-29, signed in as the test administrator,
+with the owner's word:
+
+- The numbers of the Rooms tab with the real data: 6 rooms, 12 beds, 5
+  free beds, 1 room with an open fault, 0 with repeat faults, 7 residents
+  without a bed; "All dormitories: 7 of 12 beds filled, 5 free", Dormitory
+  A 5 of 8 with 3 free, Dormitory B 2 of 4 with 2 free; one line in the
+  table by room type. They agree with the list of the dry run.
+- Every room shows its two beds as "A Free, B Free" and "No bed yet" with
+  the names of its residents.
+- In the room of a test resident: giving bed A ("The bed was given. The
+  resident has been told."), blocking bed B with a reason, unblocking it,
+  and taking the resident out of the bed. The room was left as it was
+  found. The event log held one entry for each step.
+- The filters and the search: a name (1 of 6 rooms), part of a room number
+  (1 of 6), one dormitory (2 of 6), only rooms with a free bed (5 of 6), no
+  match (0 of 6).
+- "Add rooms" as a range, without sending it: "20 rooms: 401 to 420. Each
+  room gets these beds: A, B, C."; a range that runs backwards shows the
+  problem and the button cannot be pressed.
+- At 360 px: nothing overflows and each room is a card. In Lithuanian: the
+  counts, the bars, the headings and the cards.
+
+**Found and corrected in that check:** the four tabs inside the page were
+36 px tall, below the 44 px of the rule for every page (the shared tab
+style now has the height, and a unit test checks it); and after a change
+inside a room the form kept the resident or the reason chosen for it (it
+is now cleared after a change that worked). Both were checked again in the
+browser. The server tests were run before these two corrections; they
+change the page only, no server code.
+
+Not tested: adding a room or a range by sending the form in a browser (the
+server tests do it); changing a room's details in a browser; the table
+layout above 900 px wide; a screen reader; browsers other than a Chromium
+one.
 
 ## 10. Limitations and not implemented
 

@@ -47,8 +47,8 @@ export function RoomsBoard({ data, reload }: { data: Accommodation; reload: () =
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
-  /** Run one change, read everything again so every number is right, and say what happened. */
-  const act = async (work: () => Promise<unknown>, done: string | (() => string), after?: () => void) => {
+  /** Run one change, read everything again so every number is right, and say what happened. Answers whether it worked. */
+  const act = async (work: () => Promise<unknown>, done: string | (() => string), after?: () => void): Promise<boolean> => {
     setBusy(true);
     setNote(null);
     try {
@@ -57,8 +57,10 @@ export function RoomsBoard({ data, reload }: { data: Accommodation; reload: () =
       // The words can depend on the server's answer, so they may be worked out only now.
       setNote({ tone: "success", text: typeof done === "function" ? done() : done });
       after?.();
+      return true;
     } catch (err) {
       setNote({ tone: "error", text: errorMessage(err) });
+      return false;
     } finally {
       setBusy(false);
     }
@@ -329,18 +331,25 @@ export function RoomsBoard({ data, reload }: { data: Accommodation; reload: () =
 /* ------------------------------------------------------------------ */
 
 function RoomDialog({
-  room, data, busy, note, act, onClose,
+  room, data, busy, note, act: run, onClose,
 }: {
   room: Room;
   data: Accommodation;
   busy: boolean;
   note: Note;
-  act: (work: () => Promise<unknown>, done: string) => Promise<void>;
+  act: (work: () => Promise<unknown>, done: string) => Promise<boolean>;
   onClose: () => void;
 }) {
   const { t } = useWords();
   const [give, setGive] = useState<Record<string, string>>({});
   const [reason, setReason] = useState<Record<string, string>>({});
+  /** After a change that worked, the choices made for it are cleared, so nothing stale is sent by the next click. */
+  const act = async (work: () => Promise<unknown>, done: string) => {
+    if (await run(work, done)) {
+      setGive({});
+      setReason({});
+    }
+  };
   const [number, setNumber] = useState(room.number);
   const [floor, setFloor] = useState(room.floor === null ? "" : String(room.floor));
   const [typeId, setTypeId] = useState(room.roomTypeId);
