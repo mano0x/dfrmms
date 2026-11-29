@@ -7,8 +7,8 @@ tests were run and what was not tested.
 
 Status on 2026-11-28: implemented; unit tests, lint, type-check and build
 pass. All 350 API tests of the project passed on this code in one run on
-2026-11-28, and the pages were checked by hand in a browser (section 6). Not merged into `main` and
-not deployed.
+2026-11-28, and the pages were checked by hand in a browser (section 6).
+Approved by the owner on 2026-11-29. Not merged into `main` and not deployed.
 
 ## 1. Purpose
 

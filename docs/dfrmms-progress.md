@@ -9,8 +9,8 @@ built, tested and accepted by the owner.
 unticked step. The working rules are in `docs/build-plan.md`, section 2, and
 every decision is in its section 3 (D1 to D57).
 
-Status on 2026-11-29: the order is set. U8 waits for the owner's answer.
-The plan for Phase 1 is written below and waits for the owner's OK. No code
+Status on 2026-11-29: the order is set. U8 is approved and the branch is
+pushed. The plan for Phase 1 is written below and waits for the owner's OK. No code
 of this document is built yet.
 
 ## Rules that stand
@@ -33,11 +33,11 @@ of this document is built yet.
 
 ## The order
 
-### [ ] 0. The administrator's main page (U8)
+### [x] 0. The administrator's main page (U8)
 
 Built, tested and checked in a browser on 2026-11-28 (`docs/admin-main-page.md`).
-**The owner's answer is open:** the line in the answers of 2026-11-29 was left
-unfilled. Not pushed yet.
+**Approved by the owner on 2026-11-29**, after the page was explained and
+opened for the owner to look at. Pushed with the branch `dfrmms-upgrade`.
 
 ### [ ] 1. Phase 1 - Foundations (warden only)
 
@@ -244,3 +244,4 @@ page that does not exist yet.
 |------|------|--------|
 | 2026-11-28 | Document saved, project read, checklist written | No code changed. Two questions open. |
 | 2026-11-29 | Owner's answers received: general rule, five answers, how to work, new order | Rule and answers added to the top of `docs/dfrmms-upgrade.md`; this checklist rewritten in the new order; decisions D49 to D57 in `docs/build-plan.md`; branch `dfrmms-upgrade` made from `d2666e7`. The answer about U8 was left unfilled and is open. Plan for Phase 1 written; no code changed. |
+| 2026-11-29 | U8 explained in simple words and opened in the browser for the owner; the owner answered "Approve U8" | U8 ticked here and in `docs/build-plan.md`; branch `dfrmms-upgrade` pushed to GitHub as a backup. `main` untouched. |
