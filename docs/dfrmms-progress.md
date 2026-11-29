@@ -16,8 +16,9 @@ warden exists (owner's word, 2026-11-29). All 375 server tests pass in one
 run and the pages were checked in a browser. **Phase 1 was approved by the
 owner on 2026-11-29.** **Phase 2 (rooms and beds) is written and tested**:
 the database additions are made, the 12 beds exist, all 406 server tests
-pass in one run and the page was checked in a browser. **Open:** the
-owner's approval. No code
+pass in one run and the page was checked in a browser. **Phase 2 was
+approved by the owner on 2026-11-29.** Phase 3 (students and profiles) is
+next; its plan is shown to the owner first. No code
 of this document is built yet.
 
 ## Rules that stand
@@ -55,13 +56,14 @@ branch `dfrmms-upgrade`.
 Changed by the owner: no cleaner role now. The "administrator clicks a
 student" bug is removed from the plan: it was a mistake of the prototype.
 
-### [ ] 2. Phase 2 - Rooms and beds
+### [x] 2. Phase 2 - Rooms and beds
 
 **Written and tested on 2026-11-29** (module document
 `docs/rooms-and-beds.md`). The 7 additions to the database were made and
 the 12 beds of the 6 existing rooms were created, with the owner's word
 ("Yes, all four"). Server tests 406 of 406 in one run; page checked in a
-browser. **Open:** the owner's approval.
+browser. **Approved by the owner on 2026-11-29** and pushed with the branch
+`dfrmms-upgrade`.
 
 Before it starts (both done on 2026-11-29):
 - The owner was told what a second Appwrite project only for testing would
@@ -311,3 +313,4 @@ page that does not exist yet.
 | 2026-11-29 | Phase 2: browser check as the test administrator, local development server, live project, owner's word | Rooms tab with the real data: 6 rooms, 12 beds, 5 free, 7 residents without a bed; "All dormitories: 7 of 12 beds filled, 5 free"; A 5 of 8, B 2 of 4. In the room of a test resident: bed given, bed blocked with a reason, unblocked, resident taken out; left as found. Filters, search, the preview of a range (not sent), 360 px, Lithuanian. **Found and corrected:** tabs inside the page 36 px tall (now 44); the room form kept an old choice after a change (now cleared). Details in `docs/rooms-and-beds.md`, section 9 |
 | 2026-11-29 | Phase 2: clean-up after the browser check | Removed 7 log entries of the test administrator (1 sign-in, 6 about the test resident's bed) and 2 messages to the test resident. Counts afterwards: 6 rooms, 12 beds (none blocked), 7 allocations (none with a bed), 6 reports, 6 history rows, 0 notifications, 11 log entries. No row named BED-TEST or ACC-TEST is left |
 | 2026-11-29 | Phase 2 after the two corrections: `npm test`, lint, type-check, build | 529 of 529 unit tests; lint 0 errors, 5 older warnings; type-check and build pass. The server tests were not run again after the two corrections, which change the page only |
+| 2026-11-29 | The owner answered "Approve Phase 2" | Phase 2 ticked; branch `dfrmms-upgrade` pushed to GitHub as a backup. `main` untouched |
