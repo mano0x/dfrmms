@@ -123,7 +123,9 @@ on after the pictures `phase3-students-list`, `phase3-add-student` and
   (FR-STU-01 to 14), `docs/data-inventory.md`, `docs/ai-use-log.md`, D63.
 - [x] Database: 14 additions, shown by `npm run appwrite:check`, made on
   2026-11-30 with the owner's word and read back (271 present, 0 missing).
-- [ ] Server tests run: the new file, then all eighteen files.
+- [x] Server tests run on 2026-11-30: the new file 58 of 58 (third run;
+  the first two failed on mistakes in the tests), then all eighteen files,
+  **473 of 473 in one run**.
 - [ ] The buttons pressed in a browser with test accounts.
 - [ ] Stop report with a click-by-click list for each role; the owner's
   approval.
@@ -384,3 +386,8 @@ page that does not exist yet.
 | 2026-11-30 | The AI found and corrected while testing | Three of its own new tests expected a rule the code does not have or matched a word of the code itself; corrected in the tests, not in the code. The waiting time of U8 had been lost in the rebuild; put back in the panel. While a new filter loads, the old rows are now shown paler |
 | 2026-11-30 | Step 2: `npm test`, lint, type-check, build; tried in a browser | **639 of 639** unit tests over 25 files (37 new); lint 0 errors, 4 older warnings; type-check and build pass. In a browser at 1440, 1024 and 360 px, English and Lithuanian, on the real reports, read-only. **Not done:** server tests not run (nine new ones written); "Yes, change it" not pressed on real reports |
 | 2026-11-30 | The owner: "Yes, add them" (project `6afa1cbf000cec97cead`, the live one) | `npm run appwrite:check` showed the same 14 additions as before; `npm run appwrite:setup` created 11 columns and a unique index on `users` and the table `staff_notes` (4 columns, 1 index). Check afterwards: **271 present, 0 missing**. Read back: no permissions on either table; 17 profile rows, none changed; 17 accounts, none blocked or marked; `staff_notes` empty. The Students pages load as before. **Not done:** server tests not run; no button that saves was pressed |
+| 2026-11-30 | The owner: "just update these changes". Asked what that should do; the owner chose "Run API tests first" | Nothing was merged or deployed |
+| 2026-11-30 | `npm run test:api -- tests/api/students.test.ts`, local development server, live project, test accounts only | 34 of 58, then 57 of 58, then **58 of 58**. Both failures were mistakes in the new tests (a helper that used the administrator for "nobody"; a chance match of three characters in an encrypted value). The application was not changed |
+| 2026-11-30 | `npm run test:api -- tests/api/report-list.test.ts tests/api/roles.test.ts` | Pages and roles **25 of 25**. Report list 25 of 26, then **26 of 26**: a new test had not allowed for an older test that moves two reports back in time |
+| 2026-11-30 | `npm run test:api` (all eighteen files, 473 tests) | **473 of 473 in one run**, 1710 s. The script's clean-up said nothing was left behind |
+| 2026-11-30 | A separate read of the project after the run | One sign-in account of a made-up test student was left (no profile). Cause: the test's clean-up did not look among the sign-in accounts and did not notice a failed removal. Clean-up script and test corrected; `npm run test:cleanup` removed the account. Read back: 17 accounts, none blocked or marked; 17 profiles, 6 reports, 6 rooms, 12 beds, 7 stays, no staff notes. One log entry of the test runs remains (a refused request by a test account at 21:41); it is a true record and was left |

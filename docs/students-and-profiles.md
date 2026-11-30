@@ -8,9 +8,10 @@ run and what was not tested.
 Status on 2026-11-30: written; unit tests, lint, type-check and build pass.
 The additions to the database were made on 2026-11-30 with the owner's word
 ("Yes, add them") and read back: 271 items present, none missing, no
-existing row changed. **The server tests are written and have not been
-run.** The pages were looked at in a browser, read-only, before and after
-the additions. Not merged into `main`, not deployed.
+existing row changed. The server tests passed on 2026-11-30: 58 of 58 for
+this phase, and 473 of 473 in one run of all eighteen files (section 11).
+The pages were looked at in a browser, read-only. Not merged into `main`,
+not deployed.
 
 ## 0. The layout follows the owner's prototype
 
@@ -240,7 +241,29 @@ wrong role (student, technician, warden), another site, invalid input,
 duplicate student ID and e-mail address, a taken bed, a person with a
 starting password, a look without a reason, the limit on looks, notes that
 cannot be changed, suspension, a new starting password, a move, and the
-pages. **Not run yet.**
+pages.
+
+Run on 2026-11-30 against a local development server and the Appwrite
+project, with the owner's word, test accounts only:
+
+- First run: 34 of 58. Second: 57 of 58. Third: **58 of 58**. Both
+  failures were mistakes in the new tests, not in the application. (1) A
+  helper took the administrator's session when the test passed "nobody" as
+  `undefined`, so six "not signed in" checks ran as the administrator and
+  the tests after them started from the wrong state. (2) One test looked
+  for the characters "600" in an encrypted telephone number; an encrypted
+  value looks random and that time it held them by chance. The test now
+  checks the shape of the value and the whole number.
+- The full run of all eighteen files (`npm run test:api`): **473 of 473 in
+  one run**, 1710 s.
+- **One thing was left behind and found by a separate check afterwards:**
+  the sign-in account of one made-up student from the third run, without a
+  profile. The test's clean-up had removed the profile and the removal of
+  the account had failed without a message. The clean-up script
+  (`scripts/test-cleanup.mjs`) and the test now look among the sign-in
+  accounts themselves and check that an account is gone; the script then
+  removed the account. Afterwards the project had its 17 accounts, 17
+  profiles, 6 reports, 6 rooms, 12 beds and 7 stays, as before the tests.
 
 Other checks on 2026-11-29: `npx tsc --noEmit` passes; `npm run lint` gives
 0 errors (5 older warnings); `npm run build` succeeds. No new package was
@@ -251,9 +274,8 @@ student's page with and without fault reports, "My profile" and "Change my
 password", at 1440 px and 360 px, in English and Lithuanian. Every button,
 link and field is at least 44 px tall and every field has a visible label.
 Not pressed in the browser: "Add student", "Show", "Save note", "Suspend",
-"Set a new starting password", "Change room" and "Save my profile". Since
-2026-11-30 the database has what they need; they are exercised by the
-server tests, which have not been run yet.
+"Set a new starting password", "Change room" and "Save my profile". Each is
+exercised by the server tests, which call the same routes the buttons call.
 
 The database step, on 2026-11-30: `npm run appwrite:check` showed the same
 14 additions as on 2026-11-29; `npm run appwrite:setup` created them (11

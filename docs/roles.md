@@ -181,9 +181,8 @@ saw before; a unit test fixes their tabs by name, and it was checked in a
 browser as a student.
 
 Limitations: the unread number on the bell was not seen with a real
-unread notification; the server tests for the five new pages are written
-into `tests/api/roles.test.ts` and have not been run; the Lithuanian
-words are a draft.
+unread notification; the Lithuanian words are a draft. The server tests
+of the five new pages (in `tests/api/roles.test.ts`) passed on 2026-11-30.
 
 ## 7. The settings file (FR-SET-01)
 

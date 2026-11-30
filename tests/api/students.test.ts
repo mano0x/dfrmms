@@ -70,13 +70,22 @@ const clearLockout = (email: string) => drop("auth_attempts", createHash("sha256
 /** Remove everything these tests create: the made-up students and the dormitory named STU-TEST. */
 async function cleanUp() {
   const made = await all("users", [Query.startsWith("email", EMAIL_PREFIX)]);
-  const ids = [...new Set([...made.map((p) => p.$id as string), ...createdIds])];
+  // Also the sign-in accounts themselves: an account whose profile row is already gone must not stay behind.
+  const orphans: string[] = [];
+  for (let offset = 0; offset < 5000; offset += 100) {
+    const page = await users.list({ queries: [Query.limit(100), Query.offset(offset)] });
+    orphans.push(...page.users.filter((u) => u.email.startsWith(EMAIL_PREFIX) && u.email.endsWith("@example.com")).map((u) => u.$id));
+    if (page.users.length < 100) break;
+  }
+  const ids = [...new Set([...made.map((p) => p.$id as string), ...createdIds, ...orphans])];
   for (const id of ids) {
     for (const s of await staysOf(id)) await drop("allocations", s.$id);
     for (const n of await all("staff_notes", [Query.equal("studentId", id)])) await drop("staff_notes", n.$id);
     for (const n of await all("notifications", [Query.equal("userId", id)])) await drop("notifications", n.$id);
     await drop("users", id);
-    await users.delete({ userId: id }).catch(() => {});
+    // Tried twice; an account that still exists afterwards fails the clean-up, so it is run again (see `persistently`).
+    await users.delete({ userId: id }).catch(() => users.delete({ userId: id }).catch(() => {}));
+    if (await users.get({ userId: id }).then(() => true, () => false)) throw new Error("A made-up student could not be removed.");
   }
   for (const p of made) await clearLockout(p.email as string);
   const dormitories = (await all("dormitories")).filter((d) => String(d.name).startsWith(MARK));

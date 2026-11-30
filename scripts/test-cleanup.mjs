@@ -13,7 +13,14 @@
 // their fault reports with history and visit codes, the notifications sent
 // to them, and the photos they uploaded. It prints how many it removed and
 // never prints content. Nothing of any other account is read or changed.
-import { Client, Query, Storage, TablesDB } from "node-appwrite";
+//
+// Since Phase 3 the tests also make students of their own (made-up people
+// whose e-mail address starts with "dfrmms.stutest." and ends with
+// "@example.com", an address nobody can own). The script removes such a
+// sign-in account with its profile, stays, staff notes and notifications.
+// It looks for them among the sign-in accounts themselves, so an account
+// whose profile is already gone is found too.
+import { Client, Query, Storage, TablesDB, Users } from "node-appwrite";
 
 const DB = "dfrmms";
 const TEST_ACCOUNTS = [
@@ -21,6 +28,8 @@ const TEST_ACCOUNTS = [
   "test-roomless1", "test-roomless2", "test-roomless3", "test-roomless4", "test-warden",
 ];
 const BUCKETS = ["dormitory-fault-photos", "free-item-photos"];
+/** A made-up student of the tests, by its e-mail address. No real address can match both ends. */
+export const isMadeUpStudent = (email) => typeof email === "string" && email.startsWith("dfrmms.stutest.") && email.endsWith("@example.com");
 
 export async function cleanUpAfterTests() {
   const client = new Client()
@@ -29,7 +38,8 @@ export async function cleanUpAfterTests() {
     .setKey(process.env.APPWRITE_API_KEY);
   const db = new TablesDB(client);
   const storage = new Storage(client);
-  const removed = { reports: 0, history: 0, visitCodes: 0, notifications: 0, photos: 0 };
+  const accounts = new Users(client);
+  const removed = { reports: 0, history: 0, visitCodes: 0, notifications: 0, photos: 0, students: 0 };
   const drop = (tableId, rowId) => db.deleteRow({ databaseId: DB, tableId, rowId }).then(() => true, () => false);
 
   // At most ten rounds of a hundred per kind; a healthy run leaves nothing.
@@ -53,13 +63,30 @@ export async function cleanUpAfterTests() {
     const { files } = await storage.listFiles({ bucketId, queries: [Query.startsWith("name", "test-"), Query.limit(100)] });
     for (const file of files) await storage.deleteFile({ bucketId, fileId: file.$id }).then(() => removed.photos++, () => {});
   }
+
+  // The made-up students of the tests: every sign-in account is looked at, page by page, and only the e-mail address decides.
+  const madeUp = [];
+  for (let offset = 0; offset < 5000; offset += 100) {
+    const page = await accounts.list({ queries: [Query.limit(100), Query.offset(offset)] });
+    madeUp.push(...page.users.filter((user) => isMadeUpStudent(user.email)).map((user) => user.$id));
+    if (page.users.length < 100) break;
+  }
+  for (const id of madeUp) {
+    for (const [tableId, column] of [["allocations", "residentId"], ["staff_notes", "studentId"], ["notifications", "userId"]]) {
+      const { rows } = await db.listRows({ databaseId: DB, tableId, queries: [Query.equal(column, id), Query.limit(100)] });
+      for (const row of rows) await drop(tableId, row.$id);
+    }
+    await drop("users", id);
+    // Counted only when the account is really gone.
+    if (await accounts.delete({ userId: id }).then(() => true, () => false)) removed.students++;
+  }
   return removed;
 }
 
 export function describeCleanUp(removed) {
   const total = Object.values(removed).reduce((sum, n) => sum + n, 0);
   if (!total) return "Test clean-up: nothing was left behind.";
-  return `Test clean-up: removed what the tests left behind: ${removed.reports} reports, ${removed.history} history rows, ${removed.visitCodes} visit codes, ${removed.notifications} notifications, ${removed.photos} photos (test accounts only).`;
+  return `Test clean-up: removed what the tests left behind: ${removed.reports} reports, ${removed.history} history rows, ${removed.visitCodes} visit codes, ${removed.notifications} notifications, ${removed.photos} photos, ${removed.students} made-up students (test accounts only).`;
 }
 
 // Run directly:  node --env-file=.env.local scripts/test-cleanup.mjs

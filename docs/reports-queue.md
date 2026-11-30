@@ -9,9 +9,9 @@ that module that still hold are named in section 2.
 
 Status on 2026-11-30: written; unit tests, lint, type-check and build pass;
 the page was tried in a browser at 1440 px, 1024 px and 360 px, in English
-and Lithuanian. **The server tests for the new filters and orders are
-written and have not been run.** No change to the database. Waits for the
-owner's approval. Not merged into `main`, not deployed.
+and Lithuanian. The server tests for the new filters and orders passed on
+2026-11-30 (section 9). No change to the database. Waits for the owner's
+approval. Not merged into `main`, not deployed.
 
 ## 1. What the owner asked for
 
@@ -166,7 +166,12 @@ Unit tests (`npm test` on 2026-11-30: **639 of 639** over 25 files).
 Server tests: nine new tests at the end of `tests/api/report-list.test.ts`
 (the three orders; pages in the urgent order; refused page references; that
 no order or filter shows a resident somebody else's report; category;
-dormitory; invalid values; the counts). **Not run.**
+dormitory; invalid values; the counts). Run on 2026-11-30: 25 of 26 the
+first time, **26 of 26** the second. The failure was in the new test: an
+older test of the same file moves two reports back to one moment, to make
+them overdue, and the new test expected the order they were submitted in.
+It now states the rule (by time, the ID deciding between equal times). In
+the full run of all eighteen files: **473 of 473**.
 
 Seen in a browser with the test administrator, on the real reports of the
 project, read-only: the six counts and what each shows; the five filters;

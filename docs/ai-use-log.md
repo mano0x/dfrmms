@@ -746,3 +746,50 @@ the declaration as well.
 - Be able to explain: why sorting is done on the server; how "most urgent
   first" works without a number column and what its weak spot is; why the
   cards and the status list are one setting.
+
+## 2026-11-30: the server tests of Phase 3 and of the reports queue
+
+**Module:** Phase 3, D64 Steps 1 and 2 (testing).
+
+**What happened**
+
+- The owner wrote "just update these changes". The AI did not take this
+  as the word to put the work on the real website. It said that everything
+  was already saved on GitHub and asked what should happen; the owner chose
+  to run the server tests first.
+- The new tests failed three times before they passed. Each time the AI
+  looked for the cause before changing anything, and each time the cause
+  was in a test it had written, not in the application.
+
+**What went wrong and was corrected**
+
+- A test helper had the administrator's session as its default. Passing
+  `undefined` for "nobody is signed in" therefore meant "the administrator".
+  Six checks of "not signed in" ran as the administrator, changed the
+  made-up students, and 24 tests failed. A named constant for "nobody"
+  replaced `undefined`.
+- A test looked for three digits of a telephone number in its encrypted
+  form. The encrypted form looks random and can hold any three characters
+  by chance; it did. The AI first checked how the value is encrypted
+  (AES-256-GCM, a fresh random start each time) and then replaced the check
+  by one that cannot fail by chance.
+- A test of the order of the list assumed four reports kept the times they
+  were submitted at. An older test of the same file moves two of them.
+- After the full run passed and its clean-up reported "nothing was left
+  behind", the AI read the project again on its own and found one made-up
+  sign-in account. The clean-up had hidden a failed removal. Both the
+  clean-up script and the test were corrected, and the account was removed.
+
+**What the AI generated or changed**
+
+- `tests/api/students.test.ts`, `tests/api/report-list.test.ts`,
+  `scripts/test-cleanup.mjs`. No file of the application.
+
+**What the author must review and verify**
+
+- "All tests pass" came after three failed runs. The record of those runs
+  is in `docs/dfrmms-progress.md`; do not present it as a first-time pass.
+- A message "nothing was left behind" from a script is a claim of that
+  script. The separate read is what found the account.
+- The test accounts live in the same project as the real ones. A second
+  project only for tests would end this kind of risk (open point O2).
