@@ -793,3 +793,35 @@ the declaration as well.
   script. The separate read is what found the account.
 - The test accounts live in the same project as the real ones. A second
   project only for tests would end this kind of risk (open point O2).
+
+## 2026-11-30: merge into main and deployment
+
+**Module:** deployment (decision D56: only with the owner's word).
+
+**What happened**
+
+- After the server tests passed, the AI named the four secrets the live
+  site needs and said that only the owner can add them in Vercel. The owner
+  answered "Yes, merge now" to the question whether they were there.
+- Before merging, the AI added to the health page whether each of the four
+  secrets is present, because nothing else could show it from outside.
+- The AI fast-forwarded `main` (no force) and waited for the deployment.
+  For nine minutes it asked `dfrmms.space`, which only redirects to
+  `www.dfrmms.space`, and so saw "old version" although the new one was
+  live. Following the redirect showed the new version, and that **all four
+  secrets are missing**.
+
+**What the author must do**
+
+- Add the four secrets in Vercel for Production, with the same values as
+  in `.env.local`, and deploy again. Then read
+  `https://www.dfrmms.space/api/health`: each must say "set".
+- Sign in on the live site with the administrator's account and look at
+  the three pages that changed most: Reports queue, Students, Rooms.
+
+**What the author must be able to say**
+
+- The site went live with four settings missing. The assistant had warned
+  about it and built the check that showed it; the owner chose to merge.
+  Core functions worked; the parts that need a secret failed closed (they
+  refused, they did not run without protection).

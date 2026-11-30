@@ -22,9 +22,14 @@ pass in one run and the page was checked in a browser. **Phase 2 was
 approved by the owner on 2026-11-29.** **Phase 3 (students and profiles) is
 written**: unit tests, lint, type-check and build pass; the pages were
 looked at in a browser; its database additions were made on 2026-11-30.
-Its server tests wait for the owner's word. **Since 2026-11-29 the
-administrator's part first gets the look of the owner's prototype (D64):
-Step 1 (header and tabs) and the reports queue of Step 2 are written.**
+Its server tests passed on 2026-11-30 (473 of 473 for all eighteen files).
+**Since 2026-11-29 the administrator's part first gets the look of the
+owner's prototype (D64): Step 1 (header and tabs) and the reports queue of
+Step 2 are written.** **On 2026-11-30 the owner said "Yes, merge now": the
+branch was merged into `main` and Vercel put it on www.dfrmms.space. The
+four secrets of the deployment are missing in Vercel (the health page says
+so); until they are added, encrypted fields, visit codes, the daily job and
+the address hash of the event log do not work on the live site.**
 
 ## Rules that stand
 
@@ -391,3 +396,6 @@ page that does not exist yet.
 | 2026-11-30 | `npm run test:api -- tests/api/report-list.test.ts tests/api/roles.test.ts` | Pages and roles **25 of 25**. Report list 25 of 26, then **26 of 26**: a new test had not allowed for an older test that moves two reports back in time |
 | 2026-11-30 | `npm run test:api` (all eighteen files, 473 tests) | **473 of 473 in one run**, 1710 s. The script's clean-up said nothing was left behind |
 | 2026-11-30 | A separate read of the project after the run | One sign-in account of a made-up test student was left (no profile). Cause: the test's clean-up did not look among the sign-in accounts and did not notice a failed removal. Clean-up script and test corrected; `npm run test:cleanup` removed the account. Read back: 17 accounts, none blocked or marked; 17 profiles, 6 reports, 6 rooms, 12 beds, 7 stays, no staff notes. One log entry of the test runs remains (a refused request by a test account at 21:41); it is a true record and was left |
+| 2026-11-30 | The health page now says, by name, whether each of the four deployment secrets is present ("set" or "missing", never a value) | Written before the merge so that a missing setting can be seen from outside. Unit tests **642 of 642**; `tests/api/auth.test.ts` **19 of 19** (its test of the health page changed on purpose) |
+| 2026-11-30 | The owner: "Yes, merge now" (asked: "Are the four settings in Vercel, so that I can put the work on the real website?") | `main` on GitHub fast-forwarded from `409a8d5` to `4822bfb` (94 commits, no force). Vercel deployed it |
+| 2026-11-30 | The live site checked without signing in | The site is at `https://www.dfrmms.space` (`dfrmms.space` redirects there). Home page 200; the new routes answer (`/api/students` 401, `/admin/staff` to the sign-in box); security headers present. **Health page: backend ok, and all four secrets "missing"** (`SECURITY_HASH_KEY`, `DATA_ENCRYPTION_KEY`, `CRON_SECRET`, `VISIT_CODE_SECRET`). Effect on the live site until they are added and the site is deployed again: a telephone or emergency contact cannot be saved; visit codes cannot be made or checked; the daily job answers "not configured"; security events are stored without an address hash. Sign-in, reports, rooms and lists do not need them. **Not done:** no sign-in was tried on the live site by the assistant |
