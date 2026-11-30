@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Actor } from "../../lib/access";
 import {
@@ -340,5 +341,28 @@ describe("the daily job", () => {
     const { LEFTOVER_LOCK_AGE_MS, leftoverBefore } = await import("../../lib/server/jobs");
     expect(leftoverBefore(new Date("2026-11-25T10:00:00.000Z"))).toBe("2026-11-25T09:50:00.000Z");
     expect(LEFTOVER_LOCK_AGE_MS).toBeGreaterThan(60 * 1000); // far longer than any request lasts
+  });
+});
+
+describe("the health page", () => {
+  const route = readFileSync("app/api/health/route.ts", "utf8");
+  const example = readFileSync(".env.example", "utf8");
+
+  it("SEC-15: it says for each of the four secrets whether it is present, and for nothing else", () => {
+    expect(route).toContain("const SECRET_NAMES = [\"SECURITY_HASH_KEY\", \"DATA_ENCRYPTION_KEY\", \"CRON_SECRET\", \"VISIT_CODE_SECRET\"] as const;");
+    // The same four that .env.example describes as secrets of the server; the passwords of test and demo accounts are not for a deployment.
+    for (const name of ["SECURITY_HASH_KEY", "DATA_ENCRYPTION_KEY", "CRON_SECRET", "VISIT_CODE_SECRET"]) expect(example, name).toMatch(new RegExp(`^${name}=\\s*$`, "m")); // a name without a value, whatever the line endings
+    expect(route).not.toMatch(/TEST_USER_PASSWORD|SEED_USER_PASSWORD/);
+  });
+  it("SEC-15: the answer holds the words \"set\" and \"missing\" and never the value of a setting", () => {
+    expect(route).toContain("process.env[name] ? \"set\" : \"missing\"");
+    expect(route).toContain("process.env.APPWRITE_API_KEY ? \"set\" : \"missing\"");
+    // A setting is only ever looked at as present or not: nothing else of process.env reaches the answer.
+    const uses = [...route.matchAll(/process\.env(\.[A-Z_]+|\[name\])/g)].map((m) => route.slice(m.index!, route.indexOf("\n", m.index!)));
+    expect(uses.length).toBeGreaterThanOrEqual(2);
+    for (const line of uses) expect(line).toContain("? \"set\" : \"missing\"");
+  });
+  it("SEC-15: a missing secret does not make the page say that the backend is down", () => {
+    expect(route).toContain("ok({ ok: backend === \"ok\", configured, backend, settings, secrets }, backend === \"ok\" ? 200 : 503)");
   });
 });

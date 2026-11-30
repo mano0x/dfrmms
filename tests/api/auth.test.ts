@@ -285,10 +285,15 @@ describe("deployment checks", () => {
   it("reports a healthy, configured backend without revealing settings", async () => {
     const r = await call("/api/health");
     expect(r.status).toBe(200);
+    // Changed on purpose on 2026-11-30: the page also says whether each of the four secrets is present, by name only.
     expect(r.data).toEqual({
       ok: true, configured: true, backend: "ok",
       settings: { NEXT_PUBLIC_APPWRITE_PROJECT_ID: "set", APPWRITE_API_KEY: "set" },
+      secrets: { SECURITY_HASH_KEY: "set", DATA_ENCRYPTION_KEY: "set", CRON_SECRET: "set", VISIT_CODE_SECRET: "set" },
     });
+    // No value of any setting is in the answer.
+    const text = JSON.stringify(r.data);
+    for (const name of ["APPWRITE_API_KEY", "SECURITY_HASH_KEY", "DATA_ENCRYPTION_KEY", "CRON_SECRET", "VISIT_CODE_SECRET"]) expect(text, name).not.toContain(process.env[name]!);
   });
 });
 // The requests above also wrote entries to the security event log; those are test data too.
