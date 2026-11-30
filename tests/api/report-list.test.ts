@@ -183,15 +183,25 @@ describe("order, dormitory and category", () => {
   const mine = async (cookie: string, query: string) => (await list(cookie, `?q=${WORD}${query}`)).data.reports as Placed[];
 
   it("FR-ADM-09: without an order the list is newest first, as before; \"oldest\" turns it round", async () => {
-    const newest = (await mine(admin, "")).map((r) => r.id);
-    expect(newest).toEqual([other, door, tap, lamp]);
+    // An earlier test of this file moved two of the four reports back to one common moment (to make them overdue),
+    // so the order is stated as the rule: by time, and between equal times by the ID.
+    const rows = await mine(admin, "");
+    const newest = rows.map((r) => r.id);
+    expect([...newest].sort()).toEqual([door, lamp, other, tap].sort());
+    expect(newest).toEqual([...rows].sort((x, y) => y.createdAt.localeCompare(x.createdAt) || y.id.localeCompare(x.id)).map((r) => r.id));
+    expect(newest[0]).toBe(other); // submitted last and never moved
     expect((await mine(admin, "&sort=newest")).map((r) => r.id)).toEqual(newest);
-    expect((await mine(admin, "&sort=oldest")).map((r) => r.id)).toEqual([lamp, tap, door, other]);
+    const oldest = (await mine(admin, "&sort=oldest")).map((r) => r.id);
+    expect(oldest).toEqual([...newest].reverse());
+    expect(oldest[3]).toBe(other);
   });
   it("FR-ADM-09: \"most urgent first\" puts the critical report on top and, within one priority, the oldest first", async () => {
     const urgent = await mine(admin, "&sort=urgent");
     expect(urgent.map((r) => r.id)).toEqual([lamp, tap, door, other]);
     expect(urgent.map((r) => r.priority)).toEqual(["critical", "low", "low", "low"]);
+    // Within the low ones the oldest is first, and between two of the same moment the ID decides.
+    const low = urgent.slice(1);
+    expect(low.map((r) => r.id)).toEqual([...low].sort((x, y) => x.createdAt.localeCompare(y.createdAt) || x.id.localeCompare(y.id)).map((r) => r.id));
   });
   it("NFR-07: the urgent order is cut into pages that neither repeat nor skip a report", async () => {
     const first = await list(admin, `?q=${WORD}&sort=urgent&limit=1`);

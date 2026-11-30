@@ -29,6 +29,11 @@ const day = (offset: number) => {
   d.setUTCDate(d.getUTCDate() + offset);
   return d.toISOString().slice(0, 10);
 };
+/**
+ * No session at all. Written as an empty text and not as `undefined`: the helpers below use the
+ * administrator when no cookie is given, and `undefined` would silently mean exactly that.
+ */
+const NOBODY = "";
 const MUST_CHANGE = "Choose your own password first. The one you have was set for you.";
 // Made-up values. The passwords exist only for the minutes of this run.
 const PASSWORD = { a: `Begin-${RUN}-Aa1!`, aOwn: `Mine-${RUN}-Bb2!`, aAgain: `Again-${RUN}-Cc3!`, b: `Begin-${RUN}-Dd4!`, c: `Begin-${RUN}-Ee5!` };
@@ -141,7 +146,10 @@ describe("adding a student", () => {
   it("SEC-19: the telephone number is stored encrypted, not as typed", async () => {
     const stored = await tablesDB.getRow({ databaseId: DB, tableId: "users", rowId: a });
     expect(typeof stored.phoneEnc).toBe("string");
-    expect(stored.phoneEnc).not.toContain("600");
+    // The shape of an encrypted value: version, key name, a 12-byte start value, a 16-byte seal and the data, each in base64url.
+    expect(stored.phoneEnc).toMatch(/^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]+$/);
+    // Not the number in another spelling. (Three digits alone can stand in such a value by chance; the whole number cannot.)
+    expect(stored.phoneEnc).not.toContain(PHONE.a.replace(/\D/g, ""));
     expect(JSON.stringify(stored)).not.toContain(PHONE.a);
   });
   it("FR-STU-04: the new account carries the role and the mark that the starting password must be replaced", async () => {
@@ -243,7 +251,7 @@ describe("the starting password", () => {
   });
   it("FR-STU-14: a password change needs a session, this site, the right current password and a new one that is long enough and different", async () => {
     const change = (body: unknown, cookie: string | undefined = cookieA, origin?: string) => post("/api/auth/password", cookie, body, origin);
-    expect((await change({ current: PASSWORD.a, next: PASSWORD.aOwn }, undefined)).status).toBe(401);
+    expect((await change({ current: PASSWORD.a, next: PASSWORD.aOwn }, NOBODY)).status).toBe(401);
     expect((await change({ current: PASSWORD.a, next: PASSWORD.aOwn }, cookieA, "https://evil.example")).status).toBe(403);
     for (const bad of [{}, { current: PASSWORD.a }, { next: PASSWORD.aOwn }, { current: PASSWORD.a, next: "short" }, { current: PASSWORD.a, next: PASSWORD.a }, { current: PASSWORD.a, next: "x".repeat(129) }, { current: { $ne: "" }, next: PASSWORD.aOwn }]) {
       expect((await change(bad)).status, JSON.stringify(bad).length.toString()).toBe(400);
@@ -297,7 +305,11 @@ describe("a student's own profile", () => {
   it("SEC-19: the telephone and the emergency contact are stored encrypted, each as one unreadable value", async () => {
     const stored = await tablesDB.getRow({ databaseId: DB, tableId: "users", rowId: a });
     const text = JSON.stringify(stored);
-    for (const plain of [PHONE.aNew, PHONE.contact, CONTACT.name, "Aunt"]) expect(text, plain).not.toContain(plain);
+    // A short word such as "Aunt" can stand in a random-looking value by chance, so only the long values are looked for.
+    for (const plain of [PHONE.aNew, PHONE.contact, CONTACT.name, PHONE.aNew.replace(/\D/g, ""), PHONE.contact.replace(/\D/g, "")]) expect(text, plain).not.toContain(plain);
+    for (const value of [stored.phoneEnc, stored.emergencyEnc]) expect(value).toMatch(/^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]+$/);
+    // The same number encrypted twice does not give the same value: each has its own random start.
+    expect(stored.phoneEnc).not.toBe((await tablesDB.getRow({ databaseId: DB, tableId: "users", rowId: a })).emergencyEnc);
     expect(typeof stored.phoneEnc).toBe("string");
     expect(typeof stored.emergencyEnc).toBe("string");
     expect(stored).toMatchObject({ entryWhenOut: true, bestVisitTime: "Weekdays after 16:00", visitNotify: "phone" });
@@ -382,7 +394,7 @@ describe("the telephone and the emergency contact", () => {
     expect(await eventsOf("contact-viewed", a)).toHaveLength(0);
   });
   it("SEC-04: other roles, a visitor without a session and another site get nothing, and nothing is recorded", async () => {
-    expect((await look(a, { reason: REASON }, undefined)).status).toBe(401);
+    expect((await look(a, { reason: REASON }, NOBODY)).status).toBe(401);
     for (const [who, cookie] of [["student", student1], ["the student themself", cookieA], ["technician", tech], ["warden", warden]] as const) {
       const res = await look(a, { reason: REASON }, cookie);
       expect(res.status, who).toBe(403);
@@ -446,7 +458,7 @@ describe("staff notes", () => {
     for (const bad of [{}, { text: "" }, { text: "ab" }, { text: "x".repeat(1001) }, { text: { $ne: "" } }]) expect((await note(a, bad)).status, JSON.stringify(bad).slice(0, 30)).toBe(400);
   });
   it("SEC-04: a note is refused without a session, to other roles, from another site, and about somebody who is not a student", async () => {
-    expect((await note(a, { text: `${MARK} refused note.` }, undefined)).status).toBe(401);
+    expect((await note(a, { text: `${MARK} refused note.` }, NOBODY)).status).toBe(401);
     for (const [who, cookie] of [["student", student1], ["technician", tech], ["warden", warden]] as const) expect((await note(a, { text: `${MARK} refused note.` }, cookie)).status, who).toBe(403);
     expect((await note(a, { text: `${MARK} refused note.` }, admin, "https://evil.example")).status).toBe(403);
     for (const id of ["test-admin", "test-tech1", "no-such-student"]) expect((await note(id, { text: `${MARK} refused note.` })).status, id).toBe(404);
@@ -465,7 +477,7 @@ describe("suspending an account", () => {
   });
   it("SEC-04: suspending is refused without a session, to other roles and from another site; staff cannot be suspended from here", async () => {
     const body = { suspended: true, reason: `${MARK} refused` };
-    expect((await suspend(b, body, undefined)).status).toBe(401);
+    expect((await suspend(b, body, NOBODY)).status).toBe(401);
     for (const [who, cookie] of [["student", student1], ["technician", tech], ["warden", warden]] as const) expect((await suspend(b, body, cookie)).status, who).toBe(403);
     expect((await suspend(b, body, admin, "https://evil.example")).status).toBe(403);
     for (const id of ["test-admin", "test-tech1", "test-warden", "no-such-student"]) expect((await suspend(id, body)).status, id).toBe(404);
@@ -517,7 +529,7 @@ describe("a new starting password", () => {
     expect((await users.get({ userId: a })).labels).toEqual(["student"]);
   });
   it("SEC-04: it is refused without a session, to other roles and from another site; staff accounts cannot be given one from here", async () => {
-    expect((await reset(a, PASSWORD.aAgain, undefined)).status).toBe(401);
+    expect((await reset(a, PASSWORD.aAgain, NOBODY)).status).toBe(401);
     for (const [who, cookie] of [["student", student1], ["the student themself", cookieA], ["technician", tech], ["warden", warden]] as const) expect((await reset(a, PASSWORD.aAgain, cookie)).status, who).toBe(403);
     expect((await reset(a, PASSWORD.aAgain, admin, "https://evil.example")).status).toBe(403);
     for (const id of ["test-admin", "test-tech1", "test-warden", "no-such-student"]) expect((await reset(id, PASSWORD.aAgain)).status, id).toBe(404);
@@ -552,7 +564,7 @@ describe("moving a student to another room", () => {
 
   it("SEC-04: a move is refused without a session, to other roles, from another site and for somebody who is not a student", async () => {
     const body = { roomId: room2, bedId: bedIdOf(room2, "A") };
-    expect((await move(a, body, undefined)).status).toBe(401);
+    expect((await move(a, body, NOBODY)).status).toBe(401);
     for (const [who, cookie] of [["student", student1], ["technician", tech], ["warden", warden]] as const) expect((await move(a, body, cookie)).status, who).toBe(403);
     expect((await move(a, body, admin, "https://evil.example")).status).toBe(403);
     for (const id of ["test-admin", "test-tech1", "no-such-student"]) expect((await move(id, body)).status, id).toBe(404);
