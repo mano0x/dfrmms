@@ -211,6 +211,25 @@ const TABLES = [
     ],
   },
   {
+    // "Me too" (Phase 4, Step C): which student joined which report about a
+    // shared area, and when. One row per student and report; the unique index
+    // refuses a second. Only the number of rows of a report is ever shown.
+    id: "report_followers",
+    name: "Report followers",
+    columns: [
+      text("reportId", 36, true),
+      text("followerId", 36, true),
+      text("dormitoryId", 36),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "reportId", type: TablesDBIndexType.Key, columns: ["reportId"] },
+      // For the hourly limit and for "the reports I joined".
+      { key: "followerId", type: TablesDBIndexType.Key, columns: ["followerId"] },
+      { key: "follower_unique", type: TablesDBIndexType.Unique, columns: ["reportId", "followerId"] },
+    ],
+  },
+  {
     // Failed sign-in counters for brute-force protection. The row ID is a
     // hash of the email address, so no address is stored here.
     id: "auth_attempts",

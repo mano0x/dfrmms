@@ -33,6 +33,8 @@ export type ReportParties = {
   locationType?: string | null;
   area?: string | null;
   assignedToId: string | null;
+  /** The status, when the caller knows it. Needed only to tell the students who joined a report ("Me too") that it changed. */
+  status?: string | null;
 };
 
 export type ReportMessage = { type: string; title: string; body: string; link: string };
@@ -66,10 +68,15 @@ function statusTitleForResident(from: string | null | undefined, to: string | nu
   return "The status of your report changed";
 }
 
+/** How the new status is said to a student who joined a report. They cannot confirm a repair, so "repaired" is said plainly. */
+const FOLLOWER_STATUS: Record<string, string> = { open: "waiting for a technician", assigned: "with a technician", "in-progress": "being repaired", resolved: "repaired", closed: "closed" };
+
 /**
  * The messages for the changes made to one report in one request.
  * `before` and `after` are the report before and after the request.
- * `administratorIds` is needed only for a new report.
+ * `administratorIds` is needed only for a new report. `followerIds` are
+ * the students who pressed "Me too" on the report: they are told when its
+ * status changes, and nothing else.
  */
 export function notificationsForChanges(
   changes: readonly ReportChange[],
@@ -77,6 +84,7 @@ export function notificationsForChanges(
   after: ReportParties,
   actorId: string,
   administratorIds: readonly string[] = [],
+  followerIds: readonly string[] = [],
 ): Outgoing[] {
   const out: Outgoing[] = [];
   const resident = after.studentId;
@@ -170,6 +178,13 @@ export function notificationsForChanges(
       }
     }
     // "edited": a resident can edit only while nobody is assigned and nothing was triaged, so there is nobody to tell.
+  }
+  // "Me too": whoever joined the report hears that its status changed, whatever kind of change caused it. The
+  // message names the report and its place, never the person who sent it or anybody else who joined.
+  if (followerIds.length && before.status && after.status && before.status !== after.status) {
+    for (const followerId of followerIds) {
+      tell(followerId, { type: "fault-joined", title: "A report you joined has changed", body: `${quoted(after.title)} in ${place(after)} is now ${FOLLOWER_STATUS[after.status] ?? statusName(after.status)}.`, link: PAGE.resident });
+    }
   }
   return out;
 }

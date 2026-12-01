@@ -12,8 +12,8 @@ asked how to update the live site, the owner chose "Database and merge, no
 tests" (section 10). The pages were looked at in a browser with made-up
 reports that a script put into the page, and once, reading only, with the
 real database. Merged into `main` and deployed on 2026-12-01 with the
-owner's word, **without the server tests having been run**. Steps C and D
-of Phase 4 are not built.
+owner's word, **without the server tests having been run**. Step C is written
+(`docs/me-too.md`); Step D of Phase 4 is not built.
 
 ## 1. What the owner asked for
 
@@ -338,8 +338,8 @@ reader.
   texts of notifications are English and are stored as written.
 - The technician's page is still English, except its history list.
 - The Lithuanian text is an unchecked draft (D44).
-- "Me too" (Step C), "Rejected" and closing with a reason (Step D) are not
-  built.
+- "Me too" is Step C (`docs/me-too.md`). "Rejected" and closing with a
+  reason (Step D) are not built.
 
 ## How it works in ten lines
 

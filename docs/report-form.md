@@ -9,8 +9,8 @@ Status on 2026-12-01: written; unit tests, lint, type-check and build pass;
 the form was looked at in a browser with a test student at 1440 px and 360
 px, in English and Lithuanian, and no report was sent. The three additions to the database were made on 2026-12-01 with the
 owner's word (section 8). The server tests passed on 2026-12-01 (section
-9). Merged into `main` and deployed on 2026-12-01 with the owner's word. Step B is written (`docs/report-tracking.md`); Steps C and D of Phase 4
-are not built.
+9). Merged into `main` and deployed on 2026-12-01 with the owner's word. Steps B and C are written (`docs/report-tracking.md`, `docs/me-too.md`); Step D of Phase 4
+is not built.
 
 ## 1. What the owner asked for
 
@@ -210,8 +210,9 @@ the "Call" button was not pressed.
 - The server's refusals are English, also for a reader of Lithuanian.
 - "My reports", messages and the visit time are Step B
   (`docs/report-tracking.md`).
-- "Me too", "Rejected" and closing with a reason are Steps C and D and are
-  not built.
+- "Me too" is Step C (`docs/me-too.md`): for a shared area the form now
+  lists the reports that are already open there.
+- "Rejected" and closing with a reason are Step D and are not built.
 - The Lithuanian text is an unchecked draft (D44).
 
 ## How it works in ten lines

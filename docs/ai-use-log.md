@@ -1034,3 +1034,40 @@ the declaration as well.
   every refusal of the server.
 - The tests can still be run later; they use test accounts only and remove
   what they create.
+
+## 2026-12-01: Phase 4, Step C ("Me too")
+
+**Module:** fault reports, shared areas.
+
+**What happened**
+
+- The author chose "No, start Step C" over a run of the server tests. The
+  AI built the step and kept saying, in the documents, that the server
+  tests of Steps B and C are not run.
+- The AI wrote the rule first: which reports another student may see, in
+  which short form, and who may join. It decided the open details and
+  wrote them down as D70.
+- It added a sentence to the form that tells a student who can see the
+  title of a report about a shared area. Nobody had asked for it; the AI
+  judged that showing a title to other students without saying so would
+  be wrong.
+- It kept the read of "who joined" apart from the change of a report, so
+  that a failure of the new table cannot stop a repair from being saved.
+- It ran the read-only database check (one new table) and did not run the
+  set-up.
+- One of its own new unit tests failed because the test was written too
+  loosely. The AI tightened the test and changed no code.
+- For a look at the pages it used made-up reports inside the browser and
+  says so.
+
+**What the author must be able to say**
+
+- Step C is written and unit-tested. Nobody can join a report until the
+  new table is in the database, and the step must not go to the live site
+  before that.
+- Other students see the title, the category, the status and the day of a
+  report about a shared area, and never the sender. Why that is
+  acceptable, and what the form tells the sender (the first two questions
+  at the end of `docs/me-too.md`).
+- A join cannot be taken back, and why.
+- The server tests of Steps B and C are written and not run.

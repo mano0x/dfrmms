@@ -30,7 +30,8 @@ import { DEFAULT_SORT, EMPTY_SUMMARY, filterProblem, overdueCutoffs, reportFilte
 import { PRIORITY_VALUES, type Priority } from "../maintenance";
 import { EMERGENCY_REPORT_LIMIT, REPORT_LIMIT, reportLimitProblem, windowStart } from "../abuse-limits";
 import { oneAtATime } from "./limiter";
-import { bedProblem, storedBed, storedLocation } from "../fault-location";
+import { bedProblem, isSharedArea, storedBed, storedLocation } from "../fault-location";
+import { followerIdsOf } from "./followers";
 import { NEW_HOURS } from "../admin-today";
 import { recordEvent } from "./events";
 import { canReadMessages } from "../report-messages";
@@ -198,8 +199,10 @@ export async function change(report: ReportDTO, actor: Author, changes: Record<s
   // The seven days for the resident's answer start whenever the report is marked as resolved.
   const data = kept.status === "resolved" ? { ...kept, resolvedAt: now } : kept;
   const after = { ...report, ...data, autoClosed: false, updatedAt: now } as ReportDTO;
+  // The students who pressed "Me too" on a report about a shared area hear that its status changed. They are read only then.
+  const followers = after.status !== report.status && isSharedArea(report) ? await followerIdsOf(report.id) : [];
   // The people concerned are told in the same transaction: the change, its history and its messages are saved together.
-  const messages = notificationsForChanges(entries, report, after, actor.id, administrators);
+  const messages = notificationsForChanges(entries, report, after, actor.id, administrators, followers);
   await inTransaction(async (transactionId) => {
     await adminServices().tablesDB.updateRow({ ...reportTable, rowId: report.id, transactionId, data: { ...data, updatedAt: now } });
     for (const entry of entries) await logRow(transactionId, report, actor, entry, now);

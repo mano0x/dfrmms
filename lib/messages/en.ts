@@ -1005,6 +1005,28 @@ export const en = {
   "visit.error.state": "The state of the visit code could not be loaded.",
   "visit.error.make": "The visit code could not be made. Please try again.",
   "visit.error.report": "The report could not be loaded. Please try again.",
+  // Phase 4, Step C: "Me too" for reports about shared areas.
+  "metoo.title": "Already reported in this area",
+  "metoo.intro": "These reports about this area in your dormitory are not finished yet. If your fault is in the list, press \"Me too\". Then you do not need to send a new report.",
+  "metoo.loading": "Looking for reports about this area…",
+  "metoo.failed": "The reports about this area could not be loaded. You can still send your report.",
+  "metoo.empty": "No open report about this area yet. Send yours with this form.",
+  "metoo.list": "Open reports about this area",
+  "metoo.button": "Me too",
+  "metoo.button.label": "Me too: {title}",
+  "metoo.mine": "Your report",
+  "metoo.joined": "You joined",
+  "metoo.done": "You joined this report. You are told when its status changes. You do not need to send a new report.",
+  "metoo.joinFailed": "You could not be added to this report. Please try again.",
+  "metoo.count.one": "{count} student joined",
+  "metoo.count.many": "{count} students joined",
+  "metoo.visible": "Students of your dormitory can see the title, the category and the status of a report about a shared area. They never see who sent it.",
+  "mine.joined.title": "Reports I joined",
+  "mine.joined.intro": "Reports of other students about shared areas that you joined with \"Me too\". You are told when their status changes.",
+  "queue.joined": "Also reported by",
+  "queue.joined.none": "Nobody else",
+  "queue.joined.one": "{count} more student (Me too)",
+  "queue.joined.many": "{count} more students (Me too)",
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -7,7 +7,7 @@ import { dateLocaleOf } from "@/lib/locale";
 import { canEditReport as mayEdit } from "@/lib/access";
 import { CATEGORY_VALUES, CLASSIFICATION_VALUES, STATUS_VALUES, type Status } from "@/lib/maintenance";
 import { useReportList } from "@/lib/useReportList";
-import { createReport, editReport, errorMessage, photoUrl, uploadPhoto, type Report } from "@/lib/reports";
+import { createReport, editReport, errorMessage, fetchJoinedReports, photoUrl, uploadPhoto, type Report, type SharedReport } from "@/lib/reports";
 import { Timeline } from "@/components/Timeline";
 import { RepairAnswer } from "@/components/RepairAnswer";
 import { EntryChoice, VisitCode } from "@/components/VisitCode";
@@ -15,6 +15,7 @@ import { LocationChoice } from "@/components/LocationChoice";
 import { UrgencyCards } from "@/components/UrgencyCards";
 import { ReportSteps, StepsLine } from "@/components/ReportSteps";
 import { ReportMessages } from "@/components/ReportMessages";
+import { SharedReportLine, SharedReports } from "@/components/SharedReports";
 import type { FaultArea } from "@/lib/fault-location";
 import { statusWord, whatHappensNext } from "@/lib/plain-words";
 import type { MessageKey } from "@/lib/messages/en";
@@ -51,6 +52,9 @@ const formOf = (report: Report): ReportFormValues => ({
  * is Step B (docs/report-tracking.md): the list, and for one report its
  * steps with the present one marked, the technician and the planned visit,
  * the messages with the dormitory office, "Is it fixed?" and the history.
+ * Step C (docs/me-too.md): for a shared area the form lists the reports
+ * that are already open there, with "Me too"; "My reports" also lists the
+ * reports the student joined.
  *
  * The page decides nothing about access: the server returns only this
  * student's own reports and checks every change again.
@@ -76,6 +80,9 @@ export default function StudentDashboard() {
   const [editError, setEditError] = useState("");
   const [editForm, setEditForm] = useState<ReportFormValues>(emptyReportForm);
   const [editPhoto, setEditPhoto] = useState<File | null>(null);
+  // The reports of other students that this student joined with "Me too". They are shown in a short form and cannot be opened.
+  const [joinedReports, setJoinedReports] = useState<SharedReport[]>([]);
+  const [joinedVersion, setJoinedVersion] = useState(0);
 
   // Name, dormitory and room come from the signed-in user's profile.
   const userProfile = user;
@@ -99,6 +106,16 @@ export default function StudentDashboard() {
       active = false;
     };
   }, [user, role]);
+
+  // Read when the page opens and again after each "Me too". If it fails, the section is simply not shown.
+  useEffect(() => {
+    if (!user || role !== "student") return;
+    let active = true;
+    fetchJoinedReports().then((list) => active && setJoinedReports(list)).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user, role, joinedVersion]);
 
   const handleSubmit = async () => {
     // The first thing that is missing, in the reader's language. The server checks everything again.
@@ -292,6 +309,9 @@ export default function StudentDashboard() {
 
               <LocationChoice name="fault-location" location={form.location} area={form.area as FaultArea | ""} bedLetter={bedLetter} onLocation={(value) => set("location", value)} onArea={(value) => set("area", value)} />
 
+              {/* "Me too": the reports that are already open for the chosen shared area (lib/me-too.ts). */}
+              {form.location === "shared" && form.area && <SharedReports key={form.area} area={form.area} onJoined={() => setJoinedVersion((v) => v + 1)} />}
+
               {asksAboutEntry(form.location) && <EntryChoice name="entry-allowed" value={form.entryAllowed} onChange={(value) => set("entryAllowed", value)} />}
 
               <Field label={t("report.field.description")} required htmlFor="description">
@@ -426,6 +446,22 @@ export default function StudentDashboard() {
             <div className="mt-4 text-center">
               <button type="button" className={btn.secondary} disabled={list.loadingMore} onClick={list.loadMore}>{t("mine.older")}</button>
             </div>
+          )}
+
+          {/* The reports of other students that this student joined with "Me too": the short form only, nothing to open. */}
+          {joinedReports.length > 0 && (
+            <section aria-labelledby="joined-reports-title" className="mt-8">
+              <h2 id="joined-reports-title" className="text-base font-semibold text-ink">{t("mine.joined.title")}</h2>
+              <p className="mt-1 text-sm text-ink-2">{t("mine.joined.intro")}</p>
+              <ul className="mt-3 space-y-2">
+                {joinedReports.map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+                    <SharedReportLine report={r} />
+                    <Tag>{word("area", r.area)}</Tag>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
         </div>
       )}

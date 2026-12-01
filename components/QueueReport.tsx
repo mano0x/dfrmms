@@ -1,12 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { dueOf, waitingMessage } from "@/lib/admin-today";
 import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
 import { PRIORITY_VALUES, allowedNextStatuses, priorityForClassification, type Priority, type Status } from "@/lib/maintenance";
 import { momentLabel, placeLine, valueWord } from "@/lib/queue-words";
-import { assignTechnician, changeStatus, errorMessage, overridePriority, photoUrl, planVisit, removeVisitPlan, type Report } from "@/lib/reports";
+import { assignTechnician, changeStatus, errorMessage, fetchJoinedCount, overridePriority, photoUrl, planVisit, removeVisitPlan, type Report } from "@/lib/reports";
+import { isSharedArea } from "@/lib/fault-location";
 import { VISIT_MAX_DAYS, clockParts, clockToUtc, planObstacle, timeFault, visitState } from "@/lib/visit-time";
 import type { MessageKey } from "@/lib/messages/en";
 import { EntryAuthorise } from "@/components/EntryAuthorise";
@@ -58,6 +59,17 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
   const planned = report.visitAt ? clockParts(new Date(report.visitAt)) : null;
   const [visitDay, setVisitDay] = useState(planned?.date ?? "");
   const [visitTime, setVisitTime] = useState(planned?.time ?? "");
+  // "Me too": how many other students joined a report about a shared area. A number from the server, never names. Null until it is known.
+  const shared = isSharedArea(report);
+  const [joinedCount, setJoinedCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!shared) return;
+    let active = true;
+    fetchJoinedCount(report.id).then((count) => active && setJoinedCount(count)).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [report.id, shared]);
 
   // Run one change; show a message if it fails. The page reads the list and the counts again afterwards.
   const run = async (action: () => Promise<Report>) => {
@@ -142,6 +154,12 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
             ) : (report.studentName || "—")}
           </dd>
         </div>
+        {shared && (
+          <div className={fact}>
+            <dt className="text-ink-2">{t("queue.joined")}</dt>
+            <dd className="font-medium text-ink">{joinedCount === null ? "—" : joinedCount === 0 ? t("queue.joined.none") : t(joinedCount === 1 ? "queue.joined.one" : "queue.joined.many", { count: joinedCount })}</dd>
+          </div>
+        )}
         <div className={fact}><dt className="text-ink-2">{t("queue.mayEnter")}</dt><dd className="font-medium text-ink">{report.entryAllowed ? t("queue.yes") : t("queue.no")}</dd></div>
         <div className={fact}><dt className="text-ink-2">{t("queue.submitted")}</dt><dd className="text-right font-medium text-ink">{momentLabel(report.createdAt, dateLocale)}{waiting && <span className="block text-xs font-normal text-ink-2">{t(waiting.key, { count: waiting.count })}</span>}</dd></div>
         <div className={fact}>

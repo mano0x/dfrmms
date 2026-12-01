@@ -76,6 +76,8 @@ export const SETTINGS = {
   staffMessagesPerHour: 60,
   /** A visit can be planned at most this many days ahead. */
   visitPlanMaxDays: 60,
+  /** How often one student can press "Me too" in any 60 minutes (Phase 4, Step C, D70). */
+  meTooPerHour: 20,
 
   /* ---------------- Proof of a repair visit (D35, D37) ---------------- */
 

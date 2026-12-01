@@ -254,8 +254,31 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
   read-only look at the box of messages.
 - [ ] The owner looked at the pages.
 
-Step C ("Me too") and Step D ("Rejected", closing with a reason): not
-started.
+**Step C, "Me too": written on 2026-12-01.** Module document
+`docs/me-too.md`; choices D70; requirements FR-REP-17 to 20.
+
+- [x] Rules as pure functions with unit tests (`lib/me-too.ts`; 25 tests in
+  `tests/unit/me-too.test.ts`).
+- [x] Server: the list for an area, joining, the number, "Reports I
+  joined" (`lib/server/me-too.ts`, `lib/server/followers.ts`, routes
+  `/api/reports/shared` and `/api/reports/[id]/me-too`); those who joined
+  are told when the status changes.
+- [x] Pages in both languages: the box on the report form, "Reports I
+  joined" in "My reports", the number in the queue's panel.
+- [x] Looked at in a browser at desktop width and 360 px, in English and
+  Lithuanian, **with made-up reports put into the page by a script**.
+  Nothing was sent to the server. The number in the panel was not looked
+  at.
+- [x] `tests/api/me-too.test.ts` written (19 tests). Not run.
+- [x] `docs/me-too.md`, `docs/requirements.md`, `docs/data-inventory.md`,
+  `docs/ai-use-log.md`, D70.
+- [ ] Database: 1 addition (the table `report_followers`), shown by `npm
+  run appwrite:check` on 2026-12-01 (log below). **Not made.** Waits for
+  the owner's word. **Not to be merged into `main` before it is made.**
+- [ ] Server tests run.
+- [ ] The owner looked at the pages.
+
+Step D ("Rejected", closing with a reason): not started.
 
 Built inside this phase from the earlier plan: "Me too" covers the linking
 of duplicate reports (FR-UX-12); the visit time (FR-UX-08).
@@ -564,3 +587,8 @@ is its own step.
 | 2026-12-01 | Step B: one look with the real database, local development server, test administrator, **reading only** | One report of the queue opened; `GET /api/reports/<id>/messages` answered 200 and the box showed "No messages yet."; "Planned visit" showed "no time is planned". No button that changes anything was pressed. The sign-in of the test account wrote its usual log entry |
 | 2026-12-01 | Merged into `main` with the owner's word ("Database and merge, no tests"). `main` on GitHub moved forward from `4822bfb` to `bca0129`, the tip of `dfrmms-upgrade`; a fast-forward, nothing overwritten. Vercel built and published it | The new version answered after about one minute (the watcher's fifth try, 12 seconds apart): the address `/api/reports/x/messages` answered 404 before and 401 after. **Went live with this:** "Edit details" for a student, Step A (the report form) and Step B (my reports, visit time, messages) |
 | 2026-12-01 | The live site `https://www.dfrmms.space` checked from outside, without signing in; nothing was changed | Health page: ok, backend ok, both settings and all four secrets "set". The first page 200; `/login`, `/student`, `/admin` redirect (307) without a sign-in; `/api/reports`, `/api/reports/x/messages`, `/api/reports/x/history`, `/api/notifications` answer 401 without a sign-in; a POST to the messages address from another site is refused (403). The headers Content-Security-Policy, Strict-Transport-Security, X-Frame-Options DENY and X-Content-Type-Options are sent. **Not checked on the live site:** signing in, sending a report, writing a message, setting a visit time. `npm run test:api` was **not run** before or after |
+| 2026-12-01 | The plan of the next work given to the owner (server tests; a look with a real test report; Step C; Step D; Phase 5; Phase 7; the documents). Asked whether to start with the server tests | **The owner: "No, start Step C".** The server tests of Step B stay not run |
+| 2026-12-01 | Step C of Phase 4 written (`docs/me-too.md`, D70, FR-REP-17 to 20) | The list of open reports for a shared area on the form, "Me too", the number who joined, the notifications for those who joined, "Reports I joined". Nothing of it is in the database yet |
+| 2026-12-01 | Step C: `npm run appwrite:check` on `6afa1cbf000cec97cead` (reads only) | 284 present, 1 addition missing, printed on 2 lines: table `report_followers` with 4 columns and 3 indexes. **Nothing changed.** `npm run appwrite:setup` not run: it waits for the owner's word |
+| 2026-12-01 | Step C: `npm test`, lint, type-check, build | **749 of 749** over 28 files (25 new). The new file's first run was 24 of 25: one check of the test itself matched a word in a comment and was replaced by an exact check; no code was changed for it. Lint 0 errors, 2 older warnings; type-check and build pass. `npm run test:api` **not run** |
+| 2026-12-01 | Step C: browser check, local development server, signed in as the test student | The page was shown **made-up reports by a script in the page; no request about a shared area or a join reached the server, and nothing was written**. Seen: the box "Already reported in this area" for the kitchen with "Me too", "Your report" and "You joined"; a press of "Me too"; "Reports I joined"; 360 px and Lithuanian without sideways scrolling, every button at least 44 px. After the script was gone, the real address `/api/reports/shared?joined=1` answered 500 on the local server, because the table does not exist; the page shows nothing in that place. The sign-in of the test account wrote its usual log entry |

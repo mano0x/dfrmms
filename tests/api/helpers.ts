@@ -61,6 +61,9 @@ export async function removeReport(reportId: string) {
   // The messages about the report (Phase 4, Step B). A project without that table yet has none.
   const messages = await tablesDB.listRows({ databaseId: "dfrmms", tableId: "report_messages", queries: [Query.equal("reportId", reportId), Query.limit(500)] }).catch(() => ({ rows: [] }));
   for (const row of messages.rows) await tablesDB.deleteRow({ databaseId: "dfrmms", tableId: "report_messages", rowId: row.$id }).catch(() => {});
+  // The students who joined the report with "Me too" (Phase 4, Step C). A project without that table yet has none.
+  const followers = await tablesDB.listRows({ databaseId: "dfrmms", tableId: "report_followers", queries: [Query.equal("reportId", reportId), Query.limit(500)] }).catch(() => ({ rows: [] }));
+  for (const row of followers.rows) await tablesDB.deleteRow({ databaseId: "dfrmms", tableId: "report_followers", rowId: row.$id }).catch(() => {});
   if (report?.photoFileId) await removePhoto(report.photoFileId);
   await tablesDB.deleteRow({ databaseId: "dfrmms", tableId: "fault_reports", rowId: reportId }).catch(() => {});
 }

@@ -9,6 +9,7 @@ import type { HistoryDTO, ReportDTO, ReportPage } from "./server/reports"; // ty
 import type { ReportFilter, ReportSummary } from "./report-list";
 import type { CodeView, EntryMode } from "./visit";
 import type { MessageView } from "./report-messages";
+import type { SharedReportView } from "./me-too";
 
 export type Report = ReportDTO;
 export type LogEntry = HistoryDTO;
@@ -75,6 +76,18 @@ export const fetchMessages = (reportId: string) => api<MessageThread>(messagesUr
 /** Add a message. It cannot be changed or removed afterwards. */
 export const sendMessage = async (reportId: string, text: string) =>
   (await api<{ message: ReportMessage }>(messagesUrl(reportId), { method: "POST", body: { text } })).message;
+
+/* ---------- "Me too": reports about shared areas ---------- */
+
+export type SharedReport = SharedReportView;
+/** The unfinished reports about one shared area of the student's own dormitory, in the short form (never who reported). */
+export const fetchSharedReports = async (area: string) => (await api<{ reports: SharedReport[] }>(`/api/reports/shared?area=${encodeURIComponent(area)}`)).reports;
+/** The reports this student joined with "Me too". */
+export const fetchJoinedReports = async () => (await api<{ reports: SharedReport[] }>("/api/reports/shared?joined=1")).reports;
+/** "Me too": join a report. Nothing is sent but the report's ID in the address. */
+export const joinReport = (reportId: string) => api<{ joined: true; joinedCount: number }>(`/api/reports/${encodeURIComponent(reportId)}/me-too`, { method: "POST", body: {} });
+/** For staff: how many students joined a report. */
+export const fetchJoinedCount = async (reportId: string) => (await api<{ joinedCount: number }>(`/api/reports/${encodeURIComponent(reportId)}/me-too`)).joinedCount;
 
 export const fetchTimeline = async (reportId: string) =>
   (await api<{ history: LogEntry[] }>(`/api/reports/${encodeURIComponent(reportId)}/history`)).history;
