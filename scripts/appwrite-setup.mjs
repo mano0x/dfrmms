@@ -96,6 +96,8 @@ const TABLES = [
       text("specialization", 80),
       // The one dormitory a warden runs (Phase 1 of the upgrade). Empty for every other role.
       text("wardenDormitoryId", 36),
+      // Fast mode, section 4 (Staff): since when a warden or a technician is on leave. Empty when they are not, and for every other role.
+      date("onLeaveAt"),
       // Phase 3 of the upgrade: what is kept about a student. Empty for every other role.
       text("studentNumber", 20),
       text("university", 80),

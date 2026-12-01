@@ -17,7 +17,8 @@ import { ReportMessages } from "@/components/ReportMessages";
 import { Timeline } from "@/components/Timeline";
 import { Alert, Icon, Spinner, btn, cx, inputCls, selectCls } from "@/components/ui";
 
-export type QueueTechnician = { id: string; name: string };
+/** A technician of "Assign to". `onLeave` is true when the office marked them as on leave: they get no new work (lib/staff.ts). */
+export type QueueTechnician = { id: string; name: string; onLeave?: boolean };
 
 /** A change that waits for the administrator's "yes": what it is, in words, and what it does. */
 type Pending = { where: "status" | "technician" | "urgency" | "visit"; text: string; apply: () => Promise<Report> };
@@ -246,6 +247,8 @@ export function QueueReport({ report, technicians, jobs, onChanged, onClose, tit
                 {technicians.map((tech) => {
                   // Beside each name: how many unfinished jobs that technician has now, counted by the server.
                   const count = jobs?.[tech.id] ?? 0;
+                  // A technician on leave is shown and cannot be chosen, except the one the report already has. The server refuses it too.
+                  if (tech.onLeave) return <option key={tech.id} value={tech.id} disabled={tech.id !== report.assignedToId}>{t("queue.assign.onLeave", { name: tech.name })}</option>;
                   return <option key={tech.id} value={tech.id}>{jobs ? t(count === 0 ? "queue.assign.jobs.none" : count === 1 ? "queue.assign.jobs.one" : "queue.assign.jobs.many", { name: tech.name, count }) : tech.name}</option>;
                 })}
               </select>

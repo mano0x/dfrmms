@@ -100,7 +100,7 @@ const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
 /* The administrator's part, after the owner's prototype (D64)         */
 /* ------------------------------------------------------------------ */
 
-export type PlannedSlug = "staff" | "cleaning" | "notices" | "payments" | "statistics";
+export type PlannedSlug = "cleaning" | "notices" | "payments" | "statistics";
 
 /**
  * A section of the administrator's part that is planned and not built. Its
@@ -112,7 +112,7 @@ export type PlannedSlug = "staff" | "cleaning" | "notices" | "payments" | "stati
 export type PlannedSection = { slug: PlannedSlug; href: string; label: MessageKey; what: MessageKey; phase: number; parked: boolean };
 
 export const PLANNED_SECTIONS: readonly PlannedSection[] = [
-  { slug: "staff", href: "/admin/staff", label: "nav.staff", what: "planned.staff.what", phase: 6, parked: true },
+
   { slug: "cleaning", href: "/admin/cleaning", label: "nav.cleaning", what: "planned.cleaning.what", phase: 8, parked: true },
   { slug: "notices", href: "/admin/notices", label: "nav.notices", what: "planned.notices.what", phase: 7, parked: false },
   { slug: "payments", href: "/admin/payments", label: "nav.payments", what: "planned.payments.what", phase: 10, parked: true },
@@ -132,7 +132,8 @@ const planned = (slug: PlannedSlug): Tab => ({ href: plannedSection(slug).href, 
 const ADMIN_TABS: readonly Tab[] = [
   { href: "/admin", label: "nav.reportsQueue" },
   { href: "/admin/students", label: "nav.students" },
-  planned("staff"),
+  // Built in fast mode, section 4 (docs/staff.md). Until then it was a planned section.
+  { href: "/admin/staff", label: "nav.staff" },
   { href: "/admin/accommodation", label: "nav.roomsAndResidents" },
   planned("cleaning"),
   planned("notices"),

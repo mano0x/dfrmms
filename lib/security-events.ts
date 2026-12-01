@@ -16,7 +16,7 @@ import type { Actor } from "./access";
 
 export const SECURITY_EVENT_TYPES = [
   "sign-in", "sign-in-failed", "sign-in-locked", "sign-out",
-  "account-created", "account-changed", "account-suspended", "account-reactivated", "password-changed", "password-reset",
+  "account-created", "account-changed", "account-suspended", "account-reactivated", "password-changed", "password-reset", "staff-leave",
   "access-refused", "origin-refused", "rate-limited",
   "identity-viewed", "contact-viewed", "phone-viewed", "reports-exported",
   "allocation-created", "allocation-changed", "reference-data-changed",
@@ -39,6 +39,7 @@ export const SECURITY_EVENT_LABEL: Record<SecurityEventType, string> = {
   "account-reactivated": "Account reactivated",
   "password-changed": "Password changed by the person",
   "password-reset": "New starting password set by an administrator",
+  "staff-leave": "Staff member marked as on leave or as available",
   "access-refused": "Access refused",
   "origin-refused": "Request from another site refused",
   "rate-limited": "Limit reached",

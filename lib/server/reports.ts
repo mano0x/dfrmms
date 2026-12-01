@@ -41,6 +41,7 @@ import { clockToUtc, planEnds, planProblem, timeProblem, visitTimeSchema } from 
 import { MAX_PARTS_PER_DAY, needPartsProblem, partsArrivedProblem, partsEnd, partsInputSchema } from "../parts";
 import { canCallStudent } from "../call-student";
 import { READ_UNAVAILABLE_MESSAGE, readFailure } from "../queue-extras";
+import { assignOnLeaveProblem } from "../staff";
 
 
 export type ReportDTO = {
@@ -711,6 +712,9 @@ export async function assignTechnician(actor: Actor, reportId: string, technicia
     // the request: it is the technician account's current name.
     const profile = await getProfile(technicianId);
     if (!profile || profile.role !== "technician") throw new HttpError(400, "Choose a valid technician.");
+    // A technician on leave gets no new work (lib/staff.ts). Leaving the report with the technician it has is not new work.
+    const onLeave = assignOnLeaveProblem(profile, report.assignedToId);
+    if (onLeave) throw new HttpError(409, onLeave);
     technician = { id: profile.id, name: (await currentNames()).get(profile.id) || profile.name };
   }
 

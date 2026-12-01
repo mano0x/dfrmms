@@ -113,6 +113,11 @@ export const SETTINGS = {
    */
   exportSeparator: ";",
 
+  /* ---------------- Staff (fast mode, section 4, D80) ---------------- */
+
+  /** How often one administrator can mark staff as on leave or available in any 60 minutes. Each change tells the person and is logged. */
+  staffLeaveChangesPerHour: 30,
+
   /* ---------------- Students and profiles (Phase 3, D63) ---------------- */
 
   /** Students all administrators together can add in any 60 minutes. Far above normal use; it stops a runaway script or a stolen session. */

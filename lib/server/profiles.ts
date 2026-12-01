@@ -17,6 +17,8 @@ export type Profile = {
   specialization: string | null;
   /** The dormitory a warden runs. Null for every other role. */
   wardenDormitoryId: string | null;
+  /** Since when a warden or a technician is on leave (lib/staff.ts). Null when they are not, and for every other role. */
+  onLeaveAt: string | null;
   createdAt: string | null;
 };
 
@@ -29,6 +31,7 @@ export function toProfile(row: any): Profile {
     role: row.role,
     specialization: row.specialization ?? null,
     wardenDormitoryId: row.role === "warden" ? row.wardenDormitoryId ?? null : null,
+    onLeaveAt: row.role === "warden" || row.role === "technician" ? row.onLeaveAt ?? null : null,
     createdAt: row.createdAt ?? null,
   };
 }
