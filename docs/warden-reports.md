@@ -6,12 +6,12 @@ FR-WAR-08. Everything under a heading exists in the code. Section 9 says
 exactly which tests were run and what was not tested.
 
 Status on 2026-12-01: written; unit tests, lint, type-check and build pass.
-**The three additions to the database are not made** (section 8), so a
-warden cannot check a report yet and the warden's first view cannot be
-read from a real database. **The server tests are written and not run.**
+The three additions to the database were made on 2026-12-01 with the
+owner's word (section 8). **The server tests are written and not run.**
 The pages were looked at in a browser with made-up reports that a script
-put into the page; nothing was sent to the server. Not merged into `main`,
-not deployed. Steps B, C and D of Phase 5 are not built.
+put into the page, and the warden's list was read once from the real
+database. No real report has been checked or rejected by a warden yet.
+Not merged into `main`, not deployed. Steps B, C and D of Phase 5 are not built.
 
 ## 1. What the owner asked for
 
@@ -158,10 +158,16 @@ before anything of it is produced.
 No column is changed in kind or dropped, no value is removed, no existing
 row is changed.
 
-**Not made.** It waits for the owner's word. Until then the warden's first
-view and the check itself fail on a real database; reading the other two
-views, one report and its messages already works, and nothing that worked
-before is touched.
+**Made on 2026-12-01** with the owner's word ("Yes, add them"). The script
+reported 3 created. Read back the same day: the check says 297 present and
+none missing; both columns are optional and empty on all six existing
+reports; the list of statuses of a report still holds its five values; the
+list of history kinds holds its fifteen old values and "reviewed"; no
+report was changed (the newest change to a report is of 2026-11-30).
+
+The read-back also showed that **the only warden account in the project is
+the test warden**. Before a real warden can use the page, an administrator
+has to make a warden account and choose its dormitory (Phase 1).
 
 ## 9. Tests
 
@@ -226,13 +232,18 @@ nothing sent before "Yes, save it", then the status "Checked by the
 warden" and the report gone from the view); "Not a fault" at 360 px and in
 Lithuanian (the field, the waiting button, the question; answered
 "Cancel"), with nothing running off the side and every control at least
-44 px tall. **Not tried:** any real check or rejection, the real list of
-a warden, the notifications. Not tried at all: a screen reader.
+44 px tall. After the additions, once, with the real database
+and the test warden, **reading only**: the page opened in the view "New:
+to check" and said "Nothing to check" (no report is new at the moment);
+the three views answered 200 with 0, 4 and 6 reports, all from one
+dormitory, and in none of them an account ID of a student or a technician
+was sent; the summary counted 6. **Not tried:** any real check or
+rejection, the notifications. Not tried at all: a screen reader.
 
 ## 10. Limitations and not implemented
 
-- Nothing of the check works on a real database until the three additions
-  are made.
+- No real report has been checked or rejected by a warden yet, and there
+  is no real warden account.
 - The server tests of this step are written and not run. Step B of Phase
   4 (22 tests) and the seventeen older files are still not run either.
 - The warden's list has three views and no search or other filter.
