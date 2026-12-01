@@ -13,6 +13,7 @@
  */
 import { z } from "zod";
 import type { Actor } from "./access";
+import { isAssignedTo } from "./maintenance";
 import { zoneOffsetMs } from "./security-events";
 import { SETTINGS } from "./settings";
 
@@ -83,10 +84,12 @@ const OBSTACLE_TEXT: Record<PlanObstacle, string> = {
 
 /**
  * Why this person cannot set, move or remove the visit time of this report,
- * or null. Today only an administrator can; the technician follows in Phase 5.
+ * or null. An administrator can, and since Phase 5, Step B the technician
+ * the report is assigned to: it is their visit.
  */
 export function planProblem(actor: Actor, report: Visited): string | null {
-  if (actor.role !== "admin") return "Only the dormitory office can set a visit time.";
+  const ownJob = actor.role === "technician" && isAssignedTo(report, { uid: actor.id, name: actor.name });
+  if (actor.role !== "admin" && !ownJob) return "Only the dormitory office or the technician of this report can set a visit time.";
   const obstacle = planObstacle(report);
   return obstacle ? OBSTACLE_TEXT[obstacle] : null;
 }

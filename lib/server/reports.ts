@@ -97,6 +97,8 @@ export type ReportDTO = {
   closedAt: string | null;
   /** When the warden of the dormitory marked the report as a real fault (Phase 5), or null. */
   reviewedAt: string | null;
+  /** The best time for a visit, as the student wrote it in their profile. Sent only to the technician the report is assigned to; null for everybody else. */
+  bestVisitTime: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -165,6 +167,7 @@ const toReport = (row: any): ReportDTO => ({
   closeReason: row.closeReason ?? null,
   closedAt: row.closedAt ?? null,
   reviewedAt: row.reviewedAt ?? null,
+  bestVisitTime: null,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });
@@ -248,13 +251,15 @@ export async function change(report: ReportDTO, actor: Author, changes: Record<s
 
 /**
  * What the caller may see at all. A resident's list is limited to their own
- * reports in the database itself; technicians and administrators see all; a
- * warden's list is limited to the one dormitory that warden runs (Phase 5),
- * and a warden without a dormitory sees nothing.
+ * reports in the database itself; an administrator sees all; a technician's
+ * list is limited to the reports assigned to them (Phase 5, Step B); a
+ * warden's list is limited to the one dormitory that warden runs, and a
+ * warden without a dormitory sees nothing.
  */
 const scopeOf = (actor: Actor): string[] => {
   if (actor.role === "student") return [Query.equal("studentId", actor.id)];
-  if (actor.role === "admin" || actor.role === "technician") return [];
+  if (actor.role === "admin") return [];
+  if (actor.role === "technician") return [assignedTo(actor)];
   if (actor.role === "warden") {
     if (!actor.dormitoryId) throw new HttpError(403, "No dormitory is set for your account. Ask an administrator to set it.");
     return [Query.equal("dormitoryId", actor.dormitoryId)];
@@ -407,7 +412,27 @@ export async function listReports(actor: Actor, filterInput: unknown, page: Page
   const [names, summary] = await Promise.all([currentNames(), counts]);
   // The rule is applied again to every row, whatever the query returned.
   const cut = toPage(rows.map(toReport).filter((r) => canViewReport(actor, r)), page.limit);
-  return { reports: cut.items.map((r) => forViewer(actor, withCurrentNames(r, names))), nextCursor: cut.nextCursor, summary };
+  const shown = await withBestTimes(actor, cut.items);
+  return { reports: shown.map((r) => forViewer(actor, withCurrentNames(r, names))), nextCursor: cut.nextCursor, summary };
+}
+
+/**
+ * For a technician, each of their jobs with the time the student wrote as
+ * the best one for a visit (from the student's own profile). Nobody else
+ * gets it here. If the profiles cannot be read, the jobs are shown without it.
+ */
+async function withBestTimes(viewer: Actor, reports: ReportDTO[]): Promise<ReportDTO[]> {
+  if (viewer.role !== "technician" || reports.length === 0) return reports;
+  const ids = [...new Set(reports.map((r) => r.studentId).filter(Boolean))];
+  if (ids.length === 0) return reports;
+  try {
+    const { rows } = await adminServices().tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.users, queries: [Query.equal("$id", ids), Query.limit(ids.length)] });
+    const best = new Map(rows.map((row) => [row.$id, typeof row.bestVisitTime === "string" && row.bestVisitTime.trim() ? row.bestVisitTime : null]));
+    return reports.map((r) => (canViewReport(viewer, r) ? { ...r, bestVisitTime: best.get(r.studentId) ?? null } : r));
+  } catch (err) {
+    console.error("The students' best visit times could not be read:", (err as { type?: string })?.type ?? "connection failure");
+    return reports;
+  }
 }
 
 /**
@@ -419,13 +444,16 @@ const forViewer = (viewer: Actor, report: ReportDTO): ReportDTO => ({
   ...report,
   // A warden needs the report, not the accounts behind it: no account ID of the student or the technician is sent.
   ...(viewer.role === "warden" ? { studentId: "", assignedToId: null } : {}),
+  // A technician gets their own job: the student's name and place, not the student's account ID.
+  ...(viewer.role === "technician" ? { studentId: "" } : {}),
   ...(canSeeRating(viewer, report) ? {} : { rating: null }),
   ...(canReadMessages(viewer, report) ? {} : { lastMessageAt: null, lastMessageFrom: null }),
 });
 
 /** A single report as sent to the pages: with the people's current names, shaped for the viewer. */
 export async function forDisplay(viewer: Actor, report: ReportDTO): Promise<ReportDTO> {
-  return forViewer(viewer, withCurrentNames(report, await currentNames()));
+  const [shown] = await withBestTimes(viewer, [report]);
+  return forViewer(viewer, withCurrentNames(shown, await currentNames()));
 }
 
 /** The report, if it exists and the caller may see it. "Not found" is used for both cases. */

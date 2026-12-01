@@ -274,7 +274,7 @@ describe("expiry, wrong guesses and reassignment", () => {
     const byNew = await typeIn(tech2, guessReport, code);
     expect(byNew.status).toBe(403);
     expect(byNew.data.error).toMatch(/blocked or cancelled/);
-    expect((await typeIn(tech1, guessReport, code)).status).toBe(403);
+    expect((await typeIn(tech1, guessReport, code)).status).toBe(404); // no longer their report: it does not exist for them (403 before Phase 5, Step B)
     expect(await row(guessReport)).toMatchObject({ status: "assigned", assignedToId: "test-tech2" });
   });
 });
@@ -321,7 +321,7 @@ describe("entry in the resident's absence", () => {
 
 describe("no access", () => {
   it("FR-V: the assigned technician records that nobody let them in; the report stays assigned", async () => {
-    expect((await patch(tech2, locked, { action: "no-access" })).status).toBe(403);
+    expect((await patch(tech2, locked, { action: "no-access" })).status).toBe(404); // another technician finds no such report (403 before Phase 5, Step B)
     expect((await patch(admin, locked, { action: "no-access" })).status).toBe(403);
     expect((await patch(tech1, locked, { action: "no-access", note: "x".repeat(301) })).status).toBe(400);
     const res = await patch(tech1, locked, { action: "no-access", note: "Nobody answered the door at 10:15.", status: "closed" });

@@ -272,7 +272,7 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
   });
   it("FR-ADM-01: the student, the technician and the warden see their own tabs, no menu and no bell", () => {
     expect(tabsOf("student").map((tab) => en[tab.label])).toEqual(["Fault reports", "Neighbour notices", "Free stuff", "Notifications", "My profile"]);
-    expect(tabsOf("technician").map((tab) => en[tab.label])).toEqual(["Work queue", "Notifications"]);
+    expect(tabsOf("technician").map((tab) => en[tab.label])).toEqual(["My jobs", "Notifications"]); // "Work queue" until Phase 5, Step B
     expect(tabsOf("warden").map((tab) => en[tab.label])).toEqual(["My dormitory", "Fault reports", "Notifications"]); // "Fault reports" since Phase 5, Step A
     for (const role of ["student", "technician", "warden"] as const) {
       expect(moreFor(role), role).toEqual([]);

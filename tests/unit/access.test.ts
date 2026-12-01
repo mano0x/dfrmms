@@ -17,9 +17,17 @@ const report = (over: Partial<ReportAccessFields> = {}): ReportAccessFields => (
 const assigned = (over: Partial<ReportAccessFields> = {}) => report({ status: "in-progress", assignedTo: "Tomas", assignedToId: "t1", ...over });
 
 describe("viewing reports", () => {
-  it("lets staff view any report", () => {
+  // Changed on purpose in Phase 5, Step B: a technician sees the reports assigned to them and no other.
+  // Before that a technician could read every report.
+  it("lets an administrator view any report, and a technician only the reports assigned to them", () => {
     expect(canViewReport(admin, report())).toBe(true);
-    expect(canViewReport(tomas, report())).toBe(true);
+    expect(canViewReport(admin, assigned())).toBe(true);
+    expect(canViewReport(tomas, report())).toBe(false);
+    expect(canViewReport(tomas, assigned())).toBe(true);
+    expect(canViewReport(rasa, assigned())).toBe(false);
+    // A report from before account IDs were stored has only the technician's name.
+    expect(canViewReport(tomas, assigned({ assignedToId: null }))).toBe(true);
+    expect(canViewReport(rasa, assigned({ assignedToId: null }))).toBe(false);
   });
   it("lets a resident view only their own reports", () => {
     expect(canViewReport(jonas, report())).toBe(true);

@@ -32,9 +32,14 @@ const isOwner = (actor: Actor, report: ReportAccessFields) =>
 const isAssignedTechnician = (actor: Actor, report: ReportAccessFields) =>
   actor.role === "technician" && isAssignedTo(report, { uid: actor.id, name: actor.name });
 
-/** Administrators and technicians see every report; a warden sees the reports of their own dormitory (Phase 5); a resident sees only their own. */
+/**
+ * An administrator sees every report. A technician sees the reports
+ * assigned to them and no other (Phase 5, Step B; before that a technician
+ * could read every report). A warden sees the reports of their own
+ * dormitory. A resident sees only their own.
+ */
 export function canViewReport(actor: Actor, report: ReportAccessFields): boolean {
-  return actor.role === "admin" || actor.role === "technician" || isOwner(actor, report) || isWardenOfReport(actor, report);
+  return actor.role === "admin" || isAssignedTechnician(actor, report) || isOwner(actor, report) || isWardenOfReport(actor, report);
 }
 
 /** Only residents report faults. */

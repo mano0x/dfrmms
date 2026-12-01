@@ -77,7 +77,9 @@ describe("which reports a warden sees", () => {
     expect(canViewReport({ ...student, id: "s9", dormitoryId: "d1" }, report())).toBe(false);
     expect(canViewReport({ ...student, dormitoryId: "d2" }, report())).toBe(true); // the owner, as before
     expect(canViewReport({ ...admin, dormitoryId: "d2" }, report())).toBe(true);
-    expect(canViewReport({ ...technician, dormitoryId: "d2" }, report())).toBe(true);
+    // Changed on purpose in Phase 5, Step B: a technician sees only the reports assigned to them, whatever dormitory is written on the actor.
+    expect(canViewReport({ ...technician, dormitoryId: "d1" }, report())).toBe(false);
+    expect(canViewReport({ ...technician, dormitoryId: "d2" }, report({ assignedToId: "t1" }))).toBe(true);
   });
   it("FR-WAR-01: which dormitory a warden runs is read by the server from the warden's own record, for every request", () => {
     const guard = between(session, "export async function requireCaller", "\n}\n");
@@ -203,7 +205,8 @@ describe("what a warden cannot do", () => {
       expect(canEditReport(wardenA, own), status).toBe(false);
       for (const to of STATUS_VALUES) expect(canSetStatus(wardenA, own, to), `${status} -> ${to}`).toBe(false);
     }
-    expect(planProblem(wardenA, { status: "assigned", assignedToId: "t1" })).toBe("Only the dormitory office can set a visit time.");
+    // The sentence changed in Phase 5, Step B (the technician of the report can now plan); the warden is refused as before.
+    expect(planProblem(wardenA, { status: "assigned", assignedToId: "t1" })).toBe("Only the dormitory office or the technician of this report can set a visit time.");
   });
   it("FR-WAR-04: the address that changes a report does not let a warden in; the warden's own address lets in nobody else", () => {
     const patch = reportRoute.slice(reportRoute.indexOf("export async function PATCH"));

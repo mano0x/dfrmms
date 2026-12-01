@@ -278,8 +278,9 @@ describe("who is told, and what a student sees of the reports they joined", () =
     expect(section).toContain("<SharedReportLine report={r} />");
     expect(section).not.toMatch(/<button|onClick|openReport/);
     // The full report of another student stays closed to them: the rule for seeing a report is unchanged.
-    // (Since Phase 5, Step A the rule also names the warden of the report's dormitory. For a student it is what it was: the owner.)
-    expect(read("lib/access.ts")).toContain("return actor.role === \"admin\" || actor.role === \"technician\" || isOwner(actor, report) || isWardenOfReport(actor, report);");
+    // (Since Phase 5, Step A the rule also names the warden of the report's dormitory, and since Step B a technician
+    // sees only the reports assigned to them. For a student it is what it was: the owner.)
+    expect(read("lib/access.ts")).toContain("return actor.role === \"admin\" || isAssignedTechnician(actor, report) || isOwner(actor, report) || isWardenOfReport(actor, report);");
   });
 });
 

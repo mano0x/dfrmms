@@ -41,7 +41,7 @@ export type MessageThread = {
   more: boolean;
 };
 
-/** The messages of one report, for the student who sent it or an administrator. Anybody else is refused; a report the caller may not see is "not found". */
+/** The messages of one report, for the student who sent it, an administrator, the warden of its dormitory or the technician it is assigned to. Anybody else is refused; a report the caller may not see is "not found". */
 export async function listMessages(actor: Actor, reportId: string): Promise<MessageThread> {
   const report = await getReportFor(actor, reportId);
   if (!canReadMessages(actor, report)) throw new HttpError(403, "You do not have permission to do this.");
@@ -49,11 +49,15 @@ export async function listMessages(actor: Actor, reportId: string): Promise<Mess
     ...messageTable,
     queries: [Query.equal("reportId", reportId), Query.orderDesc("createdAt"), Query.orderDesc("$id"), Query.limit(MESSAGES_SHOWN)],
   });
-  // Names are looked up only for staff (an administrator or a warden); a student's page gets none.
-  const names = actor.role !== "student" ? await currentNames() : null;
-  const nameOf = (accountId: string) => names?.get(accountId) ?? (accountId === report.studentId ? report.studentName : null);
+  const stored = rows.map(toStored).reverse();
+  // Names are looked up for staff. For a student they are looked up only when a technician wrote: messageView then
+  // gives the student that technician's name and no other name, also when the job has since gone to another technician.
+  const names = actor.role !== "student" || stored.some((m) => m.authorRole === "technician") ? await currentNames() : null;
+  // Without the list of names: the student's own name, and the name of the report's technician, which the student reads on the report anyway.
+  const nameOf = (accountId: string) =>
+    names?.get(accountId) ?? (accountId === report.studentId ? report.studentName : accountId === report.assignedToId ? report.assignedTo : null);
   return {
-    messages: rows.map(toStored).reverse().map((stored) => messageView(stored, actor, nameOf)),
+    messages: stored.map((m) => messageView(m, actor, nameOf)),
     closed: report.status === "closed",
     more: total > rows.length,
   };

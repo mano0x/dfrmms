@@ -166,12 +166,12 @@ describe("joining a report", () => {
 });
 
 describe("how many joined, and who is told", () => {
-  it("FR-REP-19: an administrator and a technician get the number; a student gets no such answer", async () => {
-    for (const cookie of [admin, tech1]) {
-      const res = await call(`/api/reports/${kitchenId}/me-too`, { cookie });
-      expect(res.status).toBe(200);
-      expect(res.data).toEqual({ joinedCount: 2 });
-    }
+  // Changed on purpose in Phase 5, Step B: a technician gets the number only for a report assigned to them (checked below, after the assignment).
+  it("FR-REP-19: an administrator gets the number, a technician only for their own job; a student gets no such answer", async () => {
+    const res = await call(`/api/reports/${kitchenId}/me-too`, { cookie: admin });
+    expect(res.status).toBe(200);
+    expect(res.data).toEqual({ joinedCount: 2 });
+    expect((await call(`/api/reports/${kitchenId}/me-too`, { cookie: tech1 })).status).toBe(404);
     for (const cookie of [student1, student3]) expect((await call(`/api/reports/${kitchenId}/me-too`, { cookie })).status).toBe(403);
     expect((await call(`/api/reports/${kitchenId}/me-too`)).status).toBe(401);
     expect((await call("/api/reports/no-such-report/me-too", { cookie: admin })).status).toBe(404);
@@ -182,6 +182,8 @@ describe("how many joined, and who is told", () => {
   });
   it("FR-REP-20: everyone who joined is told when the status changes, without the sender's name; nobody else is", async () => {
     expect((await patch(admin, kitchenId, { action: "assign", technicianId: "test-tech1" })).status).toBe(200);
+    // FR-REP-19: now it is the technician's job, and they get the number.
+    expect((await call(`/api/reports/${kitchenId}/me-too`, { cookie: tech1 })).data).toEqual({ joinedCount: 2 });
     for (const cookie of [student3, student4]) {
       const notes = (await about(cookie)).filter((n) => n.type === "fault-joined");
       expect(notes).toHaveLength(1);

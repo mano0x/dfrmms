@@ -110,11 +110,11 @@ describe("rejecting a report", () => {
   it("FR-REP-21: only an administrator rejects: everybody else is refused, and nothing changes", async () => {
     expect((await patch(undefined, toReject, { action: "reject", reason: NOT_A_FAULT })).status).toBe(401);
     expect((await patch(admin, toReject, { action: "reject", reason: NOT_A_FAULT }, "https://example.org")).status).toBe(403);
-    for (const cookie of [student1, tech1]) {
-      const res = await patch(cookie, toReject, { action: "reject", reason: NOT_A_FAULT });
-      expect(res.status).toBe(403);
-      expect(res.data.error).toBe("Only an administrator can reject a report.");
-    }
+    const byStudent = await patch(student1, toReject, { action: "reject", reason: NOT_A_FAULT });
+    expect(byStudent.status).toBe(403);
+    expect(byStudent.data.error).toBe("Only an administrator can reject a report.");
+    // Changed on purpose in Phase 5, Step B: the report is not assigned to this technician, so for them it does not exist (403 before).
+    expect((await patch(tech1, toReject, { action: "reject", reason: NOT_A_FAULT })).status).toBe(404);
     expect((await patch(warden, toReject, { action: "reject", reason: NOT_A_FAULT })).status).toBe(403);
     expect((await patch(student2, toReject, { action: "reject", reason: NOT_A_FAULT })).status).toBe(404);
     expect((await row(toReject)).status).toBe("open");

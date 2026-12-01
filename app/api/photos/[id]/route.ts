@@ -8,7 +8,7 @@ import { reportForPhoto } from "@/lib/server/reports";
 /**
  * Show a fault photo. A photo is visible exactly to those who may see the
  * report it is attached to: the resident who reported it, administrators,
- * technicians, and the warden of the report's dormitory.
+ * the technician it is assigned to, and the warden of the report's dormitory.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   return handle(async () => {

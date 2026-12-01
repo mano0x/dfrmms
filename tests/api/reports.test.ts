@@ -99,7 +99,7 @@ describe("the life of a fault report", () => {
     expect(edited.data.report).toMatchObject({ title: "Ceiling light flickers badly", urgency: "emergency", priority: "critical" });
 
     expect((await patch(student2, id, { action: "edit", ...valid })).status).toBe(404);
-    expect((await patch(tech1, id, { action: "edit", ...valid })).status).toBe(403);
+    expect((await patch(tech1, id, { action: "edit", ...valid })).status).toBe(404); // since Phase 5, Step B a technician finds no report that is not assigned to them
     expect((await patch(admin, id, { action: "edit", ...valid })).status).toBe(403);
     expect((await patch(student1, id, { action: "edit", ...valid, title: "x" })).status).toBe(400);
   });
@@ -111,11 +111,14 @@ describe("the life of a fault report", () => {
     expect((await patch(student1, id, { action: "note", note: "Fixed it myself" })).status).toBe(403);
   });
 
+  // Changed on purpose in Phase 5, Step B (decision D74): a technician sees only the reports assigned to them,
+  // so a report of somebody else is "not found" (404) for every action. Before, it was refused with 403.
   it("does not let a technician act on a report that is not assigned to them", async () => {
-    expect((await patch(tech1, id, { action: "status", status: "in-progress" })).status).toBe(403);
-    expect((await patch(tech1, id, { action: "note", note: "Looking at it" })).status).toBe(403);
-    expect((await patch(tech1, id, { action: "assign", technicianId: "test-tech1" })).status).toBe(403);
-    expect((await patch(tech1, id, { action: "priority", priority: "low", reason: "Not important" })).status).toBe(403);
+    expect((await patch(tech1, id, { action: "status", status: "in-progress" })).status).toBe(404);
+    expect((await patch(tech1, id, { action: "note", note: "Looking at it" })).status).toBe(404);
+    expect((await patch(tech1, id, { action: "assign", technicianId: "test-tech1" })).status).toBe(404);
+    expect((await patch(tech1, id, { action: "priority", priority: "low", reason: "Not important" })).status).toBe(404);
+    expect((await call(`/api/reports/${id}`, { cookie: tech1 })).status).toBe(404);
   });
 
   it("lets an administrator triage the priority, with a required reason", async () => {
@@ -137,8 +140,13 @@ describe("the life of a fault report", () => {
   });
 
   it("lets only the assigned technician work on it, following the technician workflow", async () => {
-    expect((await patch(tech2, id, { action: "status", status: "resolved" })).status).toBe(403);
-    expect((await patch(tech2, id, { action: "note", note: "Not my job" })).status).toBe(403);
+    // Another technician finds no such report (404 since Phase 5, Step B; 403 before).
+    expect((await patch(tech2, id, { action: "status", status: "resolved" })).status).toBe(404);
+    expect((await patch(tech2, id, { action: "note", note: "Not my job" })).status).toBe(404);
+    // The technician it is assigned to reads it, without the student's account ID.
+    const own = await call(`/api/reports/${id}`, { cookie: tech1 });
+    expect(own.status).toBe(200);
+    expect(own.data.report).toMatchObject({ id, assignedToId: "test-tech1", studentId: "" });
 
     expect((await patch(tech1, id, { action: "status", status: "closed" })).status).toBe(403);
     expect((await patch(tech1, id, { action: "status", status: "archived" })).status).toBe(400);
@@ -170,7 +178,7 @@ describe("the life of a fault report", () => {
     expect((await patch(tech1, id, { action: "status", status: "in-progress" })).status).toBe(403);
   });
 
-  it("records every change in the history, readable by the owner and staff", async () => {
+  it("records every change in the history, readable by the owner, the report's technician and administrators", async () => {
     const r = await call(`/api/reports/${id}/history`, { cookie: student1 });
     expect(r.status).toBe(200);
     const entries = r.data.history as { type: string; from: string | null; to: string | null; note: string | null; actorName: string; actorRole: string }[];
@@ -183,7 +191,9 @@ describe("the life of a fault report", () => {
     expect(entries.at(-1)).toMatchObject({ from: "assigned", to: "closed", actorRole: "admin" });
     expect(Object.keys(entries[0])).not.toContain("actorId"); // internal IDs are not exposed
 
-    expect((await call(`/api/reports/${id}/history`, { cookie: tech2 })).status).toBe(200);
+    // Changed on purpose in Phase 5, Step B: the history is read by the technician of the report, not by every technician.
+    expect((await call(`/api/reports/${id}/history`, { cookie: tech1 })).status).toBe(200);
+    expect((await call(`/api/reports/${id}/history`, { cookie: tech2 })).status).toBe(404);
     expect((await call(`/api/reports/${id}/history`, { cookie: admin })).status).toBe(200);
   });
 
@@ -246,7 +256,7 @@ describe("fault photos", () => {
     expect((await call("/api/reports", { method: "POST", cookie: student1, body: { ...valid, photoFileId: "no-such-file" } })).status).toBe(400);
   });
 
-  it("serves the photo to the owner and staff only, as a private image", async () => {
+  it("serves the photo to the owner, the report's technician and administrators only, as a private image", async () => {
     const own = await call(`/api/photos/${photoId}`, { cookie: student1 });
     expect(own.status).toBe(200);
     expect(own.headers.get("content-type")).toBe("image/png");
@@ -254,10 +264,14 @@ describe("fault photos", () => {
     expect(own.headers.get("cache-control")).toContain("private");
     expect(Array.from(own.bytes!.slice(0, 8))).toEqual(Array.from(PNG.slice(0, 8)));
 
-    expect((await call(`/api/photos/${photoId}`, { cookie: tech1 })).status).toBe(200);
     expect((await call(`/api/photos/${photoId}`, { cookie: admin })).status).toBe(200);
     expect((await call(`/api/photos/${photoId}`, { cookie: student2 })).status).toBe(404);
     expect((await call(`/api/photos/${photoId}`)).status).toBe(401);
+    // Changed on purpose in Phase 5, Step B: a technician sees the photo only of a report assigned to them.
+    expect((await call(`/api/photos/${photoId}`, { cookie: tech1 })).status).toBe(404);
+    expect((await patch(admin, reportId, { action: "assign", technicianId: "test-tech1" })).status).toBe(200);
+    expect((await call(`/api/photos/${photoId}`, { cookie: tech1 })).status).toBe(200);
+    expect((await call(`/api/photos/${photoId}`, { cookie: tech2 })).status).toBe(404);
   });
 });
 
@@ -292,7 +306,8 @@ describe("names follow the sign-in account", () => {
     expect(own.studentName).toBe(RENAMED);
     const seenByAdmin = (await call("/api/reports", { cookie: admin })).data.reports.find((r: { id: string }) => r.id === reportId);
     expect(seenByAdmin.studentName).toBe(RENAMED);
-    expect((await call(`/api/reports/${reportId}`, { cookie: tech1 })).data.report.studentName).toBe(RENAMED);
+    // A technician sees a report only once it is assigned to them (Phase 5, Step B): the next test reads the name as the report's technician.
+    expect((await call(`/api/reports/${reportId}`, { cookie: tech1 })).status).toBe(404);
 
     // 3. The administrator's user list shows the new name.
     const listed = (await call("/api/users", { cookie: admin })).data.users.find((u: { id: string }) => u.id === "test-student2");
@@ -318,6 +333,8 @@ describe("names follow the sign-in account", () => {
 
     const seen = (await call(`/api/reports/${reportId}`, { cookie: admin })).data.report;
     expect(seen).toMatchObject({ assignedToId: "test-tech2", assignedTo: "Technician Renamed" });
+    // The technician of the report reads the student's present name.
+    expect((await call(`/api/reports/${reportId}`, { cookie: tech2 })).data.report.studentName).toBe(RENAMED);
     // The renamed technician can still work on the report: assignment is by account ID.
     // (Since B3 work starts through a visit; here an authorised emergency entry.)
     expect((await patch(admin, reportId, { action: "authorise-entry", reason: "Test: the resident is away for the week." })).status).toBe(200);

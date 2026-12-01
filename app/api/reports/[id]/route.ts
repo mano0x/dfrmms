@@ -31,7 +31,7 @@ export async function GET(request: Request, { params }: Context) {
  *   { action: "start", mode: "absence" | "emergency" | "shared" }            assigned technician, when that way is open
  *   { action: "no-access", note? }                                           assigned technician, on an assigned report
  *   { action: "authorise-entry", reason }                                    administrator, on an assigned report
- *   { action: "visit-time", date, time } or { action: "visit-time", clear }  administrator, while a technician is named and the repair is not finished
+ *   { action: "visit-time", date, time } or { action: "visit-time", clear }  administrator or the technician of the report, while the repair is not finished
  */
 export async function PATCH(request: Request, { params }: Context) {
   return handle(async () => {

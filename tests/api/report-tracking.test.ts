@@ -105,14 +105,14 @@ describe("messages about a report", () => {
     // The writer is not told about their own message.
     expect((await about(student1)).filter((n) => n.type === "fault-message")).toHaveLength(0);
   });
-  it("FR-REP-16: the report remembers that the student wrote last; the technician is not shown that trace", async () => {
+  it("FR-REP-16: the report remembers that the student wrote last; a technician it is not assigned to finds no report", async () => {
     const mine = await get(student1, id);
     expect(mine.lastMessageFrom).toBe("student");
     expect(new Date(String(mine.lastMessageAt)).getTime()).toBeGreaterThan(Date.now() - 5 * 60_000);
     expect((await get(admin, id)).lastMessageFrom).toBe("student");
-    const seenByTechnician = await get(tech1, id);
-    expect(seenByTechnician.lastMessageAt).toBeNull();
-    expect(seenByTechnician.lastMessageFrom).toBeNull();
+    // Changed on purpose in Phase 5, Step B: the report has no technician yet, so for a technician it does not exist.
+    // The technician of a report reads its messages and this trace (tests/api/technician-jobs.test.ts).
+    expect((await call(`/api/reports/${id}`, { cookie: tech1 })).status).toBe(404);
     // Writing a message is not a change of the report itself: its time of the last change stays.
     expect((await row(id)).updatedAt).toBe((await row(id)).createdAt);
   });
@@ -145,10 +145,15 @@ describe("messages about a report", () => {
     expect((await thread(student2, id)).status).toBe(404);
     expect((await write(student2, id, { text: QUESTION })).status).toBe(404);
   });
-  it("FR-REP-12: a technician is refused, also the technician the report is assigned to; a warden of another dormitory finds no report", async () => {
+  // Changed on purpose in Phase 5, Step B: the technician a report is assigned to reads and writes its messages (FR-TEC-06).
+  // A technician it is not assigned to finds no report. Writing as the technician is tested in tests/api/technician-jobs.test.ts.
+  it("FR-REP-12: a technician finds no messages of a report that is not theirs, and reads them once it is assigned to them; a warden of another dormitory finds no report", async () => {
+    expect((await thread(tech1, id)).status).toBe(404);
+    expect((await write(tech1, id, { text: QUESTION })).status).toBe(404);
     expect((await patch(admin, id, { action: "assign", technicianId: "test-tech1" })).status).toBe(200);
-    expect((await thread(tech1, id)).status).toBe(403);
-    expect((await write(tech1, id, { text: QUESTION })).status).toBe(403);
+    const asTechnician = await thread(tech1, id);
+    expect(asTechnician.status).toBe(200);
+    expect(asTechnician.data.messages).toHaveLength(2);
     // Since Phase 5, Step A the warden of the report's own dormitory reads and writes (tests/api/warden-reports.test.ts).
     // The test warden runs Dormitory A; the other report here is from Dormitory B, so for that warden it does not exist.
     expect((await thread(warden, limitId)).status).toBe(404);
@@ -193,14 +198,14 @@ describe("the planned time of the visit", () => {
   const expected = () => clockToUtc(day, "14:30")!.toISOString();
   const visitLines = async () => (await history(admin, id)).filter((e) => e.type === "visit-planned");
 
-  it("FR-REP-11: only an administrator sets a visit time; the student and the technician are refused", async () => {
+  // Changed on purpose in Phase 5, Step B: the technician of the report can plan too (tests/api/technician-jobs.test.ts),
+  // so the technician is no longer in the list of the refused, and the sentence names both.
+  it("FR-REP-11: an administrator sets a visit time (since Phase 5 also the report's technician); the student is refused", async () => {
     // The report was assigned to the test technician in the tests above.
     expect((await row(id)).status).toBe("assigned");
-    for (const cookie of [student1, tech1]) {
-      const res = await patch(cookie, id, { action: "visit-time", date: day, time: "14:30" });
-      expect(res.status).toBe(403);
-      expect(res.data.error).toBe("Only the dormitory office can set a visit time.");
-    }
+    const res = await patch(student1, id, { action: "visit-time", date: day, time: "14:30" });
+    expect(res.status).toBe(403);
+    expect(res.data.error).toBe("Only the dormitory office or the technician of this report can set a visit time.");
     expect((await patch(warden, id, { action: "visit-time", date: day, time: "14:30" })).status).toBe(403);
     expect((await patch(student2, id, { action: "visit-time", date: day, time: "14:30" })).status).toBe(404);
     expect((await patch(undefined, id, { action: "visit-time", date: day, time: "14:30" })).status).toBe(401);

@@ -3,9 +3,9 @@
  * sent the report and the dormitory office. Pure (no Appwrite, no Next.js,
  * no React) so every rule can be unit tested.
  *
- *   - Only the student who sent the report, administrators and the warden
- *     of the report's dormitory read and write (the warden since Phase 5,
- *     Step A). The technician joins in a later step.
+ *   - Only the student who sent the report, administrators, the warden of
+ *     the report's dormitory (since Phase 5, Step A) and the technician the
+ *     report is assigned to (since Step B) read and write.
  *   - A message is added and never changed or removed.
  *   - A message has a length limit, and each person an hourly limit.
  *   - Messages stop when the report is closed. A reopened report takes
@@ -17,6 +17,7 @@
  */
 import { z } from "zod";
 import type { Actor } from "./access";
+import { isAssignedTo } from "./maintenance";
 import { SETTINGS } from "./settings";
 
 export const MESSAGE_MAX_LENGTH = SETTINGS.messageMaxLength;
@@ -37,13 +38,14 @@ export type MessageSide = "student" | "office";
 export const sideOf = (role: string | null | undefined): MessageSide => (role === "student" ? "student" : "office");
 
 /** The parts of a report these rules need. */
-export type Discussed = { studentId: string; status: string; dormitoryId?: string | null };
+export type Discussed = { studentId: string; status: string; dormitoryId?: string | null; assignedTo?: string | null; assignedToId?: string | null };
 
-/** The student who sent the report, administrators, and the warden of the dormitory the report is from. */
+/** The student who sent the report, administrators, the warden of the dormitory the report is from, and the technician it is assigned to. */
 export const canReadMessages = (actor: Actor, report: Discussed): boolean =>
   actor.role === "admin" ||
   (actor.role === "student" && report.studentId === actor.id) ||
-  (actor.role === "warden" && !!actor.dormitoryId && !!report.dormitoryId && actor.dormitoryId === report.dormitoryId);
+  (actor.role === "warden" && !!actor.dormitoryId && !!report.dormitoryId && actor.dormitoryId === report.dormitoryId) ||
+  (actor.role === "technician" && isAssignedTo(report, { uid: actor.id, name: actor.name }));
 
 /** Why this person cannot write a message on this report now, or null. */
 export function writeProblem(actor: Actor, report: Discussed): string | null {
@@ -70,8 +72,10 @@ export type StoredMessage = { id: string; authorId: string; authorRole: string; 
 
 /**
  * A message as it is sent to a page. `mine` says whether the reader wrote
- * it. `author` is a name only for staff (an administrator or a warden); a
- * student gets null and the page writes "You" or "Dormitory office".
+ * it. `author` is a name for staff. A student gets null and the page
+ * writes "You" or "Dormitory office", with one exception: a message of a
+ * technician carries the technician's name, which the student already
+ * reads on the report.
  */
 export type MessageView = { id: string; text: string; at: string; side: MessageSide; mine: boolean; author: string | null };
 
@@ -82,7 +86,7 @@ export function messageView(stored: StoredMessage, viewer: Actor, nameOf: (accou
     at: stored.createdAt,
     side: sideOf(stored.authorRole),
     mine: stored.authorId === viewer.id,
-    author: viewer.role === "student" ? null : nameOf(stored.authorId) || null,
+    author: viewer.role === "student" && stored.authorRole !== "technician" ? null : nameOf(stored.authorId) || null,
   };
 }
 

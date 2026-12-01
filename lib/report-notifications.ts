@@ -200,8 +200,9 @@ export function notificationsForChanges(
 
 /**
  * Who is told that a message about a report was written. A student's
- * message goes to every administrator and to the warden of the report's
- * dormitory; a message of staff goes to the student. The writer is never
+ * message goes to every administrator, to the warden of the report's
+ * dormitory and to the technician the report is assigned to; a message of
+ * staff goes to the student. The writer is never
  * told, and the text of the message is never in the notification: it is
  * read on the report, where access is checked again.
  */
@@ -218,8 +219,10 @@ export function messageNotifications(report: ReportParties, author: { id: string
     for (const wardenId of wardenIds) {
       tell(wardenId, { type: "fault-message", title: "A student wrote about a report", body: `${place(report)}: ${quoted(report.title)}. Open the report to read the message.`, link: PAGE.warden });
     }
+    // The technician of the job reads and answers too (Phase 5, Step B).
+    tell(report.assignedToId, { type: "fault-message", title: "A student wrote about a report assigned to you", body: `${place(report)}: ${quoted(report.title)}. Open the job to read the message.`, link: PAGE.technician });
   } else {
-    tell(report.studentId, { type: "fault-message", title: "The dormitory office wrote to you", body: `About ${quoted(report.title)}. Open the report to read the message.`, link: PAGE.resident });
+    tell(report.studentId, { type: "fault-message", title: author.role === "technician" ? "The technician wrote to you" : "The dormitory office wrote to you", body: `About ${quoted(report.title)}. Open the report to read the message.`, link: PAGE.resident });
   }
   return out;
 }

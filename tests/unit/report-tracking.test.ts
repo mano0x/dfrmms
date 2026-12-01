@@ -157,10 +157,13 @@ describe("the planned time of the visit", () => {
       expect(visitTimeSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
-  it("FR-REP-11: only an administrator plans a visit, and only while a technician is named and the repair is not finished", () => {
+  // Changed on purpose in Phase 5, Step B: the technician the report is assigned to plans their own visit (FR-TEC-05).
+  it("FR-REP-11: an administrator or the technician of the report plans a visit, and only while a technician is named and the repair is not finished", () => {
     expect(planProblem(admin, planned)).toBeNull();
     expect(planProblem(admin, { ...planned, status: "in-progress" })).toBeNull();
-    for (const other of [student, otherStudent, technician, warden]) expect(planProblem(other, planned), other.role).toBe("Only the dormitory office can set a visit time.");
+    expect(planProblem(technician, planned)).toBeNull();
+    const otherTechnician: Actor = { id: "t2", name: "Rasa Technician", role: "technician" };
+    for (const other of [student, otherStudent, otherTechnician, warden]) expect(planProblem(other, planned), other.id).toBe("Only the dormitory office or the technician of this report can set a visit time.");
     expect(planObstacle({ status: "open", assignedToId: null, assignedTo: null })).toBe("technician");
     expect(planProblem(admin, { status: "open" })).toContain("Assign a technician first");
     for (const status of ["resolved", "closed"]) {
@@ -239,13 +242,15 @@ describe("messages about a report", () => {
   const report = { studentId: "s1", status: "assigned" };
   const stored = (over: Partial<StoredMessage> = {}): StoredMessage => ({ id: "m1", authorId: "s1", authorRole: "student", text: "When does the technician come?", createdAt: "2026-12-01T10:00:00.000Z", ...over });
 
-  it("FR-REP-12: only the student who sent the report and administrators read the messages", () => {
+  it("FR-REP-12: the student who sent the report, administrators and the technician of the report read the messages, and nobody else", () => {
     expect(canReadMessages(student, report)).toBe(true);
     expect(canReadMessages(admin, report)).toBe(true);
     expect(canReadMessages(otherStudent, report)).toBe(false);
     expect(canReadMessages(warden, report)).toBe(false);
-    // Also the technician the report is assigned to: technicians join in Phase 5.
-    expect(canReadMessages(technician, { ...report, assignedToId: "t1" } as typeof report)).toBe(false);
+    // Changed on purpose in Phase 5, Step B: the technician the report is assigned to reads them (FR-TEC-06). No other technician does.
+    expect(canReadMessages(technician, { ...report, assignedToId: "t1" })).toBe(true);
+    expect(canReadMessages(technician, { ...report, assignedToId: "t2" })).toBe(false);
+    expect(canReadMessages(technician, report)).toBe(false);
   });
   it("FR-REP-12: the same two write, while the report is not closed", () => {
     for (const status of ["open", "assigned", "in-progress", "resolved"]) {
@@ -256,10 +261,11 @@ describe("messages about a report", () => {
     expect(writeProblem(admin, { studentId: "s1", status: "closed" })).toContain("This report is closed");
     for (const other of [otherStudent, technician, warden]) expect(writeProblem(other, report), other.role).toBe("You do not have permission to do this.");
   });
-  it("FR-REP-12: the route lets in a student, an administrator or a warden and nobody else, and the server asks the rule again for the report", () => {
-    // Changed on purpose in Phase 5, Step A: the warden of the report's dormitory joins. A technician is still refused here.
-    expect(messageRoute.match(/requireCaller\(request, \["student", "admin", "warden"\]\)/g)).toHaveLength(2);
-    expect(messageRoute).not.toMatch(/requireCaller\(request, \[[^\]]*"technician"/);
+  it("FR-REP-12: the route lets in a student, an administrator, a warden or a technician, and the server asks the rule again for the report", () => {
+    // Changed on purpose in Phase 5: the warden of the report's dormitory joined in Step A, the technician of the report in Step B.
+    // The route lets the role in; which report that person may read is asked again below (canReadMessages).
+    expect(messageRoute.match(/requireCaller\(request, \["student", "admin", "warden", "technician"\]\)/g)).toHaveLength(2);
+    expect(messageRoute.match(/requireCaller\(/g)).toHaveLength(2);
     const list = between(messageServer, "export async function listMessages", "export async function sendMessage");
     expect(list.indexOf("await getReportFor(actor, reportId)")).toBeLessThan(list.indexOf("canReadMessages(actor, report)"));
     expect(list.indexOf("canReadMessages(actor, report)")).toBeLessThan(list.indexOf("listRows"));
@@ -339,19 +345,27 @@ describe("messages about a report", () => {
     // The page writes "You" or "Dormitory office" itself.
     expect(messagesBox).toContain("if (m.mine) return t(\"messages.you\");");
     expect(messagesBox).toContain("if (m.side === \"office\") return m.author || t(\"messages.office\");");
-    // The server looks names up only for an administrator.
-    expect(messageServer).toContain("const names = actor.role !== \"student\" ? await currentNames() : null;");
+    // The server looks names up for staff. Changed on purpose in Phase 5, Step B: for a student it looks them up only when a
+    // technician wrote, and the rule above (messageView) still gives the student no name but that technician's.
+    expect(messageServer).toContain("const names = actor.role !== \"student\" || stored.some((m) => m.authorRole === \"technician\") ? await currentNames() : null;");
   });
-  it("FR-REP-14: a student's message is announced to every administrator, an administrator's to the student, and never to the writer", () => {
+  it("FR-REP-14: a student's message is announced to every administrator and to the report's technician, a staff message to the student, and never to the writer", () => {
     const parties: ReportParties = { title: "Ceiling light flickers", studentId: "s1", dormitory: "Dormitory A", roomNumber: "204", assignedToId: "t1" };
     const fromStudent = messageNotifications(parties, student, ["a1", "a2"]);
-    expect(fromStudent.map((o) => o.userId).sort()).toEqual(["a1", "a2"]);
+    expect(fromStudent.map((o) => o.userId).sort()).toEqual(["a1", "a2", "t1"]);
     expect(fromStudent[0].message).toEqual({ type: "fault-message", title: "A student wrote about a report", body: 'Dormitory A, room 204: "Ceiling light flickers". Open the report to read the message.', link: "/admin" });
     const fromOffice = messageNotifications(parties, admin, ["a1", "a2"]);
     expect(fromOffice.map((o) => o.userId)).toEqual(["s1"]);
     expect(fromOffice[0].message).toEqual({ type: "fault-message", title: "The dormitory office wrote to you", body: 'About "Ceiling light flickers". Open the report to read the message.', link: "/student" });
-    // The technician is not part of the conversation yet.
-    for (const out of [fromStudent, fromOffice]) expect(out.some((o) => o.userId === "t1")).toBe(false);
+    // Changed on purpose in Phase 5, Step B: the technician of the report is told about the student's message (FR-TEC-06).
+    expect(fromStudent.find((o) => o.userId === "t1")?.message).toEqual({ type: "fault-message", title: "A student wrote about a report assigned to you", body: 'Dormitory A, room 204: "Ceiling light flickers". Open the job to read the message.', link: "/technician" });
+    // An administrator's answer goes to the student only. A report without a technician tells no technician.
+    expect(fromOffice.some((o) => o.userId === "t1")).toBe(false);
+    expect(messageNotifications({ ...parties, assignedToId: null }, student, ["a1"]).map((o) => o.userId)).toEqual(["a1"]);
+    // The technician's own message goes to the student, says who wrote, and is not announced to the technician.
+    const fromTechnician = messageNotifications(parties, technician, []);
+    expect(fromTechnician.map((o) => o.userId)).toEqual(["s1"]);
+    expect(fromTechnician[0].message).toEqual({ type: "fault-message", title: "The technician wrote to you", body: 'About "Ceiling light flickers". Open the report to read the message.', link: "/student" });
   });
   it("FR-REP-14: the text of a message is never in a notification: the rule does not even receive it", () => {
     expect(messageNotifications.length).toBeLessThanOrEqual(3);

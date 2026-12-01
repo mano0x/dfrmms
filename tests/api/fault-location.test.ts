@@ -79,9 +79,11 @@ describe("reporting a fault in a shared area", () => {
     const explicit = keep(await submit(student1, { ...base("socket is loose"), location: "room", area: "laundry", entryAllowed: true }));
     expect(await row(explicit)).toMatchObject({ locationType: "room", area: null, entryAllowed: true });
   });
-  it("SEC-04: the report is seen by its reporter and by staff, not by other residents", async () => {
+  it("SEC-04: the report is seen by its reporter and by administrators, not by other residents or by a technician it is not assigned to", async () => {
     expect((await call(`/api/reports/${shared}`, { cookie: student1 })).status).toBe(200);
-    expect((await call(`/api/reports/${shared}`, { cookie: tech2 })).data.report).toMatchObject({ locationType: "shared", area: "kitchen" });
+    expect((await call(`/api/reports/${shared}`, { cookie: admin })).data.report).toMatchObject({ locationType: "shared", area: "kitchen" });
+    // Changed on purpose in Phase 5, Step B: a technician sees a report only when it is assigned to them.
+    expect((await call(`/api/reports/${shared}`, { cookie: tech2 })).status).toBe(404);
     expect((await call(`/api/reports/${shared}`, { cookie: student2 })).status).toBe(404);
   });
   it("FR-26: staff are told the place by its area, not by a room", async () => {
@@ -107,7 +109,8 @@ describe("editing the location", () => {
   it("SEC-04: nobody else can change where a report is", async () => {
     const body = { action: "edit", ...base("kitchen light is out"), location: "room" };
     expect((await patch(student2, shared, body)).status).toBe(404);
-    for (const cookie of [tech1, admin]) expect((await patch(cookie, shared, body)).status).toBe(403);
+    expect((await patch(tech1, shared, body)).status).toBe(404); // not assigned to this technician yet: no such report (403 before Phase 5, Step B)
+    expect((await patch(admin, shared, body)).status).toBe(403);
     expect((await row(shared)).locationType).toBe("shared");
   });
 });
@@ -129,7 +132,8 @@ describe("a technician's visit to a shared area", () => {
     expect(authorise.data.error).toMatch(/shared area/);
   });
   it("FR-V: only the assigned technician starts, and only by the way that fits", async () => {
-    for (const cookie of [tech2, admin, student1]) expect((await patch(cookie, shared, { action: "start", mode: "shared" })).status).toBe(403);
+    expect((await patch(tech2, shared, { action: "start", mode: "shared" })).status).toBe(404); // another technician finds no such report (403 before Phase 5, Step B)
+    for (const cookie of [admin, student1]) expect((await patch(cookie, shared, { action: "start", mode: "shared" })).status).toBe(403);
     expect((await patch(tech1, shared, { action: "start", mode: "absence" })).status).toBe(403);
     expect((await patch(tech1, shared, { action: "start", mode: "emergency" })).status).toBe(403);
     expect((await patch(tech1, shared, { action: "status", status: "in-progress" })).status).toBe(403);

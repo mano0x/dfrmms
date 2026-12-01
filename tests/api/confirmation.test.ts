@@ -134,7 +134,7 @@ describe("confirming the repair", () => {
     expect(new Date(stored.confirmedAt).getTime()).toBeGreaterThan(Date.now() - 5 * 60_000);
   });
   it("FR-25: the history records the confirmation, without the rating", async () => {
-    const entries = await history(tech2, id);
+    const entries = await history(tech1, id); // the report's technician: since Phase 5, Step B no other technician reads it
     expect(entries.at(-1)).toMatchObject({ type: "confirmed", from: "resolved", to: "closed", actorRole: "student" });
     expect(JSON.stringify(entries)).not.toMatch(/Rated|rating/i);
   });
@@ -148,9 +148,10 @@ describe("confirming the repair", () => {
   });
   it("FR-11: the rating is seen by the resident, the assigned technician and administrators only", async () => {
     for (const cookie of [student1, tech1, admin]) expect((await get(cookie, id)).rating).toBe(4);
-    expect((await get(tech2, id)).rating).toBeNull();
+    // Changed on purpose in Phase 5, Step B: another technician no longer sees the report at all, so there is no rating to keep from them.
+    expect((await call(`/api/reports/${id}`, { cookie: tech2 })).status).toBe(404);
     const listed = ((await call(`/api/reports?q=${WORD}`, { cookie: tech2 })).data.reports as { id: string; rating: number | null }[]).find((r) => r.id === id);
-    expect(listed?.rating).toBeNull();
+    expect(listed).toBeUndefined();
     const forAdmin = ((await call(`/api/reports?q=${WORD}`, { cookie: admin })).data.reports as { id: string; rating: number | null }[]).find((r) => r.id === id);
     expect(forAdmin?.rating).toBe(4);
   });

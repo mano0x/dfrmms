@@ -120,7 +120,10 @@ describe("filters and search", () => {
     const mine = await items(tech1, `?assigned=me&q=${WORD}`);
     expect(mine.map((r) => r.id).sort()).toEqual([lamp, tap].sort());
     expect(await items(tech2, `?assigned=me&q=${WORD}`)).toEqual([]);
-    expect((await items(tech2, `?q=${WORD}`)).length).toBe(4); // staff still see all reports
+    // Changed on purpose in Phase 5, Step B: a technician's list holds only their own jobs, with or without the filter. Before, it held every report.
+    expect(await items(tech2, `?q=${WORD}`)).toEqual([]);
+    expect((await items(tech1, `?q=${WORD}`)).map((r) => r.id).sort()).toEqual([lamp, tap].sort());
+    expect((await items(admin, `?q=${WORD}`)).length).toBe(4); // an administrator still sees all reports
   });
   it("FR-18: staff list the open reports that have no technician", async () => {
     expect((await items(admin, `?assigned=none&q=${WORD}`)).map((r) => r.id).sort()).toEqual([door, other].sort());

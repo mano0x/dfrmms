@@ -79,7 +79,7 @@ describe("a fault report from submission to closing", () => {
   it("FR-26: a change that is refused tells nobody", async () => {
     const before = [(await about(student1)).length, (await about(tech1)).length, (await about(admin)).length];
     expect((await patch(student2, { action: "status", status: "open" })).status).toBe(404);
-    expect((await patch(tech2, { action: "note", note: "Not my report" })).status).toBe(403);
+    expect((await patch(tech2, { action: "note", note: "Not my report" })).status).toBe(404); // another technician finds no such report (403 before Phase 5, Step B)
     expect((await patch(admin, { action: "status", status: "resolved" })).status).toBe(403);
     expect((await patch(admin, { action: "priority", priority: "low", reason: "" })).status).toBe(400);
     expect([(await about(student1)).length, (await about(tech1)).length, (await about(admin)).length]).toEqual(before);
