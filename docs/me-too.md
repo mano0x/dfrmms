@@ -10,8 +10,8 @@ The one addition to the database (a new table) was made on 2026-12-01 with
 the owner's word (section 7). The server tests of this step passed on 2026-12-01
 (19 of 19, section 8). The pages were looked at in a browser with made-up
 reports that a script put into the page, and the two reading addresses
-were tried once with the real database. Not merged into `main`, not
-deployed. Step D of
+were tried once with the real database. Merged into `main` and deployed
+on 2026-12-01 with the owner's word. Step D of
 Phase 4 is written too (`docs/closing.md`).
 
 ## 1. What the owner asked for

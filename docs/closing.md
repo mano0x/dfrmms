@@ -12,7 +12,8 @@ owner's word (section 7). The server tests of this step passed on
 rejected, reopened and confirmed through the real routes. The pages were
 looked at in a browser with made-up reports that a script put into the
 page. No report of a real student has been closed or rejected with this
-code yet. Not merged into `main`, not deployed. This is the last step of Phase
+code yet. Merged into `main` and deployed on 2026-12-01 with the owner's
+word. This is the last step of Phase
 4.
 
 ## 1. What the owner asked for
