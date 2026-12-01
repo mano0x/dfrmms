@@ -272,9 +272,10 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
 - [x] `tests/api/me-too.test.ts` written (19 tests). Not run.
 - [x] `docs/me-too.md`, `docs/requirements.md`, `docs/data-inventory.md`,
   `docs/ai-use-log.md`, D70.
-- [ ] Database: 1 addition (the table `report_followers`), shown by `npm
-  run appwrite:check` on 2026-12-01 (log below). **Not made.** Waits for
-  the owner's word. **Not to be merged into `main` before it is made.**
+- [x] Database: 1 addition (the table `report_followers`), shown by `npm
+  run appwrite:check` on 2026-12-01 and made the same day with the owner's
+  word ("Yes, add it"); read back (292 present, 0 missing; no existing
+  report changed).
 - [ ] Server tests run.
 - [ ] The owner looked at the pages.
 
@@ -592,3 +593,6 @@ is its own step.
 | 2026-12-01 | Step C: `npm run appwrite:check` on `6afa1cbf000cec97cead` (reads only) | 284 present, 1 addition missing, printed on 2 lines: table `report_followers` with 4 columns and 3 indexes. **Nothing changed.** `npm run appwrite:setup` not run: it waits for the owner's word |
 | 2026-12-01 | Step C: `npm test`, lint, type-check, build | **749 of 749** over 28 files (25 new). The new file's first run was 24 of 25: one check of the test itself matched a word in a comment and was replaced by an exact check; no code was changed for it. Lint 0 errors, 2 older warnings; type-check and build pass. `npm run test:api` **not run** |
 | 2026-12-01 | Step C: browser check, local development server, signed in as the test student | The page was shown **made-up reports by a script in the page; no request about a shared area or a join reached the server, and nothing was written**. Seen: the box "Already reported in this area" for the kitchen with "Me too", "Your report" and "You joined"; a press of "Me too"; "Reports I joined"; 360 px and Lithuanian without sideways scrolling, every button at least 44 px. After the script was gone, the real address `/api/reports/shared?joined=1` answered 500 on the local server, because the table does not exist; the page shows nothing in that place. The sign-in of the test account wrote its usual log entry |
+| 2026-12-01 | The owner: "Yes, add it" (asked with the project ID `6afa1cbf000cec97cead` in the question). Step C: `npm run appwrite:setup` | 284 present, **8 created**: table `report_followers`, its 4 columns and 3 indexes. No error |
+| 2026-12-01 | Step C: read back (`npm run appwrite:check` and a read-only script, numbers and definitions only) | Check: **292 present, 0 missing**. `report_followers` grants no permission, row security on, 4 columns and 3 indexes ready (one unique on report and student), 0 joins. Reports as before: 6 (3 resolved, 2 closed, 1 assigned), newest change 2026-11-30. `report_messages` still holds 0 messages |
+| 2026-12-01 | Step C: the two reading addresses with the real database, local development server, test student, **reading only** | `/api/reports/shared?joined=1` answered 200 (it had answered 500 before the table existed). `?area=kitchen` and `?area=corridor` answered 200 with no report; `?area=room` was refused (400). Nothing was sent that changes anything |

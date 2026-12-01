@@ -6,12 +6,12 @@ FR-REP-20. Everything under a heading exists in the code. Section 8 says
 exactly which tests were run and what was not tested.
 
 Status on 2026-12-01: written; unit tests, lint, type-check and build pass.
-**The one addition to the database (a new table) is not made** (section
-7), so nobody can join a report yet, and **the server tests are written
-and not run**. The pages were looked at in a browser with made-up reports
-that a script put into the page; nothing was sent to the server in that
-check. Not merged into `main`, not deployed. Step D of Phase 4 is not
-built.
+The one addition to the database (a new table) was made on 2026-12-01 with
+the owner's word (section 7). **The server tests are written and not
+run.** The pages were looked at in a browser with made-up reports that a
+script put into the page, and the two reading addresses were tried once
+with the real database. Not merged into `main`, not deployed. Step D of
+Phase 4 is not built.
 
 ## 1. What the owner asked for
 
@@ -166,11 +166,16 @@ grants no permission to anyone: only the server reads and writes it.
 
 No existing table, column or row is changed.
 
-**Not made.** It waits for the owner's word. Until then the two new
-addresses answer with an error on a server that runs this code (seen on
-the local server: the page hides its part quietly), and every older part
-works as before. **This step must not be merged into `main` before the
-table exists.**
+**Made on 2026-12-01** with the owner's word ("Yes, add it"). The script
+reported 8 lines created: the table, its four columns and its three
+indexes. Read back the same day: the check says 292 present and none
+missing; the table grants no permission to anyone, its columns and
+indexes are ready (the unique one on report and student too), and it
+holds no join; the six existing reports are unchanged (the newest change
+to a report is of 2026-11-30).
+
+Before the table existed, the two new addresses answered with an error on
+the local server and the page showed nothing in that place.
 
 ## 8. Tests
 
@@ -209,13 +214,17 @@ too" (the line changed to "You joined", the number rose, the note
 appeared); "Reports I joined" in "My reports"; the same at 360 px and in
 Lithuanian, with nothing running off the side and every button at least
 44 px tall. **Not looked at:** the number in the administrator's panel.
-**Not tried, because the table does not exist:** a real join, the limit,
-the notifications, the real answers of the server. Not tried at all: a
-screen reader.
+After the table was added, once, with the real
+database and the test student, **reading only**: the address of "Reports I
+joined" answered 200; the list for the kitchen and for the corridor
+answered 200 with no report; an area that does not exist was refused
+(400). **Not tried:** a real join, the limit, the notifications, any
+other refusal of the server. Not tried at all: a screen reader.
 
 ## 9. Limitations and not implemented
 
-- Nothing can be joined until the table is in the database.
+- No real join has been made yet: the server tests are not run and nobody
+  has pressed "Me too" on a real report.
 - A join cannot be taken back. A student who pressed the wrong line gets
   that report's notifications until it is closed. This is a deliberate
   simplification; a way to leave would need its own rule about what
