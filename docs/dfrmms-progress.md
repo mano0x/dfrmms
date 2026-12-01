@@ -244,10 +244,14 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
 - [x] `tests/api/report-tracking.test.ts` written (22 tests). Not run.
 - [x] `docs/report-tracking.md`, `docs/requirements.md`,
   `docs/data-inventory.md`, `docs/ai-use-log.md`, D69.
-- [ ] Database: 5 additions, shown by `npm run appwrite:check` on
-  2026-12-01 (log below). **Not made.** Waits for the owner's word.
-- [ ] Server tests run (after the database step).
-- [ ] The pages tried with a real test report (after the database step).
+- [x] Database: 5 additions, shown by `npm run appwrite:check` on
+  2026-12-01 and made the same day with the owner's word ("Database and
+  merge, no tests"); read back (284 present, 0 missing; no existing report
+  changed).
+- [ ] Server tests run. **Not run:** the owner chose to update the live
+  site without them.
+- [ ] The pages tried with a real test report. Not done; only one
+  read-only look at the box of messages.
 - [ ] The owner looked at the pages.
 
 Step C ("Me too") and Step D ("Rejected", closing with a reason): not
@@ -553,3 +557,8 @@ is its own step.
 | 2026-12-01 | Step B: `npm run appwrite:check` on `6afa1cbf000cec97cead` (reads only) | 272 present, 5 additions missing, printed on 6 lines: columns `fault_reports.visitAt`, `fault_reports.lastMessageAt`, `fault_reports.lastMessageFrom`; value "visit-planned" in `status_log.type` (the thirteen existing values are kept); table `report_messages` with 6 columns and 2 indexes. **Nothing changed.** `npm run appwrite:setup` not run: it waits for the owner's word |
 | 2026-12-01 | Step B: `npm test`, lint, type-check, build | First run after the change: 679 of 681. Two older tests noticed it: a new text was the same in both languages (the code was changed), and the panel's "ask first" buttons went from 3 to 5 on purpose (the test `FR-UX-31` in `reports-queue.test.ts` now names the two new buttons; D69). One later full run: 723 of 724, an older test (`platform.test.ts`, SEC-04) hit its 5-second limit while loading a module; alone 49 of 49, and the next full run **724 of 724** over 27 files (43 new tests). Lint 0 errors, 2 older warnings; type-check and build pass. `npm run test:api` **not run** (the table and the columns do not exist) |
 | 2026-12-01 | Step B: browser check, local development server, signed in as the test student and the test administrator | The pages were shown **made-up reports by a script in the page; no request for a report, a message or a visit time reached the server, and nothing was written**. Seen: the list with the step line and the two marks; one report with steps, technician, planned visit, messages, history; 360 px and Lithuanian without sideways scrolling; the queue's mark "Student wrote, no answer yet"; "Planned visit" refusing a day in the past and asking before a day to come; "Message to student" asking before sending. Each sign-in of a test account wrote its usual entry to the security event log. An older browser tab had stopped answering after an hour of live reloads; a new tab loaded the page at once |
+| 2026-12-01 | The owner: "update everything in github and in the live site then give me plan of what you are going to do". GitHub compared first | The branch `dfrmms-upgrade` on GitHub was at `ccdab26`, the same as this computer, with nothing uncommitted. `main` was 7 commits behind and had nothing the branch lacks |
+| 2026-12-01 | Asked once, with three choices and the project ID `6afa1cbf000cec97cead` in the question: all three steps with the server tests first (recommended); database and merge without tests; GitHub only | **The owner chose "Database and merge, no tests".** The assistant had written in the question that the new server code would then go to the live site untested. `npm run test:api` was therefore **not run** |
+| 2026-12-01 | Step B: `npm run appwrite:setup` on `6afa1cbf000cec97cead` | 272 present, **13 created**: columns `fault_reports.visitAt`, `lastMessageAt`, `lastMessageFrom`; value "visit-planned" in `status_log.type`; table `report_messages`, its 6 columns and 2 indexes. No error |
+| 2026-12-01 | Step B: read back (`npm run appwrite:check` and a read-only script, numbers and definitions only) | Check: **284 present, 0 missing**. The three new columns are optional and empty on all 6 reports; `lastMessageFrom` accepts "student" and "office"; `status_log.type` holds its 13 old values and "visit-planned"; `report_messages` grants no permission, row security on, 6 columns and 2 indexes ready, 0 messages. Reports as before: 6 (3 resolved, 2 closed, 1 assigned), newest change 2026-11-30; 7 history lines, none of a planned visit |
+| 2026-12-01 | Step B: one look with the real database, local development server, test administrator, **reading only** | One report of the queue opened; `GET /api/reports/<id>/messages` answered 200 and the box showed "No messages yet."; "Planned visit" showed "no time is planned". No button that changes anything was pressed. The sign-in of the test account wrote its usual log entry |

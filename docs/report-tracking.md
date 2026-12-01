@@ -6,12 +6,12 @@ FR-REP-16. Everything under a heading exists in the code. Section 10 says
 exactly which tests were run and what was not tested.
 
 Status on 2026-12-01: written; unit tests, lint, type-check and build pass.
-**The five additions to the database are not made** (section 9), so the
-messages and the visit time cannot be stored yet and **the server tests
-are written and not run**. The pages were looked at in a browser with
-made-up reports that a script put into the page; nothing was sent to the
-server in that check (section 10). Not merged into `main`, not deployed.
-Steps C and D of Phase 4 are not built.
+The five additions to the database were made on 2026-12-01 with the
+owner's word (section 9). **The server tests are written and not run:**
+asked how to update the live site, the owner chose "Database and merge, no
+tests" (section 10). The pages were looked at in a browser with made-up
+reports that a script put into the page, and once, reading only, with the
+real database. Steps C and D of Phase 4 are not built.
 
 ## 1. What the owner asked for
 
@@ -231,10 +231,20 @@ No column is changed in kind or dropped, no value is removed, no existing
 row is changed. Adding a value to a list column is the one change the
 script may make to an existing column (D33).
 
-**Not made.** It waits for the owner's word. Until then the code writes
-none of the new columns for an existing flow (a report without a plan gets
-no `visitAt`, the trace of a message is written only when a message is
-sent), so everything that worked before works as before.
+**Made on 2026-12-01** with the owner's word ("Database and merge, no
+tests", in answer to a question that named the project). The script
+reported 13 lines created: the three columns, the value, the table, its six
+columns and its two indexes. Read back the same day: the check says 284
+present and none missing; the three new columns of a report are optional
+and empty on all six existing reports; the list of history kinds holds its
+thirteen old values and the new one; the table `report_messages` grants no
+permission to anyone, has its six columns and two indexes ready, and holds
+no message; no existing report was changed (the newest change to a report
+is of 2026-11-30).
+
+The code writes none of the new columns for an existing flow (a report
+without a plan gets no `visitAt`, the trace of a message is written only
+when a message is sent).
 
 ## 10. Tests
 
@@ -271,7 +281,13 @@ Two things about that day's runs:
 build`: pass.
 
 Server tests: `tests/api/report-tracking.test.ts` (22 tests) is written and
-**not run**: the table and the columns do not exist yet. It covers the
+**not run**. The assistant recommended running all server tests before the
+live site is updated; the owner chose "Database and merge, no tests" on
+2026-12-01. So the server part of this step (storing a message, the hourly
+limit, storing and removing a visit time, the notifications, the
+refusals) has not been tested against the server, and the older server
+tests have not been run since the change to how a report is written
+(`change` in `lib/server/reports.ts`). The file covers the
 working path and the refusals for messages (not signed in, another site,
 another student, technician, warden, empty, too long, a body that names
 another writer, the hourly limit, a closed report, PATCH and DELETE) and
@@ -292,15 +308,20 @@ Lithuanian, with nothing running off the side; the administrator's queue
 with the mark "Student wrote, no answer yet"; the block "Planned visit"
 (a day in the past is refused with words, a day to come asks "Plan the
 visit for ...?"); the box "Message to student" (it asks before sending,
-and an answer of refusal is shown while the typed text stays). **Not
-tried, because the database additions are not made:** storing a message,
-storing a visit time, the notifications, the real answers of the server.
-Not tried at all: a screen reader.
+and an answer of refusal is shown while the typed text stays). After the
+database additions, once, with the real database and the test
+administrator, **reading only**: one report of the queue was opened; the
+box of messages asked the server and showed "No messages yet." (answer
+200), and the block "Planned visit" showed "no time is planned". Nothing
+was sent. **Not tried:** storing a message, storing a visit time, the
+notifications, any refusal of the server. Not tried at all: a screen
+reader.
 
 ## 11. Limitations and not implemented
 
-- Nothing of the messages and the visit time is stored until the five
-  additions are in the database.
+- The server tests of this step were not run before it went to the live
+  site (the owner's decision of 2026-12-01). Storing a message and a visit
+  time has not been tried by anybody yet.
 - No live updates: a new message appears when the report is opened or
   "Check for new messages" is pressed. The notification bell tells the
   reader that one came.

@@ -1005,3 +1005,32 @@ the declaration as well.
   and why the student does not see the administrator's name (the three
   first questions at the end of `docs/report-tracking.md`).
 - The Lithuanian text is a draft nobody has checked.
+
+## 2026-12-01: the database additions of Step B, and the live site without server tests
+
+**Module:** deployment.
+
+**What happened**
+
+- The author wrote: "update everything in github and in the live site".
+  The AI did not treat that sentence as permission for three separate
+  things. It first compared GitHub with the computer (nothing was
+  missing), then asked one question with three choices, naming the
+  project and saying which choice it recommended and why.
+- The author chose "Database and merge, no tests". The AI had recommended
+  running the server tests first. It did what the author decided and did
+  not run them.
+- The AI made the five additions with the set-up script, read them back,
+  and opened one report, reading only, to see that the page can read the
+  new table.
+
+**What the author must be able to say**
+
+- Step B is on the live site **without its server tests having been run**.
+  That was the author's decision, against the assistant's recommendation.
+  The thesis must not say that this step was tested against the server.
+- What has been tested: the rules, by 43 unit tests. What has not: storing
+  a message, the hourly limit, storing a visit time, the notifications and
+  every refusal of the server.
+- The tests can still be run later; they use test accounts only and remove
+  what they create.
