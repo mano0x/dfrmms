@@ -1489,3 +1489,36 @@ the declaration as well.
   server does.
 - That the question for cancelling a coming stay was not seen in a
   browser, and why.
+
+## 2026-12-02: fast mode, section 4: Staff
+
+**Module:** staff, fault reports.
+
+**What happened**
+
+- The AI read the two pictures of the prototype and built the simple
+  version the author asked for: one list, what a person covers, open
+  tasks, and "on leave".
+- It put the rule "a person on leave gets no new work" where work is
+  given: on the server, when a report is assigned. The page only shows it.
+- It left out what the prototype shows beyond the order (numbers per
+  person, a telephone, one-click reassigning) and listed it in
+  `docs/later.md`. It stored no reason for leave, because that could be
+  health data.
+- It showed the one database addition with the project ID and waited for
+  the author's word before adding it; it read the profiles before and
+  after.
+- **Its own mistakes:** two files that the local server generates were
+  damaged while routes were added and made the type check fail; the AI
+  removed them (they are generated and not in git) instead of changing
+  code. In the new unit tests a count was wrong by one, and a pattern cut
+  a tag at the wrong place. The line under the title said "1 wardens";
+  it was reworded.
+- `tests/api/staff.test.ts`, 9 tests, run on 2026-12-02 at the end of the section with the older file `reports.test.ts` (assigning a report), local development server, live project, test accounts only. **The 9 Staff tests passed in the first run.** In that run the 24 tests of `reports.test.ts` passed too, but the test program itself then crashed while it was ending (Windows error 0xC0000409), before the file's own clean-up; the file is not counted as passed for that run. It was run again on its own: **24 of 24** (88 s), nothing left behind. The crashed run had left 9 entries in the security log and 4 notifications "New fault report"; they were listed first (all written by test accounts in those three minutes) and then removed. After that the project read back the same as before the runs. The test staff were put back to "available".
+
+**What the author must be able to say**
+
+- Where the rule about leave is enforced, and why the page alone would
+  not be enough.
+- Why no reason for leave is stored.
+- That no real person was marked as on leave in the checks.

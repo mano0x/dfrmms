@@ -55,3 +55,21 @@ this page was asked about.
   written by the server in English.
 - The messages the server sends (for example a refusal) are English only.
 - Paging of the rooms list for thousands of rooms.
+
+## 4. Staff
+
+- Cleaners in the list (they come with the Cleaning section).
+- "Fixed this month", "Rating" and "Avg. days to fix" for each person
+  (numbers per technician belong to Statistics).
+- A telephone number and working hours of a member of staff.
+- "Reassign current jobs" in one click. Each report is given to somebody
+  else in the reports queue.
+- "Edit details" of a member of staff on this page, and a form for a new
+  member of staff here (the page "Users" does both today).
+- A reason, a start in the future and an end date for leave.
+- A line on the technician's own page that says they are marked as on
+  leave.
+- Showing a warden's leave to the students of the dormitory.
+- Trades: offering only technicians of the right kind of work for a
+  report.
+- A search and filters on the Staff page.

@@ -619,8 +619,25 @@ section 11; left out: `docs/later.md`.
   (no coming stay in the live project).
 - [ ] On the live site (waits for the owner's word).
 
-Sections 4 to 8 (Staff, Notices, Statistics, Cleaning, Payments): not
-started.
+**Section 4, Staff: built on 2026-12-02.** Requirements FR-STF-01 to 05;
+decision D80; `docs/staff.md`; left out: `docs/later.md`.
+
+- [x] The page "Staff": technicians and wardens, role and work, what they
+  cover, open tasks, availability; the chosen person with current work.
+- [x] "Mark as on leave" / "Mark as available", after a question; the
+  person is told; written to the security event log.
+- [x] A technician on leave gets no new work: refused by the server,
+  shown in "Assign to".
+- [x] English and a Lithuanian draft; administrators only, on the server.
+- [x] Unit tests (16 new; 901 of 901 in 36 files).
+- [x] Database: one addition (`users.onLeaveAt`), shown to the owner and
+  made on 2026-12-02 with the owner's word ("Yes, add it"); read back (300
+  present, 0 missing; no existing profile changed).
+- [x] Server tests at the end of the section (see the log below).
+- [x] Seen in a browser with the real staff, read only.
+- [ ] On the live site (waits for the owner's word).
+
+Sections 5 to 8 (Notices, Statistics, Cleaning, Payments): not started.
 
 ## Plan for Phase 5
 
@@ -941,3 +958,6 @@ is its own step.
 | 2026-12-02 | Server tests at the end of the section: `tests/api/students.test.ts` (70 tests, 5 new), local development server, live project, test accounts and made-up students; the numbers of the project read before and after | **70 of 70 in one run, 191 s.** Nothing left behind: 17 profiles, 17 sign-in accounts, 0 staff notes, 2 notifications, 7 allocations, 6 rooms, 12 beds, 65 security events, as before |
 | 2026-12-02 | Section 3, Rooms: the page opened beside the prototype's picture at 1440 px, signed in as the test administrator | Every part of the picture is on the page in the same order. Not on the page, by the decisions of 2026-11-29: "Print room QR codes", "Last inspection". Missing was the second language on the three older parts, a question on the page, and a warning (D79) |
 | 2026-12-02 | Section 3 built (FR-BED-12 to 14): 70 texts moved into the two language files; cancelling a coming stay asks on the page; a warning before a room with residents is closed | Unit tests: **885 of 885 in 35 files** (5 new); lint, types and build pass. No server code changed, so no server tests were run. Seen in a browser in Lithuanian; the warning seen for the room with two residents and the box closed without saving. Not seen: the cancelling question |
+| 2026-12-02 | Section 4, Staff, built without stopping (D80; FR-STF-01 to 05) | The page, "on leave", and the rule that a technician on leave gets no new work. Unit tests: **901 of 901 in 36 files** (16 new; two older tests updated: Staff is no longer a planned section); lint, types and build pass. Seen in a browser with the real staff (4 people), read only; the question for "Mark as on leave" was answered with "Cancel" |
+| 2026-12-02 | `npm run appwrite:check` (reads only), shown to the owner with the project ID `6afa1cbf000cec97cead`: 299 present, 1 missing (column `users.onLeaveAt`) | **The owner: "Yes, add it".** The profiles read before; `npm run appwrite:setup` created the one column; check afterwards: 300 present, 0 missing. All 17 profiles carry the column, empty on each; the fingerprints of their other values and of their last-changed times are the same before and after |
+| 2026-12-02 | Server tests at the end of the section: `tests/api/staff.test.ts` (9 new tests) and the older `reports.test.ts`, local development server, live project, test accounts only; the project read before and after | **Staff: 9 of 9.** `reports.test.ts`: its 24 tests passed, then the test program crashed while ending (Windows error 0xC0000409) before the file's clean-up, so the file does not count as passed in that run. Run again alone: **24 of 24, 88 s**, nothing left behind. The crashed run had left 9 security-log entries and 4 notifications, all by test accounts in those three minutes: listed, then removed. The project then read back the same as before the runs (6 reports, 7 history lines, 2 notifications, 66 security events); the test staff are "available" again |
