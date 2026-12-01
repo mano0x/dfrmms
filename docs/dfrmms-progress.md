@@ -416,9 +416,11 @@ D75; requirements FR-TEC-08 to 12.
 - [x] `tests/api/technician-parts.test.ts` written (17 tests).
 - [x] `docs/technician-parts.md`, `docs/requirements.md`,
   `docs/data-inventory.md`, `docs/ai-use-log.md`, D75.
-- [ ] Database: two columns (`fault_reports.partsNeededAt`, `partsNote`)
+- [x] Database: two columns (`fault_reports.partsNeededAt`, `partsNote`)
   and three values in `status_log.type` (`parts-needed`, `parts-arrived`,
-  `entry-permission`). **Not added.** Waits for the owner's word.
+  `entry-permission`). Shown to the owner on 2026-12-01 and made the same
+  day with the owner's word ("Yes, add them"); read back (299 present, 0
+  missing; no existing report or history line changed).
 - [ ] Server tests of this step: **not run.**
 - [ ] On the live site.
 - [ ] The owner looked at the pages.
@@ -853,3 +855,5 @@ is its own step.
 | 2026-12-01 | `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build` | Lint: 0 errors. Types: pass. **Unit tests: 848 of 848 in 32 files** (30 new in `tests/unit/technician-parts.test.ts`; four older tests in three files changed on purpose, none deleted). Build: pass |
 | 2026-12-01 | Looked at in a browser, local server, signed in as the test technician and the test student, **with made-up reports put into the page by a script** | Seen in English: the job in progress with "Call student" (button, then the dial link) and "Need parts" (fields, the question, the result: status "Waiting for parts", the reason, "Parts arrived", the new visit time, two history lines); the student's list ("Waiting for parts") and the switch (the question, then "Do not allow entry without me" and a history line), also at 360 px without sideways scrolling. The script answered every request about reports: nothing was sent to the server. **Not seen:** Lithuanian, "Parts arrived" pressed, the administrator's panel. Two sign-ins of test accounts were written to the security log by the look |
 | 2026-12-01 | `tests/api/technician-parts.test.ts` written (17 tests) | **Not run.** It needs the database additions and the owner's word |
+| 2026-12-01 | `npm run appwrite:check` (reads only), shown to the owner with the project ID `6afa1cbf000cec97cead` | 297 present, 3 missing: columns `fault_reports.partsNeededAt` and `partsNote`; the values `parts-needed`, `parts-arrived`, `entry-permission` in `status_log.type`. **The owner: "Yes, add them"** |
+| 2026-12-01 | The project read before the change (numbers and fingerprints only), then `npm run appwrite:setup`, then read back | Created: the three, and nothing else. Check afterwards: 299 present, 0 missing. Before and after: 6 reports (3 resolved, 2 closed, 1 assigned), 7 history lines, 0 messages, 0 joins, 0 visit codes, 2 notifications, 60 security events. The fingerprint of every stored value of the reports (without the two new columns), of their last-changed times and of the history lines is the same before and after. All 6 reports now carry the two new columns, empty on each |

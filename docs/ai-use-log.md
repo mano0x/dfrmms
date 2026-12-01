@@ -1323,3 +1323,25 @@ the declaration as well.
   stored as assigned (the next visit needs a new code); the student's
   switch also works before the first visit.
 - Why the look at a telephone number is logged before the number is sent.
+
+## 2026-12-01: the database additions of Phase 5, Step B, second part
+
+**Module:** database.
+
+**What happened**
+
+- The AI showed the output of the read-only check with the project ID and
+  asked. The author answered "Yes, add them".
+- Before the change the AI read the project and kept numbers and
+  fingerprints only. It then ran the set-up script, which created two
+  columns and added three values to a list, and read the project again.
+- The two readings differ in one line: the six reports now carry the two
+  new columns, empty on each. Every other value, every last-changed time
+  and every history line has the same fingerprint as before.
+
+**What the author must be able to say**
+
+- Only additions were made; no table, column, row or value that existed
+  was changed. How this was checked: a fingerprint before and after.
+- The server tests of this step are still not run, and the step is not on
+  the live site.

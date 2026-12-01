@@ -4,10 +4,11 @@ Phase 5 of the upgrade, Step B, second part. Written on 2026-12-01.
 Requirements FR-TEC-08 to FR-TEC-12. Decisions D72, D73 (owner) and D75
 (assistant). The first part of Step B is in `docs/technician-jobs.md`.
 
-**State on 2026-12-01:** written and unit-tested. **Not in the database
-yet** (two columns and three values wait for the owner's word). **Server
-tests written and not run.** Not on the live site. Seen in a browser only
-with made-up reports put into the page by a script.
+**State on 2026-12-01:** written and unit-tested. The database additions
+(two columns, three values) were made the same day with the owner's word
+("Yes, add them") and read back. **Server tests written and not run.**
+Not on the live site. Seen in a browser only with made-up reports put
+into the page by a script.
 
 ## 1. What the owner asked for
 
@@ -171,6 +172,16 @@ buttons are 44 px tall.
 No new personal data is collected. One existing item, the telephone
 number, gets one more reader under a condition the student sets.
 
+**The database step (2026-12-01).** `npm run appwrite:check` showed 297
+present and 3 missing: the two columns, and the three values for
+`status_log.type`. The owner saw the output with the project ID and
+answered "Yes, add them". `npm run appwrite:setup` created the three.
+Read back: the check then showed 299 present and 0 missing. The six
+reports carry the two new columns, empty on each. A fingerprint over
+every other stored value of the reports, their last-changed times and
+the seven history lines was the same before and after. No row was
+changed.
+
 ## 8. Tests
 
 **Unit tests:** `tests/unit/technician-parts.test.ts`, 30 tests, all
@@ -202,7 +213,8 @@ scrolling. Not seen: Lithuanian, the administrator's panel, a real report.
 
 ## 9. Limitations and not implemented
 
-- Not in the database, not server-tested, not on the live site.
+- Not server-tested and not on the live site. No report has waited for
+  parts yet: the two new columns are empty on every report.
 - "Waiting for parts" does not stop the clock: a report can become overdue
   while it waits. The upgrade document says a report is overdue until it
   is resolved.
