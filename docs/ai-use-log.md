@@ -920,3 +920,21 @@ the declaration as well.
   module document).
 - Why nothing is chosen in advance for category and urgency.
 - Why a fault at the bed follows the rules for the room.
+
+## 2026-12-01: the database additions of Phase 4, Step A
+
+**Module:** the report form (`docs/report-form.md`, section 8).
+
+**What happened**
+
+- The AI showed the output of the read-only check (3 missing) and the
+  project ID, and asked. The author answered "Yes, add them".
+- The AI ran `npm run appwrite:setup` (3 created), ran the check again
+  (none missing) and read the three columns and the existing reports back
+  with a script of its own that prints definitions and counts only.
+
+**What the author must be able to say**
+
+- What was added: one optional text column and three values in two lists.
+  Nothing was removed, and the six existing reports were not changed.
+- The server tests of the form are still not run.

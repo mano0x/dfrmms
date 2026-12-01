@@ -7,10 +7,8 @@ exactly which tests were run and what was not tested.
 
 Status on 2026-12-01: written; unit tests, lint, type-check and build pass;
 the form was looked at in a browser with a test student at 1440 px and 360
-px, in English and Lithuanian, and no report was sent. **The three
-additions to the database are not made yet** (section 8); until they are, a
-report with the category "Cleaning" or "Pests", or with the place "My bed
-area", cannot be saved. The server tests are written and **not run**. Not
+px, in English and Lithuanian, and no report was sent. The three additions to the database were made on 2026-12-01 with the
+owner's word (section 8). The server tests are written and **not run**. Not
 merged into `main`, not deployed. Steps B, C and D of Phase 4 are not
 built.
 
@@ -146,8 +144,14 @@ in Step B.
 
 No column is changed in kind or dropped, no value is removed, no existing
 row is changed. Adding values to a list column is the one change the
-script may make to an existing column (D33). **Not made yet: it waits for
-the owner's word.**
+script may make to an existing column (D33).
+
+**Made on 2026-12-01** with the owner's word ("Yes, add them"). The script
+reported 3 created. Read back the same day: the check says 272 present and
+none missing; the new column is a text of 4 characters and optional; both
+lists hold their old values and the new ones; the six existing reports
+have the categories they had, no stored place and no bed letter, and none
+of them was changed (the newest change to a report is of 2026-11-30).
 
 ## 9. Tests
 
@@ -169,7 +173,8 @@ Lint: 0 errors (4 older warnings). `npx tsc --noEmit` and `npm run build`
 pass.
 
 Server tests: `tests/api/report-form.test.ts` (10 tests) is written and
-**not run**. It needs the three additions of section 8 first. It adds a
+**not run**. The three additions of section 8 are made, so it can be run
+with the owner's word. It adds a
 made-up student with a bed in a dormitory of its own and removes
 everything afterwards.
 

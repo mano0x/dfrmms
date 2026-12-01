@@ -34,7 +34,7 @@ approved Phase 3 and the reports queue ("Approve both"). "Edit details"
 for a student (FR-STU-15) was built the same day; its server tests passed
 (65 of 65). The owner accepted the plan for Phase 4 the same day ("OK, go
 ahead"). Step A of Phase 4, the report form, is written; its three
-additions to the database wait for the owner's word, and its server tests
+additions to the database were made on 2026-12-01, and its server tests
 are not run.**
 
 ## Rules that stand
@@ -217,8 +217,9 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
 - [x] `tests/api/report-form.test.ts` written (10 tests). Not run.
 - [x] `docs/report-form.md`, `docs/requirements.md`, `docs/data-inventory.md`,
   `docs/ai-use-log.md`, D68.
-- [ ] Database: 3 additions, shown by `npm run appwrite:check` on
-  2026-12-01 (271 present, 3 missing). **Waits for the owner's word.**
+- [x] Database: 3 additions, shown by `npm run appwrite:check` on
+  2026-12-01 and made the same day with the owner's word ("Yes, add
+  them"); read back (272 present, 0 missing; no existing report changed).
 - [ ] Server tests run (after the database step).
 - [ ] The owner looked at the form.
 
@@ -516,3 +517,4 @@ is its own step.
 | 2026-12-01 | The owner: "OK, go ahead" (asked: "OK to run the server tests for Edit and then start Phase 4, Step A?") | `npm run test:api -- tests/api/students.test.ts` against the live project `6afa1cbf000cec97cead`, test accounts and made-up students only: **65 of 65** (252 s). Read back afterwards, numbers only: 17 accounts (none made up, none blocked, none marked), 17 profiles, 2 dormitories, 3 room types, 6 rooms, 12 beds, 7 stays, 0 staff notes, 6 reports, no log entry of a correction. As before the run |
 | 2026-12-01 | Phase 4, Step A: the student's report form (FR-REP-01 to 08, D68) | Counts in one row; empty category with Cleaning and Pests; my bed area, the whole room or a shared area; three urgency cards with examples and SAMPLE times; emergency warning with "Call 112"; side panel; both languages. `npm test` **681 of 681** (26 files; 28 new; no older test changed); lint 0 errors (4 older warnings); `npx tsc --noEmit` and `npm run build` pass. Seen in a browser with the test student at 1440 px and 360 px, English and Lithuanian. **Not done:** no report was sent; the 10 server tests were not run; a student with a bed was not looked at |
 | 2026-12-01 | `npm run appwrite:check` (read-only), project `6afa1cbf000cec97cead` | 271 present, **3 missing**: the column `fault_reports.bedLetter`; the values "cleaning" and "pests" in `fault_reports.category`; the value "bed" in `fault_reports.locationType`. Nothing was made. Waits for the owner's word |
+| 2026-12-01 | The owner: "Yes, add them" (asked: "May I add the 3 database items to the live project 6afa1cbf000cec97cead?") | `npm run appwrite:setup`: 271 already present, **3 created** (the column `fault_reports.bedLetter`; the values "cleaning" and "pests" in `fault_reports.category`; the value "bed" in `fault_reports.locationType`). Read back: `npm run appwrite:check` says 272 present, 0 missing; `bedLetter` is a text of 4 characters, optional, available; `category` holds its seven old values and the two new ones; `locationType` holds "room", "shared" and "bed"; 6 reports as before (3 electrical, 2 furniture, 1 plumbing), none with a stored place or a bed letter, newest change to a report 2026-11-30 18:37 UTC, so no report was touched |

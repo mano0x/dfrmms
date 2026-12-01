@@ -249,8 +249,8 @@ Module document: `docs/report-form.md`. Decisions D66 and D68.
 | ID | Requirement | Status |
 |---|---|---|
 | FR-REP-01 | The student sees their reports in numbers in one small row: all, waiting, being repaired, repaired, closed. The four groups add up to the total; the server counts them | Built and unit-tested on 2026-12-01. Server test written, **not run** |
-| FR-REP-02 | The category starts empty and must be chosen. Cleaning and Pests are categories | Built and unit-tested on 2026-12-01. **Needs two new values in the database, not made yet.** Server tests written, not run |
-| FR-REP-03 | The place of a fault is the student's bed area, the whole room, or a shared area with its name. "My bed area" needs a bed that is set; a fault there counts as inside the room | Built and unit-tested on 2026-12-01. **Needs one new column and one new value in the database, not made yet.** Server tests written, not run |
+| FR-REP-02 | The category starts empty and must be chosen. Cleaning and Pests are categories | Built and unit-tested on 2026-12-01. The two values were added to the database on 2026-12-01. Server tests written, **not run** |
+| FR-REP-03 | The place of a fault is the student's bed area, the whole room, or a shared area with its name. "My bed area" needs a bed that is set; a fault there counts as inside the room | Built and unit-tested on 2026-12-01. The column and the value were added to the database on 2026-12-01. Server tests written, **not run** |
 | FR-REP-04 | "How urgent is it?" offers three cards with everyday examples and the time of the first reaction from the settings file; none is chosen in advance; the form says that staff may change the urgency | Built and unit-tested on 2026-12-01. The times are SAMPLE values and are shown as such |
 | FR-REP-05 | Choosing "Emergency" shows a warning with a button that calls the emergency number of the settings file | Built and unit-tested on 2026-12-01; seen in a browser, the button not pressed |
 | FR-REP-06 | Beside the form: "What happens next" in four steps, and the student's newest report with its status and what happens next | Built and unit-tested on 2026-12-01 |
