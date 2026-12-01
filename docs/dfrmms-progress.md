@@ -297,10 +297,9 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
   of other server tests now send a reason when an administrator closes.
 - [x] `docs/closing.md`, `docs/requirements.md`, `docs/data-inventory.md`,
   `docs/ai-use-log.md`, D71.
-- [ ] Database: 4 additions, shown by `npm run appwrite:check` on
-  2026-12-01 (log below). **Not made.** Waits for the owner's word. **Not
-  to be merged into `main` before they are made**: without the columns no
-  report can be closed with this code.
+- [x] Database: 4 additions, shown by `npm run appwrite:check` on
+  2026-12-01 and made the same day with the owner's word ("Yes, add
+  them"); read back (295 present, 0 missing; no existing report changed).
 - [ ] Server tests run (Steps B, C and D: 55 tests written, none run; the
   older files have not run since Step A either).
 - [ ] The owner looked at the pages of Steps A to D.
@@ -628,3 +627,6 @@ is its own step.
 | 2026-12-01 | Step D: `npm run appwrite:check` on `6afa1cbf000cec97cead` (reads only) | 292 present, 4 additions missing: columns `fault_reports.closeKind`, `closeReason`, `closedAt`; value "rejected" in `status_log.type` (the fourteen existing values are kept). **Nothing changed.** `npm run appwrite:setup` not run: it waits for the owner's word |
 | 2026-12-01 | Step D: `npm test`, lint, type-check, build | First run after the change: 747 of 749. Two tests were changed on purpose: the older list of what the panel leaves out (`FR-ADM-10` in `reports-queue.test.ts`) lost "Message to student" and "Rejected", which are built now; a test of Step B quoted a server line that was rewritten with the same behaviour. Then **769 of 769** over 29 files (20 new; the new file passed on its first run). Lint 0 errors, 2 older warnings; type-check and build pass. `npm run test:api` **not run** |
 | 2026-12-01 | Step D: browser check, local development server, signed in as the test student and the test administrator | The pages were shown **made-up reports by a script in the page; no request about a report reached the server, and nothing was written**. Seen: a rejected report as the student sees it (status, steps, who rejected it and why); the queue's status column; the reason field for "Closed" and "Rejected (not a fault)", the waiting button and the question before sending, answered "Cancel"; 360 px without sideways scrolling; a rejected report in the panel. Two things were corrected after the look (the line of the steps; "Not assigned yet" on a closed report). Each sign-in of a test account wrote its usual log entry |
+| 2026-12-01 | The owner: "Yes, add them" (asked with the project ID `6afa1cbf000cec97cead` in the question). Step D: `npm run appwrite:setup` | 292 present, **4 created**: columns `fault_reports.closeKind`, `closeReason`, `closedAt`; value "rejected" in `status_log.type`. No error |
+| 2026-12-01 | Step D: read back (`npm run appwrite:check` and a read-only script, numbers and definitions only) | Check: **295 present, 0 missing**. `closeKind` accepts student, system, admin, rejected; `closeReason` holds 300 characters; `fault_reports.status` still has its five values; `status_log.type` has its 14 old values and "rejected". The three new columns are empty on all 6 reports. Reports as before: 3 resolved, 2 closed, 1 assigned; newest change 2026-11-30; 7 history lines, none of a rejection. Still 0 messages and 0 joins stored |
+| 2026-12-01 | Step D: the real reports read once through the local development server, test administrator, **reading only** | `/api/reports?status=closed`, `?status=resolved` and `?status=assigned` answered 200. All 6 real reports came back with no kind of ending, no reason and no time of closing: neither of the two closed ones shows a confirmation by the student, so the panel will say that who closed them was not recorded. Nothing was sent that changes anything |

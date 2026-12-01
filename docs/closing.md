@@ -6,13 +6,13 @@ FR-REP-24. Everything under a heading exists in the code. Section 8 says
 exactly which tests were run and what was not tested.
 
 Status on 2026-12-01: written; unit tests, lint, type-check and build pass.
-**The four additions to the database are not made** (section 7). Until
-they are, this code cannot close a report at all on a real database (it
-writes how the report ended into columns that do not exist yet), so **it
-must not be merged into `main` before them**. **The server tests are
-written and not run.** The pages were looked at in a browser with made-up
-reports that a script put into the page; nothing was sent to the server.
-Not merged into `main`, not deployed. This is the last step of Phase 4.
+The four additions to the database were made on 2026-12-01 with the
+owner's word (section 7). **The server tests are written and not run.**
+The pages were looked at in a browser with made-up reports that a script
+put into the page, and the real reports were read once through the server
+after the additions. No report has been closed or rejected with this code
+yet. Not merged into `main`, not deployed. This is the last step of Phase
+4.
 
 ## 1. What the owner asked for
 
@@ -144,11 +144,19 @@ ended; older closed reports are not rewritten.
 No column is changed in kind or dropped, no value is removed, no existing
 row is changed. The list of statuses of a report is not touched.
 
-**Not made.** It waits for the owner's word. **Until then this branch
-must not go to the live site**: every way of closing a report (also the
-student's "Yes, it is fixed" and the nightly automatic closing) now
-writes the kind of ending, and that write fails while the columns do not
-exist.
+**Made on 2026-12-01** with the owner's word ("Yes, add them"). The script
+reported 4 created: the three columns and the value. Read back the same
+day: the check says 295 present and none missing; `closeKind` accepts the
+four kinds and is optional; `closeReason` is a text of 300 characters;
+the list of statuses of a report still holds its five values; the list of
+history kinds holds its fourteen old values and "rejected"; the three new
+columns are empty on all six existing reports, and no report was changed
+(the newest change to a report is of 2026-11-30).
+
+Every way of closing a report (also the student's "Yes, it is fixed" and
+the nightly automatic closing) writes the kind of ending. Before the
+columns existed that write would have failed, which is why this step
+could not go to the live site without them.
 
 ## 8. Tests
 
@@ -203,15 +211,19 @@ by an administrator (not a fault)", its reason, and "Open" as the only
 choice. Two things seen there were corrected: the line of the row of
 steps into "Rejected" is no longer drawn as if the steps before it had
 happened, and a closed report without a technician shows a dash in place
-of "Not assigned yet". **Not tried:** any real closing or rejecting, the
-notifications, any refusal of the server. Not tried at all: a screen
-reader.
+of "Not assigned yet". After the additions, once, with the real database and
+the test administrator, **reading only**: the lists of closed, resolved
+and assigned reports answered 200, and each of the six real reports came
+back with no kind of ending, no reason and no time of closing, which is
+right for reports closed before this step. **Not tried:** any real
+closing or rejecting, the notifications, any refusal of the server. Not
+tried at all: a screen reader.
 
 ## 9. Limitations and not implemented
 
-- Nothing of this step works on a real database until the four additions
-  are made, and with this code no report can be closed in any way until
-  then.
+- No report has been closed or rejected with this code on a real database
+  yet. This step changes how every report is closed, also by the student
+  and by the nightly job.
 - The server tests of Steps B, C and D are written and not run.
 - The warden cannot reject yet (Phase 5).
 - The queue has no filter for rejected reports; they are among the closed
