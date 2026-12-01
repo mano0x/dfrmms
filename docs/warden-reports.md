@@ -13,7 +13,8 @@ test reports through the real routes. The pages were looked at in a
 browser with made-up reports that a script put into the page, and the
 warden's list was read once from the real database. No report of a real
 student has been checked or rejected by a warden yet.
-Not merged into `main`, not deployed. Steps B, C and D of Phase 5 are not built.
+Merged into `main` and deployed on 2026-12-01 with the owner's word. The
+live project has no real warden account yet. Steps B, C and D of Phase 5 are not built.
 
 ## 1. What the owner asked for
 
