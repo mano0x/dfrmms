@@ -6,7 +6,8 @@ import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
 import { PRIORITY_VALUES, allowedNextStatuses, priorityForClassification, type Priority, type Status } from "@/lib/maintenance";
 import { momentLabel, placeLine, valueWord } from "@/lib/queue-words";
-import { assignTechnician, changeStatus, errorMessage, fetchJoinedCount, overridePriority, photoUrl, planVisit, removeVisitPlan, type Report } from "@/lib/reports";
+import { assignTechnician, changeStatus, closeReport, errorMessage, fetchJoinedCount, overridePriority, photoUrl, planVisit, rejectReport, removeVisitPlan, type Report } from "@/lib/reports";
+import { CLOSE_REASON_MAX, CLOSE_REASON_MIN, canBeRejected, closingKey, shownStatus, type CloseKind } from "@/lib/closing";
 import { isSharedArea } from "@/lib/fault-location";
 import { VISIT_MAX_DAYS, clockParts, clockToUtc, planObstacle, timeFault, visitState } from "@/lib/visit-time";
 import type { MessageKey } from "@/lib/messages/en";
@@ -55,6 +56,8 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
   const [nextTechnician, setNextTechnician] = useState(report.assignedToId ?? "");
   const [nextPriority, setNextPriority] = useState<Priority>((PRIORITY_VALUES as readonly string[]).includes(report.priority) ? (report.priority as Priority) : "low");
   const [reason, setReason] = useState("");
+  // The reason for closing or rejecting. The student reads it; without it neither can be sent.
+  const [closeReason, setCloseReason] = useState("");
   // The planned visit: the day and the time as the dormitory's clock shows them. They start at the present plan, if there is one.
   const planned = report.visitAt ? clockParts(new Date(report.visitAt)) : null;
   const [visitDay, setVisitDay] = useState(planned?.date ?? "");
@@ -78,6 +81,7 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
     try {
       const updated = await action();
       setNextStatus("");
+      setCloseReason("");
       setNextTechnician(updated.assignedToId ?? "");
       if ((PRIORITY_VALUES as readonly string[]).includes(updated.priority)) setNextPriority(updated.priority as Priority);
       // The fields of the visit follow what the server stored: a change of status or technician removes the plan.
@@ -113,6 +117,9 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
   const word = (group: Parameters<typeof valueWord>[1], value: string | null | undefined) => valueWord(messages, group, value);
   const technicianName = (id: string) => technicians.find((tech) => tech.id === id)?.name ?? "";
   const statusChoices = allowedNextStatuses("admin", report.status as Status, !!(report.assignedToId || report.assignedTo));
+  // A report can also be rejected as "not a fault", before any work has started. Closing and rejecting need a reason.
+  const rejectable = canBeRejected(report.status);
+  const ending = nextStatus === "rejected" ? "reject" : nextStatus === "closed" ? "close" : null;
   const due = dueOf(report);
   const waiting = waitingMessage(report);
   const dateLocale = dateLocaleOf(locale);
@@ -304,22 +311,42 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
 
         <div className={blockCls}>
           <label htmlFor={`${titleId}-status`} className={labelCls}>{t("queue.col.status")}</label>
-          <p className="mb-3 text-xs text-muted">{t("queue.status.now", { status: word("status.staff", report.status) })}</p>
-          {statusChoices.length === 0 ? (
+          <p className="mb-3 text-xs text-muted">{t("queue.status.now", { status: word("status.staff", shownStatus(report)) })}</p>
+          {/* How a closed report ended: who closed it, and the reason an administrator gave (lib/closing.ts). */}
+          {report.status === "closed" && (
+            <p className="mb-3 text-sm text-ink">
+              {t(closingKey(report.closeKind as CloseKind | null, "staff"))}
+              {report.closeReason && <span className="mt-0.5 block whitespace-pre-wrap break-words text-ink-2">{t("history.reason", { reason: report.closeReason })}</span>}
+            </p>
+          )}
+          {statusChoices.length === 0 && !rejectable ? (
             <p className="text-sm text-muted">{t("queue.status.none")}</p>
           ) : (
-            <div className="flex flex-wrap gap-2">
-              <select id={`${titleId}-status`} value={nextStatus} onChange={(e) => setNextStatus(e.target.value)} className={cx(selectCls, "min-w-0 flex-1")}>
+            <div className="grid gap-3">
+              <select id={`${titleId}-status`} value={nextStatus} onChange={(e) => setNextStatus(e.target.value)} className={selectCls}>
                 <option value="">{t("queue.status.choose")}</option>
                 {statusChoices.map((s) => <option key={s} value={s}>{word("status.staff", s)}</option>)}
+                {rejectable && <option value="rejected">{t("queue.status.rejected")}</option>}
               </select>
+              {ending && (
+                <div>
+                  <label htmlFor={`${titleId}-close-reason`} className={labelCls}>{t("queue.status.reason")}</label>
+                  <textarea id={`${titleId}-close-reason`} value={closeReason} onChange={(e) => setCloseReason(e.target.value)} rows={2} maxLength={CLOSE_REASON_MAX} className={cx(inputCls, "resize-y")} aria-describedby={`${titleId}-close-reason-hint`} />
+                  <p id={`${titleId}-close-reason-hint`} className="mt-1 text-xs text-muted">{t("queue.status.reason.hint", { min: CLOSE_REASON_MIN })}</p>
+                </div>
+              )}
               <button
                 type="button"
-                className={btn.secondary}
-                disabled={busy || !nextStatus}
+                className={cx(btn.secondary, "w-full")}
+                disabled={busy || !nextStatus || (!!ending && closeReason.trim().length < CLOSE_REASON_MIN)}
                 onClick={() => {
-                  const id = report.id, to = nextStatus as Status;
-                  setPending({ where: "status", text: t("queue.confirm.status", { from: word("status.staff", report.status), to: word("status.staff", to) }), apply: () => changeStatus(id, to) });
+                  const id = report.id, to = nextStatus as Status, why = closeReason, how = ending;
+                  setPending({
+                    where: "status",
+                    text: how === "reject" ? t("queue.confirm.reject") : how === "close" ? t("queue.confirm.close") : t("queue.confirm.status", { from: word("status.staff", report.status), to: word("status.staff", to) }),
+                    // Closing and rejecting go with their reason; every other change of status as before.
+                    apply: () => (how === "reject" ? rejectReport(id, why) : how === "close" ? closeReport(id, why) : changeStatus(id, to)),
+                  });
                 }}
               >
                 {t("queue.change")}

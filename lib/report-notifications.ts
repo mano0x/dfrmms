@@ -18,7 +18,7 @@ import { placeLabel } from "./fault-location";
 import { inVilnius } from "./plain-words";
 
 export type ReportChange = {
-  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned";
+  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected";
   from?: string | null;
   to?: string | null;
 };
@@ -164,6 +164,11 @@ export function notificationsForChanges(
     }
     if (change.type === "no-access") {
       tell(resident, { type: "fault-no-access", title: "The technician could not enter your room", body: `For ${quoted(after.title)}. When you are in, open the report and ask for a visit code.`, link: PAGE.resident });
+    }
+    // Rejected as not a fault. The reason is read on the report, never in the message.
+    if (change.type === "rejected") {
+      tell(resident, { type: "fault-rejected", title: "Your report was rejected", body: `${quoted(after.title)} was not accepted as a fault. Open the report to read the reason.`, link: PAGE.resident });
+      tell(technician, { type: "fault-rejected", title: "A report assigned to you was rejected", body: `${quoted(after.title)} in ${place(after)} was not accepted as a fault and is closed.`, link: PAGE.technician });
     }
     // The planned time of the visit: set, moved (both have a time in `to`) or removed.
     if (change.type === "visit-planned") {

@@ -220,11 +220,11 @@ const pill = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px
 
 /** The status of a report. With `reader="student"` the resident's plain words are shown (lib/plain-words.ts). */
 /** The status as a small label. Give `messages` to say it in the reader's language; without it the word is English. */
-export function StatusBadge({ status, reader = "admin", messages }: { status: string; reader?: Role; messages?: Messages }) {
+export function StatusBadge({ status, reader = "admin", messages, label }: { status: string; reader?: Role; messages?: Messages; /** Words to show in place of the status word, for example "Rejected" for a closed report that was rejected. */ label?: string }) {
   return (
     <span className={cx(pill, STATUS_TONE[status] ?? STATUS_TONE.closed)}>
       <StatusMarker status={status} />
-      {statusWord(status, reader, messages)}
+      {label ?? statusWord(status, reader, messages)}
     </span>
   );
 }

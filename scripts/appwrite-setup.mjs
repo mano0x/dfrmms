@@ -62,7 +62,10 @@ const LANGUAGES = ["en", "lt"];
 const VISIT_NOTIFY = ["app", "phone"];
 // "confirmed" and "not-fixed" were added for module B2 (the resident's answer after a repair).
 // "visit-planned" was added in Phase 4 of the upgrade (Step B): a visit time was set, moved or removed.
-const LOG_TYPES = ["created", "edited", "status", "assignment", "priority", "note", "confirmed", "not-fixed", "visit-verified", "entered-in-absence", "emergency-entry", "entry-authorised", "no-access", "visit-planned"];
+// "rejected" was added in Step D: an administrator rejected a report as not a fault.
+const LOG_TYPES = ["created", "edited", "status", "assignment", "priority", "note", "confirmed", "not-fixed", "visit-verified", "entered-in-absence", "emergency-entry", "entry-authorised", "no-access", "visit-planned", "rejected"];
+// How a report ended (Phase 4, Step D, lib/closing.ts): confirmed by the student, closed by itself, closed or rejected by an administrator.
+const CLOSE_KINDS = ["student", "system", "admin", "rejected"];
 // Who wrote the last message about a report: the student, or the dormitory office (lib/report-messages.ts).
 const MESSAGE_SIDES = ["student", "office"];
 
@@ -156,6 +159,11 @@ const TABLES = [
       // Phase 4, Step B: when the last message about this report was written, and by which side. The text is in report_messages.
       date("lastMessageAt"),
       choice("lastMessageFrom", MESSAGE_SIDES),
+      // Phase 4, Step D: how the report ended, the reason an administrator gave, and when. Empty while it is not closed,
+      // and on reports that were closed before this was stored.
+      choice("closeKind", CLOSE_KINDS),
+      text("closeReason", 300),
+      date("closedAt"),
       text("assignedTo", 80),
       text("assignedToId", 36),
       text("resolutionNote", 1000),

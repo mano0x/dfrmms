@@ -116,7 +116,8 @@ describe("the planned time of the visit", () => {
     expect(visitState({ ...planned, visitAt: "not a date" }, now)).toBe("none");
   });
   it("FR-REP-10: one report shows the technician's name and the planned visit, in the reader's language and on the dormitory's clock", () => {
-    expect(minePart).toContain("<Detail label={t(\"mine.technician\")}>{selectedReport.assignedTo || t(\"mine.technician.none\")}</Detail>");
+    // A closed report that never had a technician shows a dash: "not assigned yet" would promise something.
+    expect(minePart).toContain("<Detail label={t(\"mine.technician\")}>{selectedReport.assignedTo || (selectedReport.status === \"closed\" ? \"—\" : t(\"mine.technician.none\"))}</Detail>");
     expect(minePart).toContain("{visit === \"planned\" && <span className=\"font-semibold\">{momentLabel(selectedReport.visitAt, dates)}</span>}");
     expect(minePart).toContain("{visit === \"passed\" && t(\"mine.visit.passed\", { date: momentLabel(selectedReport.visitAt, dates) })}");
     expect(minePart).toContain("{visit === \"none\" && t(\"mine.visit.none\")}");
@@ -200,7 +201,7 @@ describe("the planned time of the visit", () => {
     expect(plan).toContain("[{ type: \"visit-planned\", from: report.visitAt, to: visitAt }]");
     expect(plan).toContain("[{ type: \"visit-planned\", from: report.visitAt, to: null }]");
     const change = between(server, "export async function change(", "/* ------------------------------------------------------------------ */\n/* Reading");
-    expect(change).toContain("const kept = !(\"visitAt\" in changes) && planEnds(report, next) ? { ...changes, visitAt: null } : changes;");
+    expect(change).toContain("...(!(\"visitAt\" in changes) && planEnds(report, next) ? { visitAt: null } : {}),");
     expect(reportRoute).toContain("case \"visit-time\":\n        return ok({ report: await forDisplay(caller, await planVisit(caller, id, body)) });");
   });
   it("FR-REP-11: the database gets the time as a date column and the history a line of its own", () => {

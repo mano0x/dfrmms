@@ -24,7 +24,10 @@ export function describeEntry(e: HistoryLine, reader: Reader, messages: Messages
     case "edited":
       return { text: say("history.edited") };
     case "status":
-      return { text: say("history.status", { from: statusWord(e.from, reader, messages), to: statusWord(e.to, reader, messages) }) };
+      // An administrator who closes a report gives a reason; it is kept in the entry and shown with it.
+      return { text: say("history.status", { from: statusWord(e.from, reader, messages), to: statusWord(e.to, reader, messages) }), detail: reason };
+    case "rejected":
+      return { text: say("history.rejected"), detail: reason };
     case "assignment":
       return { text: e.to ? say("history.assigned", { name: e.to }) : e.from ? say("history.unassigned.from", { name: e.from }) : say("history.unassigned") };
     case "confirmed":

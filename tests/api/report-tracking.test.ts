@@ -173,7 +173,7 @@ describe("messages about a report", () => {
     expect((await write(student1, id, { text: `Thank you. (${WORD})` })).status).toBe(201);
   }, 120_000);
   it("FR-REP-12: a closed report takes no more messages, from either side, and still shows the ones it has", async () => {
-    expect((await patch(admin, limitId, { action: "status", status: "closed" })).status).toBe(200);
+    expect((await patch(admin, limitId, { action: "status", status: "closed", reason: "Closed by the test: no longer needed." })).status).toBe(200);
     const fromStudent = await write(student2, limitId, { text: QUESTION });
     expect(fromStudent.status).toBe(403);
     expect(fromStudent.data.error).toContain("This report is closed");
@@ -275,7 +275,7 @@ describe("the planned time of the visit", () => {
     const none = await patch(admin, id, { action: "visit-time", date: day, time: "11:00" });
     expect(none.status).toBe(403);
     expect(none.data.error).toContain("Assign a technician first");
-    expect((await patch(admin, id, { action: "status", status: "closed" })).status).toBe(200);
+    expect((await patch(admin, id, { action: "status", status: "closed", reason: "Closed by the test: no longer needed." })).status).toBe(200);
     const closed = await patch(admin, id, { action: "visit-time", date: day, time: "11:00" });
     expect(closed.status).toBe(403);
     expect(closed.data.error).toContain("while the repair is not finished");

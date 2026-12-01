@@ -33,7 +33,13 @@ export type Stepped = {
   workStartedAt?: string | null;
   resolvedAt?: string | null;
   confirmedAt?: string | null;
+  /** How a closed report ended. A rejected report shows "Rejected" as its last step (lib/closing.ts). */
+  closeKind?: string | null;
 };
+
+/** The words of a step: its own, except that the last step of a rejected report is "Rejected". */
+export const stepLabelKey = (key: StepKey, report: Stepped): `steps.${StepKey}` | "steps.rejected" =>
+  key === "closed" && report.status === "closed" && report.closeKind === "rejected" ? "steps.rejected" : `steps.${key}`;
 
 /** The number of the present step, 1 to 5. A status this file does not know counts as the first step. */
 export const stepNumber = (status: string): number => (POSITION[status] ?? 0) + 1;

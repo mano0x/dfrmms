@@ -13,7 +13,7 @@ tests" (section 10). The pages were looked at in a browser with made-up
 reports that a script put into the page, and once, reading only, with the
 real database. Merged into `main` and deployed on 2026-12-01 with the
 owner's word, **without the server tests having been run**. Step C is written
-(`docs/me-too.md`); Step D of Phase 4 is not built.
+(`docs/me-too.md`); Step D is written too (`docs/closing.md`).
 
 ## 1. What the owner asked for
 
@@ -339,7 +339,7 @@ reader.
 - The technician's page is still English, except its history list.
 - The Lithuanian text is an unchecked draft (D44).
 - "Me too" is Step C (`docs/me-too.md`). "Rejected" and closing with a
-  reason (Step D) are not built.
+  reason are Step D (`docs/closing.md`).
 
 ## How it works in ten lines
 

@@ -72,7 +72,7 @@ describe("a fault report from submission to closing", () => {
     expect((await about(student1))[0]).toMatchObject({ type: "fault-status", title: "Your report was marked as resolved" });
     expect((await types(tech1))[0]).toBe("fault-priority");
 
-    expect((await patch(admin, { action: "status", status: "closed" })).status).toBe(200);
+    expect((await patch(admin, { action: "status", status: "closed", reason: "Closed by the test: no longer needed." })).status).toBe(200); // since Phase 4, Step D an administrator closes only with a reason
     expect((await about(student1))[0]).toMatchObject({ type: "fault-status", title: "Your report was closed", body: `"${TITLE}" is now closed.` });
     expect((await about(tech1))[0]).toMatchObject({ type: "fault-status", body: `"${TITLE}": resolved to closed.` });
   });

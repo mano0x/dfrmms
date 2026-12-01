@@ -39,6 +39,10 @@ const patch = async (reportId: string, body: Record<string, unknown>) =>
 
 export const editReport = (reportId: string, input: ReportInput) => patch(reportId, { action: "edit", ...input });
 export const changeStatus = (reportId: string, status: string) => patch(reportId, { action: "status", status });
+/** An administrator closes a report: only with a reason, which the student reads. */
+export const closeReport = (reportId: string, reason: string) => patch(reportId, { action: "status", status: "closed", reason });
+/** An administrator rejects a report as not a fault, with a reason the student reads. */
+export const rejectReport = (reportId: string, reason: string) => patch(reportId, { action: "reject", reason });
 export const assignTechnician = (reportId: string, technicianId: string | null) => patch(reportId, { action: "assign", technicianId });
 export const overridePriority = (reportId: string, priority: string, reason: string) => patch(reportId, { action: "priority", priority, reason });
 export const saveResolutionNote = (reportId: string, note: string) => patch(reportId, { action: "note", note });

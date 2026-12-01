@@ -161,7 +161,9 @@ describe("the life of a fault report", () => {
 
   it("lets only an administrator close and reopen, within the workflow", async () => {
     expect((await patch(admin, id, { action: "status", status: "open" })).status).toBe(403); // with a technician a report waits as "assigned", not "open"
-    expect((await patch(admin, id, { action: "status", status: "closed" })).data.report.status).toBe("closed");
+    // Since Phase 4, Step D an administrator closes only with a reason: without one the report stays as it is.
+    expect((await patch(admin, id, { action: "status", status: "closed" })).status).toBe(400);
+    expect((await patch(admin, id, { action: "status", status: "closed", reason: "Closed by the test: no longer needed." })).data.report.status).toBe("closed");
     expect((await patch(admin, id, { action: "status", status: "resolved" })).status).toBe(403);
     expect((await patch(admin, id, { action: "assign", technicianId: "test-tech2" })).status).toBe(403);
     expect((await patch(tech1, id, { action: "note", note: "One more thing" })).status).toBe(403);

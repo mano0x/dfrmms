@@ -279,7 +279,35 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
 - [ ] Server tests run.
 - [ ] The owner looked at the pages.
 
-Step D ("Rejected", closing with a reason): not started.
+**Step D, rejecting and closing: written on 2026-12-01.** Module document
+`docs/closing.md`; choices D71; requirements FR-REP-21 to 24.
+
+- [x] Rules as pure functions with unit tests (`lib/closing.ts`; 20 tests in
+  `tests/unit/closing.test.ts`).
+- [x] Server: an administrator closes only with a reason; `rejectReport`
+  (action "reject"); every way of closing writes how the report ended;
+  reopening clears it.
+- [x] Pages in both languages: the reason field and "Rejected (not a
+  fault)" in the queue's panel; who closed a report and why, for the
+  student and for staff; "Rejected" as the shown status and as the last
+  step.
+- [x] Looked at in a browser at desktop width and 360 px, **with made-up
+  reports put into the page by a script**. Nothing was sent to the server.
+- [x] `tests/api/closing.test.ts` written (14 tests). Not run. Seven lines
+  of other server tests now send a reason when an administrator closes.
+- [x] `docs/closing.md`, `docs/requirements.md`, `docs/data-inventory.md`,
+  `docs/ai-use-log.md`, D71.
+- [ ] Database: 4 additions, shown by `npm run appwrite:check` on
+  2026-12-01 (log below). **Not made.** Waits for the owner's word. **Not
+  to be merged into `main` before they are made**: without the columns no
+  report can be closed with this code.
+- [ ] Server tests run (Steps B, C and D: 55 tests written, none run; the
+  older files have not run since Step A either).
+- [ ] The owner looked at the pages of Steps A to D.
+
+With Step D all four steps of the plan for Phase 4 are written. The phase
+is not ticked: the database step, the server tests and the owner's look
+are open.
 
 Built inside this phase from the earlier plan: "Me too" covers the linking
 of duplicate reports (FR-UX-12); the visit time (FR-UX-08).
@@ -596,3 +624,7 @@ is its own step.
 | 2026-12-01 | The owner: "Yes, add it" (asked with the project ID `6afa1cbf000cec97cead` in the question). Step C: `npm run appwrite:setup` | 284 present, **8 created**: table `report_followers`, its 4 columns and 3 indexes. No error |
 | 2026-12-01 | Step C: read back (`npm run appwrite:check` and a read-only script, numbers and definitions only) | Check: **292 present, 0 missing**. `report_followers` grants no permission, row security on, 4 columns and 3 indexes ready (one unique on report and student), 0 joins. Reports as before: 6 (3 resolved, 2 closed, 1 assigned), newest change 2026-11-30. `report_messages` still holds 0 messages |
 | 2026-12-01 | Step C: the two reading addresses with the real database, local development server, test student, **reading only** | `/api/reports/shared?joined=1` answered 200 (it had answered 500 before the table existed). `?area=kitchen` and `?area=corridor` answered 200 with no report; `?area=room` was refused (400). Nothing was sent that changes anything |
+| 2026-12-01 | Step D of Phase 4 written (`docs/closing.md`, D71, FR-REP-21 to 24) | Rejecting a report with a reason, closing only with a reason, who ended a report. "Rejected" is shown as a status and stored as closed with a kind (D71). Nothing of it is in the database yet |
+| 2026-12-01 | Step D: `npm run appwrite:check` on `6afa1cbf000cec97cead` (reads only) | 292 present, 4 additions missing: columns `fault_reports.closeKind`, `closeReason`, `closedAt`; value "rejected" in `status_log.type` (the fourteen existing values are kept). **Nothing changed.** `npm run appwrite:setup` not run: it waits for the owner's word |
+| 2026-12-01 | Step D: `npm test`, lint, type-check, build | First run after the change: 747 of 749. Two tests were changed on purpose: the older list of what the panel leaves out (`FR-ADM-10` in `reports-queue.test.ts`) lost "Message to student" and "Rejected", which are built now; a test of Step B quoted a server line that was rewritten with the same behaviour. Then **769 of 769** over 29 files (20 new; the new file passed on its first run). Lint 0 errors, 2 older warnings; type-check and build pass. `npm run test:api` **not run** |
+| 2026-12-01 | Step D: browser check, local development server, signed in as the test student and the test administrator | The pages were shown **made-up reports by a script in the page; no request about a report reached the server, and nothing was written**. Seen: a rejected report as the student sees it (status, steps, who rejected it and why); the queue's status column; the reason field for "Closed" and "Rejected (not a fault)", the waiting button and the question before sending, answered "Cancel"; 360 px without sideways scrolling; a rejected report in the panel. Two things were corrected after the look (the line of the steps; "Not assigned yet" on a closed report). Each sign-in of a test account wrote its usual log entry |

@@ -11,7 +11,7 @@ the owner's word (section 7). **The server tests are written and not
 run.** The pages were looked at in a browser with made-up reports that a
 script put into the page, and the two reading addresses were tried once
 with the real database. Not merged into `main`, not deployed. Step D of
-Phase 4 is not built.
+Phase 4 is written too (`docs/closing.md`).
 
 ## 1. What the owner asked for
 
@@ -242,7 +242,7 @@ other refusal of the server. Not tried at all: a screen reader.
 - No live updates: the list is read when the area is chosen.
 - The server's refusals and the texts of notifications are English.
 - The Lithuanian text is an unchecked draft (D44).
-- "Rejected" and closing with a reason (Step D) are not built.
+- "Rejected" and closing with a reason are Step D (`docs/closing.md`).
 
 ## How it works in ten lines
 

@@ -37,7 +37,7 @@ beforeAll(async () => {
   fresh = await submit("lamp flickers");
   emergency = await submit("water on the floor", "emergency");
   closed = await submit("door squeaks");
-  expect((await call(`/api/reports/${closed}`, { method: "PATCH", cookie: admin, body: { action: "status", status: "closed" } })).status).toBe(200);
+  expect((await call(`/api/reports/${closed}`, { method: "PATCH", cookie: admin, body: { action: "status", status: "closed", reason: "Closed by the test: no longer needed." } })).status).toBe(200); // since Phase 4, Step D an administrator closes only with a reason
   // As if submitted thirty hours ago: no longer "new", still without a technician.
   const at = new Date(Date.now() - 30 * 3600_000).toISOString();
   old = ID.unique();

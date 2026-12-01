@@ -22,6 +22,8 @@ import type { MessageKey } from "@/lib/messages/en";
 import { momentLabel, placeLine, valueWord } from "@/lib/queue-words";
 import { asksAboutEntry, emptyReportForm, reportFormProblem, reportRequest, studentCounts, type ReportFormValues } from "@/lib/report-form";
 import { awaitsAnswerFrom } from "@/lib/report-messages";
+import { closingKey, isRejected, type CloseKind } from "@/lib/closing";
+import { AUTO_CLOSE_DAYS } from "@/lib/confirmation";
 import { visitState } from "@/lib/visit-time";
 import { fetchProfile } from "@/lib/students-client";
 import {
@@ -224,6 +226,8 @@ export default function StudentDashboard() {
   const word = (group: Parameters<typeof valueWord>[1], value: string | null | undefined) => valueWord(messages, group, value);
   /** What the student chose on the form, in the words of the form's cards. */
   const choiceWord = (urgency: string) => ((CLASSIFICATION_VALUES as readonly string[]).includes(urgency) ? t(`report.urgency.${urgency}` as MessageKey) : "—");
+  /** The status of a report in the student's words; a rejected report reads "Rejected" (lib/closing.ts). */
+  const statusFor = (r: Report) => (isRejected(r) ? t("status.resident.rejected") : statusWord(r.status, "student", messages));
   const visit = selectedReport ? visitState(selectedReport, now) : "none";
   const awaitsVisit = !!selectedReport && (selectedReport.status === "assigned" || selectedReport.status === "in-progress");
 
@@ -416,7 +420,7 @@ export default function StudentDashboard() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="break-words font-semibold text-ink">{r.title}</h3>
-                          <StatusBadge status={r.status} reader="student" messages={messages} />
+                          <StatusBadge status={r.status} reader="student" messages={messages} label={isRejected(r) ? t("status.resident.rejected") : undefined} />
                         </div>
                         <p className="mt-1 line-clamp-2 break-words text-sm text-ink-2">{r.description}</p>
                         <div className="mt-3"><StepsLine report={r} /></div>
@@ -543,16 +547,25 @@ export default function StudentDashboard() {
 
                   <div className="mt-5 rounded-xl border border-line bg-surface-2/60 p-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("mine.progress")}</p>
-                    <p className="mt-2 text-sm font-semibold text-ink">{statusWord(selectedReport.status, "student", messages)}</p>
+                    <p className="mt-2 text-sm font-semibold text-ink">{statusFor(selectedReport)}</p>
                     <p className="mt-1 text-sm text-ink-2">
                       <span className="font-medium text-ink">{t("mine.next")}</span> {whatHappensNext(selectedReport, now, messages, dates)}
                     </p>
                   </div>
 
+                  {/* How the report ended, when somebody other than the student ended it: who, and the reason the office gave (lib/closing.ts). */}
+                  {selectedReport.status === "closed" && selectedReport.closeKind && selectedReport.closeKind !== "student" && (
+                    <div className="mt-3 rounded-xl border-2 border-ink p-4">
+                      <p className="text-sm font-semibold text-ink">{t(closingKey(selectedReport.closeKind as CloseKind, "student"), { days: AUTO_CLOSE_DAYS })}</p>
+                      {selectedReport.closeReason && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink">{t("history.reason", { reason: selectedReport.closeReason })}</p>}
+                      <p className="mt-1 text-sm text-ink-2">{t("closing.student.after")}</p>
+                    </div>
+                  )}
+
                   {!canEditReport(selectedReport) && selectedReport.status === "open" && <p className="mt-3 text-xs text-ink-2">{t("mine.edit.rule")}</p>}
 
                   <dl className="mt-6 grid gap-5 sm:grid-cols-2">
-                    <Detail label={t("mine.technician")}>{selectedReport.assignedTo || t("mine.technician.none")}</Detail>
+                    <Detail label={t("mine.technician")}>{selectedReport.assignedTo || (selectedReport.status === "closed" ? "—" : t("mine.technician.none"))}</Detail>
                     {awaitsVisit && (
                       <Detail label={t("mine.visit")}>
                         {visit === "planned" && <span className="font-semibold">{momentLabel(selectedReport.visitAt, dates)}</span>}

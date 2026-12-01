@@ -1,7 +1,7 @@
 import { HttpError, handle, ok, readJson } from "@/lib/server/http";
 import { requireCaller } from "@/lib/server/session";
 import {
-  assignTechnician, confirmRepair, editReport, forDisplay, getReportFor, overridePriority, planVisit, reportNotFixed, saveNote, setStatus,
+  assignTechnician, confirmRepair, editReport, forDisplay, getReportFor, overridePriority, planVisit, rejectReport, reportNotFixed, saveNote, setStatus,
 } from "@/lib/server/reports";
 import { authoriseEntry, recordNoAccess, startWithoutCode, verifyVisit } from "@/lib/server/visits";
 
@@ -20,7 +20,8 @@ export async function GET(request: Request, { params }: Context) {
  * Change a report. The body names one action; each action has its own
  * authorisation rule (lib/access.ts), checked again here on the server:
  *   { action: "edit", title, category, urgency, description, photoFileId? }  resident (owner)
- *   { action: "status", status }                                             assigned technician / administrator
+ *   { action: "status", status, reason? }                                    assigned technician / administrator; an administrator who closes must give a reason
+ *   { action: "reject", reason }                                             administrator, before work has started
  *   { action: "assign", technicianId | null }                                administrator
  *   { action: "priority", priority, reason }                                 administrator
  *   { action: "note", note }                                                 assigned technician / administrator
@@ -45,7 +46,9 @@ export async function PATCH(request: Request, { params }: Context) {
       case "edit":
         return ok({ report: await forDisplay(caller, await editReport(caller, id, body)) });
       case "status":
-        return ok({ report: await forDisplay(caller, await setStatus(caller, id, body.status)) });
+        return ok({ report: await forDisplay(caller, await setStatus(caller, id, body.status, body.reason)) });
+      case "reject":
+        return ok({ report: await forDisplay(caller, await rejectReport(caller, id, body)) });
       case "assign":
         return ok({ report: await forDisplay(caller, await assignTechnician(caller, id, body.technicianId ?? null)) });
       case "priority":

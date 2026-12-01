@@ -1071,3 +1071,41 @@ the declaration as well.
   at the end of `docs/me-too.md`).
 - A join cannot be taken back, and why.
 - The server tests of Steps B and C are written and not run.
+
+## 2026-12-01: Phase 4, Step D (rejecting, closing with a reason)
+
+**Module:** fault reports, the end of a report.
+
+**What happened**
+
+- The author said "Yes, add it" for the table of Step C. The AI added it,
+  read it back, tried the two reading addresses once, and went on to Step
+  D as it had announced.
+- Before writing code the AI searched for every place that decides
+  something from the status "closed". There were about thirty. It decided
+  to store "Rejected" as a closed report with a kind of ending and not as
+  a sixth status, told the author at once that this differs from the
+  wording of the accepted plan, and wrote it down as D71.
+- It made every way of closing write its kind in one place each, and
+  wrote a unit test that fails if any code closes a report without one.
+- Closing without a reason is refused from now on. The AI changed the
+  older server tests that did so and said so in the module document; it
+  did not loosen what they check.
+- An older unit test listed "Message to student" and "Rejected" among the
+  things the panel does not have. The AI noticed that the first had
+  slipped past that test in Step B only because the box lives in another
+  file, removed both entries on purpose, and kept the rest of the list.
+- After a look at the pages with made-up reports it corrected two small
+  things it saw there.
+
+**What the author must be able to say**
+
+- Step D is written and unit-tested. Its four database additions are not
+  made, and with this code no report can be closed until they are, so it
+  must not go to the live site before them.
+- "Rejected" is shown as a status and stored as closed with a kind; why
+  (the first question at the end of `docs/closing.md`); and that this is
+  the assistant's choice, which differs from the plan's wording.
+- An administrator cannot close or reject without a reason, and the
+  reason is never in a notification.
+- The server tests of Steps B, C and D (55 tests) are written and not run.

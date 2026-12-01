@@ -141,7 +141,7 @@ describe("joining a report", () => {
     expect(await joins(kitchenId)).toHaveLength(2);
   });
   it("FR-REP-18: a finished report cannot be joined and is no longer listed", async () => {
-    expect((await patch(admin, laundryId, { action: "status", status: "closed" })).status).toBe(200);
+    expect((await patch(admin, laundryId, { action: "status", status: "closed", reason: "Closed by the test: no longer needed." })).status).toBe(200);
     const res = await join(student3, laundryId);
     expect(res.status).toBe(403);
     expect(res.data.error).toContain("already repaired or closed");
@@ -199,7 +199,7 @@ describe("how many joined, and who is told", () => {
     expect(before).toMatchObject({ joined: true, mine: false, status: "assigned", joinedCount: 2 });
     expect(Object.keys(before).sort()).toEqual(["area", "category", "createdAt", "id", "joined", "joinedCount", "mine", "status", "title"]);
     expect((await listed(student2, "joined=1")).some((r) => r.id === kitchenId)).toBe(false);
-    expect((await patch(admin, kitchenId, { action: "status", status: "closed" })).status).toBe(200);
+    expect((await patch(admin, kitchenId, { action: "status", status: "closed", reason: "Closed by the test: no longer needed." })).status).toBe(200);
     expect((await listed(student3, "joined=1")).find((r) => r.id === kitchenId)).toMatchObject({ status: "closed", joined: true });
     expect((await listed(student3, "area=kitchen")).some((r) => r.id === kitchenId)).toBe(false);
     expect((await about(student3)).some((n) => n.type === "fault-joined" && !!n.body?.includes("is now closed."))).toBe(true);

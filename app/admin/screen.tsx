@@ -15,6 +15,7 @@ import { useReportList } from "@/lib/useReportList";
 import { useWide } from "@/lib/useWide";
 import { QueueReport, type QueueTechnician } from "@/components/QueueReport";
 import { awaitsAnswerFrom } from "@/lib/report-messages";
+import { shownStatus } from "@/lib/closing";
 import { Alert, AppShell, Card, Icon, LoadingScreen, PageHeader, btn, cx, inputCls, selectCls } from "@/components/ui";
 
 /** The order the queue opens in: the most urgent report on top, as in the owner's prototype. */
@@ -237,7 +238,7 @@ export default function ReportsQueueScreen() {
                         {awaitsAnswerFrom(r, "office") && (
                           <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-ink px-1.5 py-0.5 text-xs font-semibold text-ink"><Icon.Mail width={12} height={12} aria-hidden /> {t("queue.unanswered")}</span>
                         )}
-                        <span className="mt-2 block text-sm text-ink">{word("category", r.category)} · {word("priority", r.priority)} · {word("status.staff", r.status)}</span>
+                        <span className="mt-2 block text-sm text-ink">{word("category", r.category)} · {word("priority", r.priority)} · {word("status.staff", shownStatus(r))}</span>
                         <span className="mt-0.5 block text-xs text-muted">{d.chose}</span>
                         <span className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
                           <span className={r.assignedTo ? "text-ink" : "text-muted"}>{r.assignedTo || t("queue.nobody")}</span>
@@ -292,7 +293,7 @@ export default function ReportsQueueScreen() {
                             <span className={cx("block text-ink", d.marks.emergency ? "font-bold" : "font-semibold")}>{word("priority", r.priority)}</span>
                             <span className="block text-xs text-ink-2">{d.chose}</span>
                           </td>
-                          <td className="px-2.5 py-3.5 text-ink">{word("status.staff", r.status)}</td>
+                          <td className="px-2.5 py-3.5 text-ink">{word("status.staff", shownStatus(r))}</td>
                           <td className={cx("px-2.5 py-3.5", r.assignedTo ? "text-ink" : "text-muted")}>{r.assignedTo || t("queue.nobody")}</td>
                           <td className="whitespace-nowrap px-2.5 py-3.5">
                             {d.due?.overdue ? <>{overdueMark}<span className="block text-xs text-ink-2">{d.dueText}</span></> : <span className="font-semibold text-ink">{d.dueText}</span>}

@@ -142,7 +142,8 @@ page does not:
 | "Room history", "See history" | Not built | 5 |
 | "Merge duplicate" | Not built | 5 |
 | "Export list" | Not built | 5 |
-| Statuses "Waiting for parts", "Rejected" | Do not exist yet | 5 |
+| Status "Waiting for parts" | Does not exist yet | 5 |
+| "Rejected" | Written in Phase 4, Step D (`docs/closing.md`): one more line in the list of statuses, with a reason. It is stored as closed with the kind "rejected" | 4 |
 | Number of jobs beside each technician; only technicians of the right trade, dormitory and not on leave | Not counted; trades and leave belong to Staff | 5, with 6 (parked) |
 | "External contractor" | Staff | 6 (parked) |
 | Order "due soonest" | Needs a stored due time, which is a change to the database | 5 |

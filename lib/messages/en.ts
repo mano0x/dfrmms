@@ -1027,6 +1027,27 @@ export const en = {
   "queue.joined.none": "Nobody else",
   "queue.joined.one": "{count} more student (Me too)",
   "queue.joined.many": "{count} more students (Me too)",
+  // Phase 4, Step D: rejecting a report, closing with a reason, who closed it.
+  "steps.rejected": "Rejected",
+  "status.resident.rejected": "Rejected",
+  "status.staff.rejected": "Rejected",
+  "history.rejected": "Rejected: not accepted as a fault",
+  "closing.student.student": "Closed by you: you confirmed the repair.",
+  "closing.student.system": "Closed automatically, because no answer came within {days} days.",
+  "closing.student.admin": "Closed by the dormitory office.",
+  "closing.student.rejected": "Rejected by the dormitory office: it was not accepted as a fault.",
+  "closing.student.unknown": "Closed.",
+  "closing.student.after": "If the fault is still there, send a new report.",
+  "queue.closed.student": "Closed by the student (repair confirmed)",
+  "queue.closed.system": "Closed automatically (no answer in time)",
+  "queue.closed.admin": "Closed by an administrator",
+  "queue.closed.rejected": "Rejected by an administrator (not a fault)",
+  "queue.closed.unknown": "Closed. Who closed it was not recorded at that time.",
+  "queue.status.rejected": "Rejected (not a fault)",
+  "queue.status.reason": "Reason (the student reads it)",
+  "queue.status.reason.hint": "At least {min} characters. Needed to close or to reject a report.",
+  "queue.confirm.close": "Close this report? The student reads your reason.",
+  "queue.confirm.reject": "Reject this report as not a fault? The student reads your reason.",
 } as const;
 
 export type MessageKey = keyof typeof en;

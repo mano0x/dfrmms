@@ -32,6 +32,7 @@ import { EMERGENCY_REPORT_LIMIT, REPORT_LIMIT, reportLimitProblem, windowStart }
 import { oneAtATime } from "./limiter";
 import { bedProblem, isSharedArea, storedBed, storedLocation } from "../fault-location";
 import { followerIdsOf } from "./followers";
+import { closeKindOf, closeReasonSchema, closingFields, closingNeedsReason, rejectProblem, reopeningFields } from "../closing";
 import { NEW_HOURS } from "../admin-today";
 import { recordEvent } from "./events";
 import { canReadMessages } from "../report-messages";
@@ -85,6 +86,12 @@ export type ReportDTO = {
   /** When the last message about the report was written, and by which side. Sent only to those who may read the messages. */
   lastMessageAt: string | null;
   lastMessageFrom: string | null;
+  /** How a closed report ended: "student", "system", "admin" or "rejected" (lib/closing.ts). Null while it is not closed, and on older reports that show neither. */
+  closeKind: string | null;
+  /** The reason an administrator gave for closing or rejecting. The student reads it. */
+  closeReason: string | null;
+  /** When it was closed, on reports closed since this was stored. */
+  closedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -102,7 +109,7 @@ export type HistoryDTO = {
 };
 
 export type LogInput = {
-  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned";
+  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected";
   from?: string | null; to?: string | null; note?: string;
 };
 /** Who made a change: a signed-in person, or the system itself (the daily job), which has no role. */
@@ -145,6 +152,12 @@ const toReport = (row: any): ReportDTO => ({
   visitAt: row.visitAt ?? null,
   lastMessageAt: row.lastMessageAt ?? null,
   lastMessageFrom: row.lastMessageFrom ?? null,
+  closeKind: closeKindOf({
+    status: effectiveStatus({ status: row.status, resolvedAt: row.resolvedAt ?? null }), closeKind: row.closeKind ?? null, confirmedAt: row.confirmedAt ?? null,
+    autoClosed: autoCloseDue({ status: row.status, resolvedAt: row.resolvedAt ?? null }),
+  }),
+  closeReason: row.closeReason ?? null,
+  closedAt: row.closedAt ?? null,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });
@@ -195,9 +208,19 @@ export async function change(report: ReportDTO, actor: Author, changes: Record<s
   const now = new Date().toISOString();
   // A planned visit holds only for the status and the technician it was made for (lib/visit-time.ts). Nothing is written when no time was planned.
   const next = { status: typeof changes.status === "string" ? changes.status : report.status, assignedToId: "assignedToId" in changes ? (changes.assignedToId as string | null) : report.assignedToId };
-  const kept = !("visitAt" in changes) && planEnds(report, next) ? { ...changes, visitAt: null } : changes;
-  // The seven days for the resident's answer start whenever the report is marked as resolved.
-  const data = kept.status === "resolved" ? { ...kept, resolvedAt: now } : kept;
+  const kept: Record<string, unknown> = {
+    ...changes,
+    ...(!("visitAt" in changes) && planEnds(report, next) ? { visitAt: null } : {}),
+    // A closed report that is opened again no longer has an ending (lib/closing.ts). Nothing is written for a report closed before endings were stored.
+    ...reopeningFields(report, next.status),
+  };
+  const data = {
+    ...kept,
+    // The seven days for the resident's answer start whenever the report is marked as resolved.
+    ...(kept.status === "resolved" ? { resolvedAt: now } : {}),
+    // A report that is closed with its kind of ending also gets the time of closing.
+    ...(next.status === "closed" && report.status !== "closed" && "closeKind" in kept ? { closedAt: now } : {}),
+  };
   const after = { ...report, ...data, autoClosed: false, updatedAt: now } as ReportDTO;
   // The students who pressed "Me too" on a report about a shared area hear that its status changed. They are read only then.
   const followers = after.status !== report.status && isSharedArea(report) ? await followerIdsOf(report.id) : [];
@@ -555,7 +578,7 @@ export async function editReport(actor: Actor, reportId: string, body: unknown):
   }, [{ type: "edited" }]);
 }
 
-export async function setStatus(actor: Actor, reportId: string, to: unknown): Promise<ReportDTO> {
+export async function setStatus(actor: Actor, reportId: string, to: unknown, reasonInput?: unknown): Promise<ReportDTO> {
   const report = await getReportFor(actor, reportId);
   if (typeof to !== "string" || !(STATUS_VALUES as readonly string[]).includes(to)) {
     throw new HttpError(400, "Choose a valid status.");
@@ -563,8 +586,28 @@ export async function setStatus(actor: Actor, reportId: string, to: unknown): Pr
   if (!canSetStatus(actor, report, to)) {
     throw new HttpError(403, `You cannot change this report from "${report.status}" to "${to}".`);
   }
+  // An administrator closes a report only with a reason, which the student reads (Phase 4, Step D).
+  if (closingNeedsReason(actor.role, to)) {
+    const reason = closeReasonSchema.safeParse(reasonInput);
+    if (!reason.success) throw new HttpError(400, firstError(reason));
+    return change(report, actor, { ...closingFields("admin", reason.data), entryAuthorisedAt: null }, [{ type: "status", from: report.status, to, note: reason.data }]);
+  }
   // An emergency authorisation does not outlive a change of status.
   return change(report, actor, { status: to, entryAuthorisedAt: null }, [{ type: "status", from: report.status, to }]);
+}
+
+/**
+ * Reject a report as not a fault: an administrator, before any work has
+ * started, with a reason the student reads. The report is closed and
+ * remembers that it was rejected; the history keeps the reason.
+ */
+export async function rejectReport(actor: Actor, reportId: string, body: unknown): Promise<ReportDTO> {
+  const report = await getReportFor(actor, reportId);
+  const problem = rejectProblem(actor, report);
+  if (problem) throw new HttpError(403, problem);
+  const reason = closeReasonSchema.safeParse((body as { reason?: unknown })?.reason);
+  if (!reason.success) throw new HttpError(400, firstError(reason));
+  return change(report, actor, { ...closingFields("rejected", reason.data), entryAuthorisedAt: null }, [{ type: "rejected", from: report.status, to: "closed", note: reason.data }]);
 }
 
 export async function assignTechnician(actor: Actor, reportId: string, technicianId: unknown): Promise<ReportDTO> {
@@ -664,7 +707,7 @@ export async function confirmRepair(actor: Actor, reportId: string, body: unknow
   const parsed = confirmInputSchema.safeParse(body);
   if (!parsed.success) throw new HttpError(400, firstError(parsed));
   const rating = parsed.data.rating ?? null;
-  return change(report, actor, { status: "closed", confirmedAt: new Date().toISOString(), rating }, [
+  return change(report, actor, { ...closingFields("student"), confirmedAt: new Date().toISOString(), rating }, [
     // The rating is not written into the history: all staff read the history, but only some may see the rating.
     { type: "confirmed", from: "resolved", to: "closed" },
   ]);
@@ -705,7 +748,7 @@ export async function closeUnanswered(now: Date = new Date()): Promise<number> {
       // The stored row, not the effective status: the history must say "resolved to closed".
       const stored = { ...toReport(row), status: "resolved", autoClosed: false };
       try {
-        await change(stored, SYSTEM, { status: "closed" }, [{ type: "confirmed", from: "resolved", to: "closed", note: "Closed automatically: no answer within 7 days." }]);
+        await change(stored, SYSTEM, closingFields("system"), [{ type: "confirmed", from: "resolved", to: "closed", note: "Closed automatically: no answer within 7 days." }]);
         closed++;
       } catch (err) {
         console.error("A report could not be closed automatically:", (err as { type?: string })?.type ?? "connection failure");
