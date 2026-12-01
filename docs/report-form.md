@@ -8,7 +8,8 @@ exactly which tests were run and what was not tested.
 Status on 2026-12-01: written; unit tests, lint, type-check and build pass;
 the form was looked at in a browser with a test student at 1440 px and 360
 px, in English and Lithuanian, and no report was sent. The three additions to the database were made on 2026-12-01 with the
-owner's word (section 8). The server tests are written and **not run**. Not
+owner's word (section 8). The server tests passed on 2026-12-01 (section
+9). Not
 merged into `main`, not deployed. Steps B, C and D of Phase 4 are not
 built.
 
@@ -172,11 +173,22 @@ was changed.
 Lint: 0 errors (4 older warnings). `npx tsc --noEmit` and `npm run build`
 pass.
 
-Server tests: `tests/api/report-form.test.ts` (10 tests) is written and
-**not run**. The three additions of section 8 are made, so it can be run
-with the owner's word. It adds a
+Server tests: `tests/api/report-form.test.ts` (10 tests), run on
+2026-12-01 with the owner's word, in the run of all nineteen files:
+**10 of 10**. It adds a
 made-up student with a bed in a dormitory of its own and removes
 everything afterwards.
+
+The run of all nineteen files on 2026-12-01 took 1567 s. Seventeen files
+passed, 444 tests. The other two, `reports.test.ts` and
+`confirmation.test.ts`, did not start: their set-up failed, once on a
+sign-in that the backend left unanswered for 11 seconds and once on the
+answer "database unavailable, retry" from Appwrite, so their 46 tests
+were skipped. Run again by themselves, those two files passed: **46 of
+46** (162 s). All 490 server tests therefore passed on that day, **but not
+in one run**. The project was read back afterwards and held what it held
+before; one log entry of the failed set-up stayed (a test technician's
+entry about a test report that no longer exists).
 
 Seen in a browser with the test student "Test Student One" (who has no
 bed set): the counts row; the empty category with Cleaning and Pests in

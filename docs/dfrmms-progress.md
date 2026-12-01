@@ -35,7 +35,7 @@ for a student (FR-STU-15) was built the same day; its server tests passed
 (65 of 65). The owner accepted the plan for Phase 4 the same day ("OK, go
 ahead"). Step A of Phase 4, the report form, is written; its three
 additions to the database were made on 2026-12-01, and its server tests
-are not run.**
+passed the same day (all 490 server tests, in two runs).**
 
 ## Rules that stand
 
@@ -220,7 +220,9 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
 - [x] Database: 3 additions, shown by `npm run appwrite:check` on
   2026-12-01 and made the same day with the owner's word ("Yes, add
   them"); read back (272 present, 0 missing; no existing report changed).
-- [ ] Server tests run (after the database step).
+- [x] Server tests run on 2026-12-01: 10 of 10 for the file. All nineteen
+  files: 444 tests passed in one run; the 46 tests of two files whose
+  set-up failed on the connection passed when those files were run again.
 - [ ] The owner looked at the form.
 
 Step B (my reports, messages, visit time), Step C ("Me too") and Step D
@@ -518,3 +520,7 @@ is its own step.
 | 2026-12-01 | Phase 4, Step A: the student's report form (FR-REP-01 to 08, D68) | Counts in one row; empty category with Cleaning and Pests; my bed area, the whole room or a shared area; three urgency cards with examples and SAMPLE times; emergency warning with "Call 112"; side panel; both languages. `npm test` **681 of 681** (26 files; 28 new; no older test changed); lint 0 errors (4 older warnings); `npx tsc --noEmit` and `npm run build` pass. Seen in a browser with the test student at 1440 px and 360 px, English and Lithuanian. **Not done:** no report was sent; the 10 server tests were not run; a student with a bed was not looked at |
 | 2026-12-01 | `npm run appwrite:check` (read-only), project `6afa1cbf000cec97cead` | 271 present, **3 missing**: the column `fault_reports.bedLetter`; the values "cleaning" and "pests" in `fault_reports.category`; the value "bed" in `fault_reports.locationType`. Nothing was made. Waits for the owner's word |
 | 2026-12-01 | The owner: "Yes, add them" (asked: "May I add the 3 database items to the live project 6afa1cbf000cec97cead?") | `npm run appwrite:setup`: 271 already present, **3 created** (the column `fault_reports.bedLetter`; the values "cleaning" and "pests" in `fault_reports.category`; the value "bed" in `fault_reports.locationType`). Read back: `npm run appwrite:check` says 272 present, 0 missing; `bedLetter` is a text of 4 characters, optional, available; `category` holds its seven old values and the two new ones; `locationType` holds "room", "shared" and "bed"; 6 reports as before (3 electrical, 2 furniture, 1 plumbing), none with a stored place or a bed letter, newest change to a report 2026-11-30 18:37 UTC, so no report was touched |
+| 2026-12-01 | The owner: "Yes, run all". `npm run test:api`, all nineteen files, against the live project `6afa1cbf000cec97cead`, test accounts and made-up students only | 1567 s. **17 files passed, 444 tests. 2 files did not start, 46 tests skipped:** the set-up of `reports.test.ts` failed on a sign-in that took 11.4 s and was answered 401, and the set-up of `confirmation.test.ts` on a 500 whose cause in the server's log is Appwrite's answer 503 `database_unavailable` ("usually transient ... Retry the request"). Neither is in the changed code. `tests/api/report-form.test.ts`: 10 of 10 |
+| 2026-12-01 | The two files run again by themselves (the same word of the owner) | `npm run test:api -- tests/api/reports.test.ts tests/api/confirmation.test.ts`: **2 files, 46 of 46** (162 s). All 490 server tests passed on this day, in two runs and not in one |
+| 2026-12-01 | Read back after the runs, numbers only | As before: 17 accounts (none made up, none blocked, none marked), 17 profiles, 2 dormitories, 3 room types, 6 rooms, 12 beds, 7 stays, 0 staff notes, 6 reports (the same categories; none changed since 2026-11-30). **Left behind:** one entry of the security event log, `room-entered` by the test technician at 03:49 UTC, from the set-up that failed; its test report is removed. Not deleted by hand. Two more new entries are true records: a sign-in of the test student from the browser check, and a sign-out of a real account |
+| 2026-12-01 | The nightly job on the live site (read from its own log entry) | It ran for the first time at 02:45 UTC: 0 locks, **0 reports closed**, 0 visit codes, 0 photos. **Correction of what the assistant told the owner the day before** ("three resolved reports will be closed"): the three resolved reports are from before module B2 and have no time of resolving stored, so the seven days never start for them. They stay "resolved" until the student answers or an administrator closes them |

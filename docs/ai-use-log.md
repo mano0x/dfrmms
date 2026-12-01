@@ -938,3 +938,29 @@ the declaration as well.
 - What was added: one optional text column and three values in two lists.
   Nothing was removed, and the six existing reports were not changed.
 - The server tests of the form are still not run.
+
+## 2026-12-01: all server tests after Step A of Phase 4
+
+**Module:** testing.
+
+**What happened**
+
+- With the author's word the AI ran all nineteen files of server tests.
+  Seventeen passed (444 tests). Two did not start because their set-up
+  failed. The AI read the server's log before judging: one sign-in had
+  taken 11 seconds, and Appwrite had answered "database unavailable" once.
+  It ran the two files again and they passed (46 of 46).
+- The AI read the project back with its own scripts and found one log
+  entry left by the failed set-up. It did not delete it by hand.
+- Reading the log, the AI saw that the nightly job had run for the first
+  time and had closed no report, although it had told the author the day
+  before that three would be closed. It looked at why (no stored time of
+  resolving on those three) and wrote the correction down.
+
+**What the author must be able to say**
+
+- The 490 server tests passed on 2026-12-01, in two runs. They did not
+  all pass in one run, and the thesis must not say they did.
+- The tests run against the live project, and the connection to it from
+  the development computer is not reliable. A separate test project is
+  still not created.
