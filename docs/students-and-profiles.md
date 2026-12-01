@@ -10,8 +10,10 @@ The additions to the database were made on 2026-11-30 with the owner's word
 ("Yes, add them") and read back: 271 items present, none missing, no
 existing row changed. The server tests passed on 2026-11-30: 58 of 58 for
 this phase, and 473 of 473 in one run of all eighteen files (section 11).
-The pages were looked at in a browser, read-only. Not merged into `main`,
-not deployed.
+The pages were looked at in a browser, read-only. Merged into `main` and
+deployed on 2026-11-30. **Approved by the owner on 2026-12-01.** Added on
+2026-12-01 with the owner's word: "Edit details" (FR-STU-15, section 7);
+its unit tests pass and its server tests are written and not run yet.
 
 ## 0. The layout follows the owner's prototype
 
@@ -170,6 +172,18 @@ only. Somebody who is not a student, or does not exist, is "not found".
   transaction under the locks of the resident and the new room, after the
   same rules as any new stay. A bed of the new room can be chosen at once.
   The old stay remains as the record. The student gets a notification.
+- **Edit details** (FR-STU-15, added on 2026-12-01, D67). The administrator
+  corrects the name, the student ID and the university in one form that
+  starts from what is stored. Nothing else is read from the request: the
+  e-mail address, the password, the role, the room and the state of the
+  account cannot be changed this way. A student ID that another student
+  has is refused, also when two administrators act at the same moment (the
+  unique index decides). A student ID that was given can be corrected and
+  not removed. The name is changed in the sign-in account first and then,
+  in one transaction, in the profile together with the entry of the log; if
+  that transaction fails the name in the account goes back. The log says
+  which fields were corrected, by whom and when, and never the values.
+  Saving what is already stored writes nothing.
 
 ## 8. "My profile" (FR-STU-11, FR-STU-12, FR-STU-13)
 
@@ -209,7 +223,7 @@ number in one go. A refusal is written to the security event log.
 | | Student | Technician | Warden | Administrator |
 |---|---|---|---|---|
 | List of students, a student's page | no | no | no | yes |
-| Add a student, notes, suspend, new starting password, move | no | no | no | yes |
+| Add a student, correct name, student ID and university, notes, suspend, new starting password, move | no | no | no | yes |
 | See telephone and emergency contact of a student | own only | no | no | with a reason, logged |
 | Read and change "My profile" | own only | none | none | none |
 | Change one's own password | yes | yes | yes | yes |
@@ -285,12 +299,31 @@ missing. Read back with the server key: both tables grant no permissions;
 17 profile rows, none with a value in a new column; 17 sign-in accounts,
 none blocked, none marked; `staff_notes` is empty.
 
+**Added on 2026-12-01: "Edit details" (FR-STU-15).** Eleven unit tests in
+`tests/unit/students.test.ts` (now 59 in that file): what is read from the
+request and what is dropped; the limits of the three fields; that a student
+ID is not removed; what counts as a change; that nothing is written when
+nothing changed; who may do it; the order of the writes and the way back;
+the refusal of an ID that is taken; that e-mail address, password, role and
+state cannot be reached; the line of the log; the button and the form in
+both languages. `npm test` on 2026-12-01: **653 of 653** over 25 files.
+Seven server tests were added to `tests/api/students.test.ts` (now 65 in
+that file). **They have not been run yet.** Seen in a browser with the test
+administrator at 1440 px and 360 px, in English: the button, the form with
+its three named fields filled from what is stored, and "Save changes",
+which stays inactive until a valid change is typed. **"Save changes" was
+not pressed**, and the form was not looked at in Lithuanian.
+
 ## 12. Limitations and not implemented
 
-- **An existing student cannot be given a student ID, and name and
-  university cannot be corrected, on these pages.** The picture has no
-  "Edit" button and none was built. The eleven students who existed before
-  show "—" as their student ID.
+- The eleven students who existed before Phase 3 show "—" as their student
+  ID until an administrator gives them one with "Edit details".
+- A report keeps the name its student had when it was made. After a name
+  is corrected, lists and pages show the new name, but the search of the
+  reports queue still looks at the stored copy.
+- A student is not told that the office corrected their name or student
+  ID. They see the new values on "My profile".
+- The e-mail address of a student cannot be changed in the application.
 - The preferred language is stored and not used yet: the language is still
   chosen with the switch in the browser.
 - The visit preferences are shown to the administrator. Technicians do not
@@ -315,7 +348,7 @@ none blocked, none marked; `staff_notes` is empty.
 ## How it works in ten lines
 
 1. A student is a sign-in account with the role `student`, plus a profile row.
-2. Only an administrator adds one, with a student ID that is unique.
+2. Only an administrator adds one, with a unique student ID, and corrects name, student ID and university later.
 3. A password typed by somebody else puts a mark on the account.
 4. With the mark, every route and page refuses the person until they choose their own password.
 5. Changing a password needs the current one and ends every session.
@@ -371,3 +404,21 @@ today and starting tomorrow keeps that rule without an exception.
 them that the dormitory office looked, when, and why. The name stays in the
 administrators' log. This protects staff from being approached personally
 and still lets the student complain to the office, which can see the name.
+
+**Why does the log of a correction not show the old and the new name?** The
+log is read by every administrator and is kept longer than most data. Its
+own rule is that an entry holds no free personal text. "Changed: name" with
+who and when is enough to ask the person who did it; the values themselves
+are on the student's page.
+
+**Why can a student ID be corrected but not removed?** A new student cannot
+be added without one, so removing it would create a state the form for a
+new student forbids. A wrong ID is replaced by the right one.
+
+**What happens if the name is saved in the sign-in account and the profile
+then fails?** The account and the database are two systems, so one
+transaction cannot cover both. The code changes the account first and, if
+the transaction for the profile and the log fails, sets the old name again.
+If the server stopped exactly between the two steps, the account would
+have the new name and the profile the old one; pages show the account's
+name, and saving the form again repairs the copy.

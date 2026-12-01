@@ -630,8 +630,90 @@ describe("the state of an account", () => {
   });
 });
 
+describe("correcting a student's details", () => {
+  const edit = (id: string, body: Record<string, unknown>, cookie: string | undefined = admin, origin?: string) => patch(`/api/students/${id}`, cookie, { action: "edit", ...body }, origin);
+  /** What is stored for a made-up student, as the form sends it; `over` changes single fields. */
+  const details = (who: string, over: Record<string, unknown> = {}) => ({ name: `${MARK} ${who.toUpperCase()}`, studentNumber: numberOf(who), university: null, ...over });
+  const stored = (id: string) => tablesDB.getRow({ databaseId: DB, tableId: "users", rowId: id });
+  const NEW_NAME = `${MARK} B Corrected`;
+  const NEW_NUMBER = `t${RUN}-b2`;
+
+  it("SEC-04: a correction is refused without a session, to other roles, to the student themself and from another site; staff are \"not found\"", async () => {
+    const body = details("b", { name: NEW_NAME });
+    expect((await edit(b, body, NOBODY)).status).toBe(401);
+    for (const [who, cookie] of [["another student", student1], ["the student themself", cookieB], ["technician", tech], ["warden", warden]] as const) expect((await edit(b, body, cookie)).status, who).toBe(403);
+    expect((await edit(b, body, admin, "https://evil.example")).status).toBe(403);
+    for (const id of ["test-admin", "test-tech1", "test-warden", "no-such-student"]) expect((await edit(id, body)).status, id).toBe(404);
+    expect((await users.get({ userId: b })).name).toBe(`${MARK} B`);
+    expect((await users.get({ userId: "test-admin" })).name).not.toBe(NEW_NAME);
+    expect(await eventsOf("account-changed", b)).toHaveLength(0);
+  });
+  it("SEC-07: a name that is too short or too long, a student ID with other characters, a university that is too long and a missing field are refused", async () => {
+    for (const bad of [
+      { name: "x" }, { name: "x".repeat(81) }, { name: { $ne: "" } }, { studentNumber: "S 1" }, { studentNumber: "ab" }, { studentNumber: { $ne: "" } }, { university: "x".repeat(81) },
+    ]) expect((await edit(b, details("b", bad))).status, JSON.stringify(bad).slice(0, 40)).toBe(400);
+    // All three fields are sent every time: a request with the name alone is refused.
+    expect((await edit(b, { name: NEW_NAME })).status).toBe(400);
+    expect(await stored(b)).toMatchObject({ name: `${MARK} B`, studentNumber: numberOf("b").toUpperCase() });
+    expect(await eventsOf("account-changed", b)).toHaveLength(0);
+  });
+  it("FR-STU-15: saving what is already stored changes nothing and writes nothing to the log", async () => {
+    // The student ID typed with spaces and small letters is the same ID.
+    const res = await edit(b, details("b", { studentNumber: ` ${numberOf("b")} `, university: "" }));
+    expect(res.status).toBe(200);
+    expect(res.data).toEqual({ changed: [] });
+    expect(await eventsOf("account-changed", b)).toHaveLength(0);
+  });
+  it("FR-STU-15: a student ID that another student has is refused, and a student ID cannot be removed", async () => {
+    const taken = await edit(b, details("b", { studentNumber: numberOf("a") }));
+    expect(taken.status).toBe(409);
+    expect(taken.data.error).toBe("A student with this student ID already exists.");
+    const removed = await edit(b, details("b", { studentNumber: "" }));
+    expect(removed.status).toBe(400);
+    expect(removed.data.error).toBe("A student ID cannot be removed. Enter the correct one.");
+    expect((await stored(b)).studentNumber).toBe(numberOf("b").toUpperCase());
+  });
+  it("FR-STU-15: name, student ID and university are corrected in the sign-in account and in the profile, and the lists show them", async () => {
+    const res = await edit(b, { name: `  ${NEW_NAME} `, studentNumber: NEW_NUMBER, university: "SAMPLE University" });
+    expect(res.status).toBe(200);
+    expect(res.data).toEqual({ changed: ["name", "studentNumber", "university"] });
+    expect((await users.get({ userId: b })).name).toBe(NEW_NAME);
+    expect(await stored(b)).toMatchObject({ name: NEW_NAME, studentNumber: NEW_NUMBER.toUpperCase(), university: "SAMPLE University" });
+    const page = (await call(`/api/students/${b}`, { cookie: admin })).data;
+    expect(page.student).toMatchObject({ name: NEW_NAME, studentNumber: NEW_NUMBER.toUpperCase(), university: "SAMPLE University", email: emailOf("b"), status: "active" });
+    const line = ((await call("/api/students", { cookie: admin })).data.students as { id: string; name: string; studentNumber: string | null }[]).find((s) => s.id === b);
+    expect(line).toMatchObject({ name: NEW_NAME, studentNumber: NEW_NUMBER.toUpperCase() });
+  });
+  it("FR-STU-15: nothing else about the student is changed, whatever the request contains", async () => {
+    const before = await stored(b);
+    const res = await edit(b, {
+      name: NEW_NAME, studentNumber: NEW_NUMBER, university: null,
+      email: "changed@example.com", role: "admin", labels: ["admin"], suspendedAt: "2026-01-01T00:00:00.000Z", phoneEnc: "x", id: "test-admin", password: "Another-Password-1!",
+    });
+    expect(res.status).toBe(200);
+    expect(res.data).toEqual({ changed: ["university"] }); // an empty university is "none"
+    const after = await stored(b);
+    expect(after).toMatchObject({ email: emailOf("b"), role: "student", university: null, phoneEnc: before.phoneEnc });
+    expect(after.suspendedAt ?? null).toBeNull();
+    const account = await users.get({ userId: b });
+    // This made-up student never replaced the starting password, so the mark for that is still there, untouched.
+    expect(account).toMatchObject({ email: emailOf("b"), status: true, labels: ["student", "mustchangepw"] });
+    // The password was not touched: the session of the student still works, and so does the room.
+    expect((await call("/api/auth/me", { cookie: cookieB })).data.user).toMatchObject({ uid: b });
+    expect(await staysOf(b)).toHaveLength(1);
+  });
+  it("SEC-11: the log says who corrected which fields, and holds neither the old nor the new values", async () => {
+    const rows = (await eventsOf("account-changed", b)).sort((x, y) => String(x.createdAt).localeCompare(String(y.createdAt)));
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ actorId: "test-admin", actorRole: "admin", outcome: "ok", targetType: "account", targetId: b, detail: "Changed: name, student ID, university." });
+    expect(rows[1]).toMatchObject({ detail: "Changed: university." });
+    const text = JSON.stringify(rows);
+    for (const value of [NEW_NAME, `${MARK} B`, NEW_NUMBER.toUpperCase(), numberOf("b").toUpperCase(), "SAMPLE University"]) expect(text, value).not.toContain(value);
+  });
+});
+
 describe("the pages", () => {
-  const ADMIN_PAGES = ["/admin/students", "/admin/students/add", `/admin/students/test-student1`];
+  const ADMIN_PAGES =["/admin/students", "/admin/students/add", `/admin/students/test-student1`];
 
   it("FR-RO-04: the pages about students open for an administrator and for nobody else", async () => {
     for (const page of ADMIN_PAGES) {

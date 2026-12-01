@@ -20,9 +20,10 @@ import type { Actor } from "../access";
 import { allocationState, holdsPlace, today, type Allocation } from "../accommodation";
 import { isActiveStatus } from "../maintenance";
 import {
-  MUST_CHANGE_LABEL, STUDENT_LIMITS, STUDENT_LIMIT_WINDOW_MS, accountStatusOf, canManageStudents, canUseOwnProfile, contactReasonSchema, newStudentSchema, noteInputSchema,
-  ownProfileInputSchema, placementProblem, startingPasswordSchema, studentLimitProblem, suspendInputSchema,
-  type AccountStatus, type EmergencyContact, type NewStudentInput, type OwnProfileInput, type StudentLimitKind, type StudentRow, type VisitNotify,
+  MUST_CHANGE_LABEL, STUDENT_LIMITS, STUDENT_LIMIT_WINDOW_MS, accountStatusOf, canManageStudents, canUseOwnProfile, changedFields, contactReasonSchema, editDetail, editProblem,
+  newStudentSchema, noteInputSchema, ownProfileInputSchema, placementProblem, startingPasswordSchema, studentEditSchema, studentLimitProblem, suspendInputSchema,
+  type AccountStatus, type EditableField, type EditableValues, type EmergencyContact, type NewStudentInput, type OwnProfileInput, type StudentEditInput, type StudentLimitKind,
+  type StudentRow, type VisitNotify,
 } from "../students";
 import { allocate } from "./accommodation";
 import { decryptField, encryptField } from "./crypto";
@@ -361,6 +362,59 @@ export async function createStudent(actor: Actor, body: unknown, request?: Reque
     console.error("Student setup failed, account removed:", (err as { type?: string })?.type ?? "unknown error");
     throw new HttpError(500, "Could not create the student. Please try again.");
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Correcting a student's details                                      */
+/* ------------------------------------------------------------------ */
+
+const ID_TAKEN = "A student with this student ID already exists.";
+
+/**
+ * Correct a student's name, student ID or university. Administrators only.
+ * The name lives in the sign-in account, the one place a name is edited,
+ * and the profile keeps a copy: both are changed, or neither. The security
+ * event log records which fields were changed, by whom and when, and not
+ * the values. Nothing else about the student can be changed from here: the
+ * e-mail address, the room and the state of the account are not read.
+ */
+export async function updateStudent(actor: Actor, studentId: string, body: unknown, request?: Request): Promise<{ changed: EditableField[] }> {
+  requireAdmin(actor);
+  const input = parse<StudentEditInput>(studentEditSchema, body);
+  const row = await studentRow(studentId);
+  const { users, tablesDB } = adminServices();
+  const account = await users.get({ userId: row.$id }).catch(() => null);
+  if (!account || roleFromLabels(account.labels) !== "student") throw new HttpError(404, NOT_FOUND);
+
+  const before: EditableValues = { name: account.name || row.name || "", studentNumber: row.studentNumber ?? null, university: row.university ?? null };
+  const problem = editProblem(before, input);
+  if (problem) throw new HttpError(400, problem);
+  const changed = changedFields(before, input);
+  // Saving what is already there writes nothing and logs nothing.
+  if (changed.length === 0) return { changed };
+
+  if (changed.includes("studentNumber") && input.studentNumber) {
+    const taken = await tablesDB.listRows({ ...profiles, queries: [Query.equal("studentNumber", input.studentNumber), Query.limit(2)] });
+    if (taken.rows.some((other: Row) => other.$id !== row.$id)) throw new HttpError(409, ID_TAKEN);
+  }
+
+  // The sign-in account first, as for a suspension: if the record cannot be written afterwards, the name goes back.
+  if (changed.includes("name")) await users.updateName({ userId: row.$id, name: input.name });
+  try {
+    await inTransaction(async (transactionId) => {
+      await tablesDB.updateRow({ ...profiles, rowId: row.$id, transactionId, data: { name: input.name, studentNumber: input.studentNumber, university: input.university } });
+      await recordEvent({
+        type: "account-changed", outcome: "ok", actorId: actor.id, actorRole: actor.role, subjectId: row.$id,
+        targetType: "account", targetId: row.$id, detail: editDetail(changed),
+      }, request, transactionId);
+    });
+  } catch (err) {
+    if (changed.includes("name")) await users.updateName({ userId: row.$id, name: before.name ?? "" }).catch(() => {});
+    // Two administrators gave two students the same ID at the same moment: the unique index refused the second.
+    if ((err as { code?: number })?.code === 409) throw new HttpError(409, ID_TAKEN);
+    throw err;
+  }
+  return { changed };
 }
 
 /* ------------------------------------------------------------------ */

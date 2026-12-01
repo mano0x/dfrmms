@@ -29,7 +29,11 @@ Step 2 are written.** **On 2026-11-30 the owner said "Yes, merge now": the
 branch was merged into `main` and Vercel put it on www.dfrmms.space. The
 four secrets of the deployment were missing in Vercel at first (the health
 page said so). The owner added them on 2026-12-01 and deployed again; the
-health page now says "set" for all four.**
+health page now says "set" for all four.** **On 2026-12-01 the owner
+approved Phase 3 and the reports queue ("Approve both"). "Edit details"
+for a student (FR-STU-15) was built the same day; its server tests are
+written and not run. The plan for Phase 4 is at the end of the plans below
+and waits for the owner's OK.**
 
 ## Rules that stand
 
@@ -102,7 +106,7 @@ and "closed"; own bathroom and kitchen; occupancy bars and the table by room
 type; the repeat-fault mark; adding a range of rooms; a table of common
 areas.
 
-### [ ] 3. Phase 3 - Students and profiles
+### [x] 3. Phase 3 - Students and profiles
 
 **Plan shown to the owner on 2026-11-29. The owner answered the one question:
 "Show with a reason" (D61).** The phase was started and then paused the same
@@ -131,9 +135,14 @@ on after the pictures `phase3-students-list`, `phase3-add-student` and
 - [x] Server tests run on 2026-11-30: the new file 58 of 58 (third run;
   the first two failed on mistakes in the tests), then all eighteen files,
   **473 of 473 in one run**.
-- [ ] The buttons pressed in a browser with test accounts.
-- [ ] Stop report with a click-by-click list for each role; the owner's
-  approval.
+- [ ] The buttons that save pressed in a browser with test accounts. Not
+  done; what they do is covered by the server tests.
+- [x] **Approved by the owner on 2026-12-01** ("Approve both": Phase 3 and
+  the reports queue).
+- [x] Added on 2026-12-01 with the owner's word ("Yes, add it first"):
+  "Edit details" on a student's page (FR-STU-15, D67): name, student ID
+  and university. 11 unit tests; looked at in a browser; nothing saved.
+- [ ] The 7 server tests of "Edit details" run.
 
 New personal data this phase collects: student ID, telephone number,
 emergency contact (name, telephone, relationship), visit preferences, staff
@@ -185,9 +194,12 @@ button for an emergency (the number comes from the settings: 112); "Me
 too"; messages with staff; the visit time; the reason when an administrator
 closes; the statuses Reviewed, Rejected and Waiting for parts.
 
-To ask before it starts: "No, reopen it" goes back to "assigned" today
-(D35). The document says "in progress". The earlier decision wins unless
-the owner says otherwise.
+Asked on 2026-12-01. **The owner's answers (D66):** "No, it is not fixed"
+sends a report back to "Assigned", as today (D35 stays); there are no
+pictures for the student's pages, so the document and the present style
+are followed and the page is shown early.
+
+Plan: see "Plan for Phase 4" below. **It waits for the owner's OK.**
 
 Built inside this phase from the earlier plan: "Me too" covers the linking
 of duplicate reports (FR-UX-12); the visit time (FR-UX-08).
@@ -326,6 +338,78 @@ Shown to the owner on 2026-11-29 and accepted ("OK Phase 1").
 **Not in Phase 1:** the cleaner; the warden's report page; any tab for a
 page that does not exist yet.
 
+## Plan for Phase 4
+
+Shown to the owner on 2026-12-01. Not accepted yet. Four steps; after each
+one the page is opened for the owner to look at.
+
+**Step A - the report form.**
+1. The words of the student's main page move into the two language files
+   (today that page is English only).
+2. The counts in one small row: total, open, in progress, resolved,
+   closed. They add up to the total ("Assigned" counts as open, as today;
+   "Rejected" counts as closed).
+3. The category starts empty and must be chosen. New: Cleaning and Pests.
+   A cleaning report goes to the administrator's queue like any report,
+   because the cleaner's role is parked.
+4. "Where is it?": my bed area, the whole room, or a common area with its
+   list. The bed comes from the account.
+5. The three urgency cards with everyday examples and the response time
+   from the settings file (those hours are SAMPLE values), and the line
+   "Staff may change the urgency after checking your report."
+6. Choosing "Emergency" shows a warning with a "Call 112" button (the
+   number is in the settings file).
+7. A side panel: "What happens next" and "Your latest report".
+
+**Step B - my reports.**
+8. The steps of a report in a row, with the present one marked.
+9. The technician's name and the planned visit time. The administrator
+   sets the visit time in the panel of the reports queue; the technician
+   sets it in Phase 5.
+10. Messages between the student and the office about one report. The
+    administrator answers in the panel of the reports queue. A message is
+    never changed or removed, has a length limit and an hourly limit, and
+    the other side gets a notification. Technician and warden join in
+    Phase 5.
+11. "Is it fixed?" stays as it is: yes closes and asks for a rating; no
+    sends the report back to "Assigned" (D66).
+
+**Step C - common areas and "Me too".**
+12. When a student chooses a common area, the page shows the open reports
+    for that area in their dormitory: title, category, status and day, and
+    never who reported it. "Me too" joins a report in place of a duplicate.
+    Staff see how many joined; everyone who joined is told when the status
+    changes.
+
+**Step D - statuses and closing.**
+13. The status "Rejected": set by an administrator with a reason the
+    student reads.
+14. An administrator closes a report only with a reason. Who closed it is
+    recorded: the student, an administrator, or the automatic closing
+    after seven days (D53).
+15. "Reviewed" and "Waiting for parts" come in Phase 5 with the warden's
+    and the technician's buttons (D67).
+
+**The database.** Nothing is made before the owner saw `npm run
+appwrite:check` and said yes. Expected, all additions: allowed values (two
+categories, the place "bed", the status "rejected", new kinds of history
+line); new columns on a report (bed letter, visit time, who closed it, the
+reason); two new tables (messages of a report, "me too"). No column is
+changed in kind or dropped and no existing row is changed.
+
+**New personal data:** the text of messages, who pressed "me too", the
+planned time of a visit. They go into `docs/data-inventory.md`. The threat
+model and the privacy notice are written after Phase 7, as ordered.
+
+**Not in this phase:** choosing the fault by picture and the tips (parked);
+merging duplicates by an administrator, messages for technician and
+warden, "Reviewed", "Waiting for parts" (all Phase 5).
+
+**The assistant's warning to the owner:** this is the largest phase so
+far. Messages are its riskiest part: free text between people needs
+limits, plain text only, and a decision on who may read it. That is why it
+is its own step.
+
 ## In the site today, not named in the document (kept)
 
 - Proof of a repair visit by a 6-digit code.
@@ -400,3 +484,7 @@ page that does not exist yet.
 | 2026-11-30 | The owner: "Yes, merge now" (asked: "Are the four settings in Vercel, so that I can put the work on the real website?") | `main` on GitHub fast-forwarded from `409a8d5` to `4822bfb` (94 commits, no force). Vercel deployed it |
 | 2026-11-30 | The live site checked without signing in | The site is at `https://www.dfrmms.space` (`dfrmms.space` redirects there). Home page 200; the new routes answer (`/api/students` 401, `/admin/staff` to the sign-in box); security headers present. **Health page: backend ok, and all four secrets "missing"** (`SECURITY_HASH_KEY`, `DATA_ENCRYPTION_KEY`, `CRON_SECRET`, `VISIT_CODE_SECRET`). Effect on the live site until they are added and the site is deployed again: a telephone or emergency contact cannot be saved; visit codes cannot be made or checked; the daily job answers "not configured"; security events are stored without an address hash. Sign-in, reports, rooms and lists do not need them. **Not done:** no sign-in was tried on the live site by the assistant |
 | 2026-12-01 | The owner added the four secrets in Vercel and deployed again | Health page of `https://www.dfrmms.space`: backend ok, and all four secrets "set". The page says only that a value is present, not that it equals the one in `.env.local`; the owner copied each value from that file with a command that puts it on the clipboard (the assistant never showed, typed or pasted a value). From now on the daily job runs at 02:00 UTC: it closes resolved reports nobody answered within seven days, and removes leftover locks, visit codes that expired more than a day ago and photos uploaded more than a day ago that nothing refers to. **Not done:** no sign-in on the live site by the assistant; saving a telephone number and making a visit code were not tried there |
+| 2026-12-01 | The owner: "Approve both" | Phase 3 (students and profiles) and the reports queue (Step 2 of D64) are approved. Phase 3 is ticked. Not done and said so: the buttons that save were not pressed in a browser |
+| 2026-12-01 | Three questions before Phase 4, each with two options | The owner's answers: "Back to Assigned" (D35 stays); "No, follow the document" (no pictures for the student's pages); "Yes, add it first" (an Edit function for a student). Decision D66 |
+| 2026-12-01 | "Edit details" on a student's page (FR-STU-15, D67) | Name, student ID and university; nothing else can be changed that way. No change to the database. `npm test` **653 of 653** (25 files; 11 new); lint 0 errors (4 older warnings); `npx tsc --noEmit` and `npm run build` pass. Seen in a browser with the test administrator at 1440 px and 360 px: the form opens with what is stored, "Save changes" is inactive until a valid change is typed, every control is 44 px tall. **Not done:** "Save changes" was not pressed; the form was not looked at in Lithuanian; the 7 new server tests were **not run** (they need the owner's word) |
+| 2026-12-01 | Plan for Phase 4 written (section "Plan for Phase 4") | Four steps: the report form; my reports with messages and visit time; common areas with "Me too"; "Rejected" and closing with a reason. Waits for the owner's OK. Nothing of it is built |

@@ -10,8 +10,8 @@ that module that still hold are named in section 2.
 Status on 2026-11-30: written; unit tests, lint, type-check and build pass;
 the page was tried in a browser at 1440 px, 1024 px and 360 px, in English
 and Lithuanian. The server tests for the new filters and orders passed on
-2026-11-30 (section 9). No change to the database. Waits for the owner's
-approval. Not merged into `main`, not deployed.
+2026-11-30 (section 9). No change to the database. Merged into `main` and
+deployed on 2026-11-30. **Approved by the owner on 2026-12-01.**
 
 ## 1. What the owner asked for
 

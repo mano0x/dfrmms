@@ -1,7 +1,7 @@
 import { HttpError, handle, ok, readJson } from "@/lib/server/http";
 import { requireCaller } from "@/lib/server/session";
 import { moveResident } from "@/lib/server/accommodation";
-import { getStudent, setStartingPassword, setSuspended } from "@/lib/server/students";
+import { getStudent, setStartingPassword, setSuspended, updateStudent } from "@/lib/server/students";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -16,6 +16,7 @@ export async function GET(request: Request, { params }: Context) {
 
 /**
  * Change something about a student. Administrators only. The body names one action:
+ *   { action: "edit", name: "...", studentNumber: "..." | null, university: "..." | null }   only these three fields are read
  *   { action: "suspend", suspended: true, reason: "..." } | { action: "suspend", suspended: false }
  *   { action: "password", password: "..." }   a new starting password, to be replaced at the next sign-in
  *   { action: "move", roomId: "...", bedId: "..." | null }
@@ -27,6 +28,7 @@ export async function PATCH(request: Request, { params }: Context) {
     const body = (await readJson(request)) as Record<string, unknown> | null;
     if (!body || typeof body !== "object") throw new HttpError(400, "Invalid request.");
     const id = (await params).id;
+    if (body.action === "edit") return ok(await updateStudent(guard.caller, id, { name: body.name, studentNumber: body.studentNumber, university: body.university }, request));
     if (body.action === "suspend") return ok(await setSuspended(guard.caller, id, { suspended: body.suspended, reason: body.reason }, request));
     if (body.action === "password") return ok(await setStartingPassword(guard.caller, id, { password: body.password }, request));
     if (body.action === "move") {

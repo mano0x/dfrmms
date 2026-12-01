@@ -240,6 +240,7 @@ this phase were made on 2026-11-30. Its server tests (58) passed on 2026-11-30, 
 | FR-STU-12 | A student sees the people in the same room by name, and nothing else about them | Built, unit-tested and server-tested on 2026-11-30 |
 | FR-STU-13 | The state of an account (active, suspended, moved out) is worked out from the records and never typed in | Built, unit-tested and server-tested on 2026-11-30 |
 | FR-STU-14 | Any signed-in person changes their own password by giving the current one; wrong tries are counted like wrong sign-ins; every session ends afterwards | Built, unit-tested and server-tested on 2026-11-30 |
+| FR-STU-15 | An administrator corrects a student's name, student ID and university, and nothing else. A student ID cannot be given twice and cannot be removed. The name is changed in the sign-in account and in the profile together, or in neither. The log records which fields were changed, not their values | Built and unit-tested on 2026-12-01. Server tests written, **not run yet** |
 
 ## Security requirements
 

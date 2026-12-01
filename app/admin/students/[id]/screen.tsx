@@ -7,11 +7,11 @@ import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
 import { errorMessage } from "@/lib/reports";
 import { fetchAccommodation, type Accommodation } from "@/lib/rooms";
-import { dayLabel, type EmergencyContact } from "@/lib/students";
-import { fetchStudent, moveStudent, saveNote, setStartingPassword, showContact, suspendStudent, type StudentDetails } from "@/lib/students-client";
+import { changedFields, dayLabel, studentEditSchema, type EmergencyContact } from "@/lib/students";
+import { editStudent, fetchStudent, moveStudent, saveNote, setStartingPassword, showContact, suspendStudent, type StudentDetails } from "@/lib/students-client";
 import { Alert, AppShell, Card, Field, LoadingScreen, Spinner, StatusBadge, btn, categoryLabel, cx, inputCls, selectCls } from "@/components/ui";
 
-type Panel = "move" | "password" | "suspend" | null;
+type Panel = "edit" | "move" | "password" | "suspend" | null;
 type Note = { tone: "success" | "error"; text: string } | null;
 
 const th = "px-3 py-3 font-medium first:pl-0 last:pr-0";
@@ -61,6 +61,7 @@ export default function StudentScreen() {
   const [suspendReason, setSuspendReason] = useState("");
   const [rooms, setRooms] = useState<Accommodation | null>(null);
   const [target, setTarget] = useState(""); // "<room ID>|<bed ID>"
+  const [details, setDetails] = useState({ name: "", studentNumber: "", university: "" });
 
   useEffect(() => {
     if (!loading && (!user || role !== "admin")) router.push("/");
@@ -92,6 +93,8 @@ export default function StudentScreen() {
     setPanel(panel === next ? null : next);
     setNote(null);
     if (next === "move" && !rooms) fetchAccommodation().then(setRooms).catch(() => {});
+    // The form starts from what is stored now, every time it is opened.
+    if (next === "edit" && data) setDetails({ name: data.student.name, studentNumber: data.student.studentNumber ?? "", university: data.student.university ?? "" });
   };
 
   if (loading || !user || role !== "admin") return <LoadingScreen label={t("student.loading")} />;
@@ -108,6 +111,11 @@ export default function StudentScreen() {
   const statusWord = t(`students.status.${student.status}`);
   const none = <span className="font-normal text-muted">{t("student.none")}</span>;
   const hidden = <span className="font-normal text-muted">{t("student.hidden")}</span>;
+  // The same rules as the server: "Save changes" is offered only when the form is valid and differs from what is stored.
+  const typed = studentEditSchema.safeParse(details);
+  const canSaveDetails = typed.success
+    && (!student.studentNumber || !!typed.data.studentNumber)
+    && changedFields({ name: student.name, studentNumber: student.studentNumber, university: student.university }, typed.data).length > 0;
   /** Free beds of rooms other than the present one, for moving. */
   const targets = (rooms?.rooms ?? [])
     .filter((room) => room.id !== stay?.roomId && room.status === "available" && room.occupiedToday < room.beds.length)
@@ -139,6 +147,7 @@ export default function StudentScreen() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button type="button" className={btn.secondary} aria-expanded={panel === "edit"} onClick={() => open("edit")}>{t("student.action.edit")}</button>
           {stay?.current && <button type="button" className={btn.secondary} aria-expanded={panel === "move"} onClick={() => open("move")}>{t("student.action.move")}</button>}
           <button type="button" className={btn.secondary} aria-expanded={panel === "password"} onClick={() => open("password")}>{t("student.action.password")}</button>
           <button type="button" className={cx(btn.secondary, "border-2 border-ink font-semibold text-ink")} aria-expanded={panel === "suspend"} onClick={() => open("suspend")}>
@@ -149,7 +158,37 @@ export default function StudentScreen() {
 
       {note && <div className="mt-4"><Alert tone={note.tone}>{note.text}</Alert></div>}
 
-      {/* The three actions open here, each with what it does in words and a button that says it. */}
+      {/* The four actions open here, each with what it does in words and a button that says it. */}
+      {panel === "edit" && (
+        <Card className="ui-fade-up mt-4 p-5">
+          <h2 className="text-base font-semibold text-ink">{t("student.edit.title")}</h2>
+          <p className="mt-1 max-w-3xl text-sm text-ink-2">{t("student.edit.note")}</p>
+          <form
+            className="mt-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (busy || !typed.success || !canSaveDetails) return;
+              act(() => editStudent(student.id, typed.data), t("student.done.edited"));
+            }}
+          >
+            <div className="grid max-w-3xl gap-4 md:grid-cols-3">
+              <Field label={t("addstudent.name")} required htmlFor="edit-name">
+                <input id="edit-name" value={details.name} onChange={(e) => setDetails({ ...details, name: e.target.value })} maxLength={80} autoComplete="off" className={inputCls} />
+              </Field>
+              <Field label={t("addstudent.studentId")} required={!!student.studentNumber} htmlFor="edit-student-id" hint={t("addstudent.studentId.hint")}>
+                <input id="edit-student-id" value={details.studentNumber} onChange={(e) => setDetails({ ...details, studentNumber: e.target.value })} maxLength={20} autoComplete="off" className={inputCls} />
+              </Field>
+              <Field label={t("addstudent.university")} htmlFor="edit-university">
+                <input id="edit-university" value={details.university} onChange={(e) => setDetails({ ...details, university: e.target.value })} maxLength={80} autoComplete="off" className={inputCls} />
+              </Field>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="submit" className={btn.primary} disabled={busy || !canSaveDetails}>{busy ? <Spinner /> : t("student.edit.button")}</button>
+              <button type="button" className={btn.secondary} onClick={() => setPanel(null)}>{t("student.cancel")}</button>
+            </div>
+          </form>
+        </Card>
+      )}
       {panel === "move" && (
         <Card className="ui-fade-up mt-4 p-5">
           <h2 className="text-base font-semibold text-ink">{t("student.move.title")}</h2>

@@ -26,7 +26,10 @@ export const showContact = async (id: string, reason: string) =>
   (await api<{ contact: { phone: string | null; emergency: EmergencyContact | null } }>(at(id, "/contact"), { method: "POST", body: { reason } })).contact;
 
 export const saveNote = async (id: string, text: string) => (await api<{ note: NoteView }>(at(id, "/notes"), { method: "POST", body: { text } })).note;
-export const suspendStudent = (id: string, suspended: boolean, reason: string | null) => api<{ status: string }>(at(id), { method: "PATCH", body: { action: "suspend", suspended, reason } });
+/** Correct a student's name, student ID and university. All three are sent; an empty student ID or university is sent as null. */
+export const editStudent = (id: string, input: { name: string; studentNumber: string | null; university: string | null }) =>
+  api<{ changed: string[] }>(at(id), { method: "PATCH", body: { action: "edit", ...input } });
+export const suspendStudent =(id: string, suspended: boolean, reason: string | null) => api<{ status: string }>(at(id), { method: "PATCH", body: { action: "suspend", suspended, reason } });
 export const setStartingPassword = (id: string, password: string) => api<{ mustChangePassword: boolean }>(at(id), { method: "PATCH", body: { action: "password", password } });
 export const moveStudent = (id: string, roomId: string, bedId: string | null) => api<unknown>(at(id), { method: "PATCH", body: { action: "move", roomId, bedId } });
 

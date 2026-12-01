@@ -848,3 +848,38 @@ the declaration as well.
   code.
 - The daily job now runs every night. Its line in the security events of
   the next morning says what it closed and removed.
+
+## 2026-12-01: approval of Phase 3, "Edit details", plan for Phase 4
+
+**Module:** students and profiles (FR-STU-15); planning of Phase 4.
+
+**What the AI did**
+
+- Asked the three questions that were open before Phase 4, each as a
+  situation with two options and a recommendation. The author chose.
+- Wrote "Edit details": the rule (`lib/students.ts`), the server function
+  (`updateStudent` in `lib/server/students.ts`), the action of the route,
+  the form on the student's page in both languages, 11 unit tests and 7
+  server tests.
+- Decided by itself, under D43, and told the author (D67): which three
+  fields; that a student ID cannot be removed; that the log names the
+  fields and not the values; that "Reviewed" and "Waiting for parts" move
+  to Phase 5.
+- Read the upgrade document and the code for Phase 4 and wrote a plan in
+  four steps, with a warning about its size.
+
+**What the author must check**
+
+- The server tests of "Edit details" have **not been run**. Until they are,
+  "an ID that is taken is refused" and "the name is in both places" rest on
+  unit tests that read the code, and on the AI's reading.
+- The Lithuanian words of the form are a draft (D44).
+- Whether Phase 4 as planned is what the author wants, before any of it is
+  built. The plan adds two tables and new personal data (messages).
+
+**What the author must be able to explain**
+
+- Why the name is saved in two places and what happens when the second
+  save fails (section 7 and the last question of
+  `docs/students-and-profiles.md`).
+- Why the log holds "Changed: name" and not the names.

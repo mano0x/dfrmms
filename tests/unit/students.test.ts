@@ -5,9 +5,9 @@ import { ROLES } from "../../lib/roles";
 import { OWNER_VISIBLE_TYPES, SECURITY_EVENT_LABEL, SECURITY_EVENT_TYPES } from "../../lib/security-events";
 import { SETTINGS } from "../../lib/settings";
 import {
-  CHANGE_PASSWORD_PAGE, MUST_CHANGE_LABEL, STUDENT_LIMITS, STUDENT_LIMIT_WINDOW_MS, studentLimitProblem, accountStatusOf, canManageStudents, canUseOwnProfile, contactReasonSchema, dayLabel, moveInputSchema, newStudentSchema,
-  noteInputSchema, ownProfileInputSchema, passwordChangeSchema, phoneSchema, placeLine, placementProblem, roommateNames, startingPasswordSchema, studentMatches,
-  studentNumberSchema, suspendInputSchema, type StudentRow,
+  CHANGE_PASSWORD_PAGE, EDITABLE_FIELDS, MUST_CHANGE_LABEL, STUDENT_LIMITS, STUDENT_LIMIT_WINDOW_MS, studentLimitProblem, accountStatusOf, canManageStudents, canUseOwnProfile, changedFields, contactReasonSchema,
+  dayLabel, editDetail, editProblem, moveInputSchema, newStudentSchema, noteInputSchema, ownProfileInputSchema, passwordChangeSchema, phoneSchema, placeLine, placementProblem, roommateNames,
+  startingPasswordSchema, studentEditSchema, studentMatches, studentNumberSchema, suspendInputSchema, type EditableValues, type StudentRow,
 } from "../../lib/students";
 
 const actor = (role: Actor["role"]): Actor => ({ id: `${role}-1`, name: role, role });
@@ -276,6 +276,99 @@ describe("notes and suspension", () => {
     expect(body).toContain("labels: [\"student\", MUST_CHANGE_LABEL]");
     expect(body).toContain("users.deleteSessions({ userId: row.$id })");
     expect(body).not.toMatch(/detail: [^,}]*password\b[^"]/);
+  });
+});
+
+describe("correcting a student's details", () => {
+  const body = between(server, "export async function updateStudent", "\n}\n");
+  const route = readFileSync("app/api/students/[id]/route.ts", "utf8");
+  const stored: EditableValues = { name: "Jonas Jonaitis", studentNumber: "S-1001", university: null };
+
+  it("FR-STU-15: only the name, the student ID and the university are read; anything else in the request is dropped", () => {
+    const parsed = studentEditSchema.parse({
+      name: "  Jonas Jonaitis ", studentNumber: " s-1001 ", university: "", email: "other@example.com", role: "admin", suspendedAt: "2026-01-01", password: "x",
+    });
+    expect(parsed).toEqual({ name: "Jonas Jonaitis", studentNumber: "S-1001", university: null });
+    expect(route).toContain("updateStudent(guard.caller, id, { name: body.name, studentNumber: body.studentNumber, university: body.university }, request)");
+  });
+  it("FR-STU-15: all three fields are sent every time, and each has the limits of the form for a new student", () => {
+    const good = { name: "Jonas Jonaitis", studentNumber: "S-1001", university: "SAMPLE University" };
+    expect(studentEditSchema.safeParse(good).success).toBe(true);
+    expect(studentEditSchema.safeParse({ ...good, studentNumber: null, university: null }).success).toBe(true);
+    for (const bad of [
+      { name: "Jonas Jonaitis" }, { name: "Jonas Jonaitis", studentNumber: "S-1001" }, { studentNumber: "S-1001", university: null },
+      { ...good, name: "x" }, { ...good, name: "x".repeat(81) }, { ...good, name: { $ne: "" } },
+      { ...good, studentNumber: "ab" }, { ...good, studentNumber: "S 1001" }, { ...good, studentNumber: { $ne: "" } }, { ...good, university: "x".repeat(81) },
+    ]) expect(studentEditSchema.safeParse(bad).success, JSON.stringify(bad).slice(0, 60)).toBe(false);
+  });
+  it("FR-STU-15: a student ID can be corrected and not removed; a student who has none may stay without one", () => {
+    expect(editProblem({ studentNumber: "S-1001" }, { studentNumber: null })).toBe("A student ID cannot be removed. Enter the correct one.");
+    expect(editProblem({ studentNumber: "S-1001" }, { studentNumber: "S-1002" })).toBeNull();
+    expect(editProblem({ studentNumber: null }, { studentNumber: null })).toBeNull();
+    expect(editProblem({ studentNumber: null }, { studentNumber: "S-1001" })).toBeNull();
+  });
+  it("FR-STU-15: only what differs from the stored values counts as a change; \"none\" is one value however it is written", () => {
+    expect(EDITABLE_FIELDS).toEqual(["name", "studentNumber", "university"]);
+    expect(changedFields(stored, { ...stored })).toEqual([]);
+    expect(changedFields(stored, { ...stored, university: "" })).toEqual([]);
+    expect(changedFields(stored, { ...stored, name: "Jonas Jonaitis-Petraitis" })).toEqual(["name"]);
+    expect(changedFields(stored, { name: "Jonas J.", studentNumber: "S-1002", university: "SAMPLE University" })).toEqual(["name", "studentNumber", "university"]);
+    expect(changedFields({ ...stored, studentNumber: null }, { ...stored, studentNumber: "S-1001" })).toEqual(["studentNumber"]);
+  });
+  it("FR-STU-15: saving what is already stored writes nothing", () => {
+    expect(body).toContain("if (changed.length === 0) return { changed };");
+    expect(body.indexOf("if (changed.length === 0) return { changed };")).toBeLessThan(body.indexOf("users.updateName("));
+    expect(body.indexOf("if (changed.length === 0) return { changed };")).toBeLessThan(body.indexOf("tablesDB.updateRow("));
+  });
+  it("FR-STU-15: only an administrator corrects a student, and only somebody who is a student is corrected", () => {
+    expect(body.indexOf("requireAdmin(actor)")).toBeGreaterThan(-1);
+    expect(body.indexOf("requireAdmin(actor)")).toBeLessThan(body.indexOf("studentRow(studentId)"));
+    expect(body).toContain("if (!account || roleFromLabels(account.labels) !== \"student\") throw new HttpError(404, NOT_FOUND);");
+    // The route lets nobody else in, and the same-origin check of requireCaller applies to it.
+    expect(between(route, "export async function PATCH", "\n}\n")).toContain("requireCaller(request, [\"admin\"])");
+  });
+  it("FR-STU-15: the name is changed in the sign-in account and in the profile, or in neither", () => {
+    expect(body).toContain("if (changed.includes(\"name\")) await users.updateName({ userId: row.$id, name: input.name });");
+    // The profile and the entry of the log are one transaction.
+    const transaction = between(body, "await inTransaction(", "});\n  } catch");
+    expect(transaction).toContain("tablesDB.updateRow({ ...profiles, rowId: row.$id, transactionId, data: { name: input.name, studentNumber: input.studentNumber, university: input.university } })");
+    expect(transaction).toContain("type: \"account-changed\"");
+    expect(transaction).toContain("}, request, transactionId);");
+    // If that transaction fails, the name in the sign-in account goes back to what it was.
+    expect(between(body, "} catch (err) {", "throw err;")).toContain("await users.updateName({ userId: row.$id, name: before.name ?? \"\" }).catch(() => {});");
+  });
+  it("FR-STU-15: a student ID that another student has is refused, also when two administrators act at the same moment", () => {
+    expect(body).toContain("if (taken.rows.some((other: Row) => other.$id !== row.$id)) throw new HttpError(409, ID_TAKEN);");
+    expect(body).toContain("if ((err as { code?: number })?.code === 409) throw new HttpError(409, ID_TAKEN);");
+    expect(server).toContain("const ID_TAKEN = \"A student with this student ID already exists.\";");
+  });
+  it("FR-STU-15: the e-mail address, the password, the role and the state of the account cannot be changed from here", () => {
+    expect(body).not.toMatch(/updateEmail|updatePassword|updateLabels|updateStatus|deleteSessions|deleteRow|users\.delete/);
+    expect(body).not.toMatch(/data: \{[^}]*(email|role|suspended|phoneEnc|emergencyEnc)/);
+  });
+  it("SEC-11: the log says which fields were corrected and never their values", () => {
+    expect(editDetail(["name"])).toBe("Changed: name.");
+    expect(editDetail(["name", "studentNumber", "university"])).toBe("Changed: name, student ID, university.");
+    expect(body).toContain("detail: editDetail(changed),");
+    expect(body).not.toMatch(/detail: [^,]*(input|before)\./);
+    expect(SECURITY_EVENT_TYPES).toContain("account-changed");
+    expect(SECURITY_EVENT_LABEL["account-changed"]).toBe("Name, student ID or university of a student corrected");
+  });
+  it("FR-STU-15: the page has an \"Edit details\" button and a form with three named fields, in both languages", () => {
+    const page = readFileSync("app/admin/students/[id]/screen.tsx", "utf8");
+    expect(page).toContain("onClick={() => open(\"edit\")}>{t(\"student.action.edit\")}</button>");
+    for (const [id, label] of [["edit-name", "addstudent.name"], ["edit-student-id", "addstudent.studentId"], ["edit-university", "addstudent.university"]]) {
+      expect(page, id).toContain(`htmlFor="${id}"`);
+      expect(page, id).toContain(`<input id="${id}"`);
+      expect(page, label).toContain(`<Field label={t("${label}")}`);
+    }
+    // "Save changes" is offered only for a valid form that differs from what is stored: the same two rules as on the server.
+    expect(page).toContain("const typed = studentEditSchema.safeParse(details);");
+    expect(page).toContain("disabled={busy || !canSaveDetails}");
+    for (const file of ["lib/messages/en.ts", "lib/messages/lt.ts"]) {
+      const words = readFileSync(file, "utf8");
+      for (const key of ["student.action.edit", "student.edit.title", "student.edit.note", "student.edit.button", "student.done.edited"]) expect(words, `${file} ${key}`).toContain(`"${key}": "`);
+    }
   });
 });
 

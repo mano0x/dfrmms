@@ -135,6 +135,47 @@ export const suspendInputSchema = z
   .refine((input) => !input.suspended || (input.reason ?? "").length >= 3, "Say in a few words why the account is suspended.");
 
 /* ------------------------------------------------------------------ */
+/* Correcting a student's details                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * What an administrator may correct about a student: the name, the student
+ * ID and the university. Nothing else is read from the request. The e-mail
+ * address is the sign-in name and stays; the room, the bed and the state of
+ * the account have their own actions. An empty student ID or university
+ * means "none". All three are sent every time, so the server always knows
+ * the whole of what the administrator saw and saved.
+ */
+export const studentEditSchema = z.object({
+  name: z.string().trim().min(2, "Enter the student's full name.").max(80, "The name must be at most 80 characters."),
+  studentNumber: emptyToNull(studentNumberSchema),
+  university: emptyToNull(z.string().trim().max(80, "The university must be at most 80 characters.")),
+});
+export type StudentEditInput = z.infer<typeof studentEditSchema>;
+
+export const EDITABLE_FIELDS = ["name", "studentNumber", "university"] as const;
+export type EditableField = (typeof EDITABLE_FIELDS)[number];
+export type EditableValues = Record<EditableField, string | null>;
+
+/**
+ * A student ID that was given can be corrected and not removed: it is how
+ * the office tells two students with the same name apart. A student from
+ * before Phase 3 who has none may stay without one. Returns the problem, or
+ * null.
+ */
+export const editProblem = (before: Pick<EditableValues, "studentNumber">, after: Pick<EditableValues, "studentNumber">): string | null =>
+  before.studentNumber && !after.studentNumber ? "A student ID cannot be removed. Enter the correct one." : null;
+
+/** Which of the three fields would change. Both sides are compared as they are stored; "none" is one value, however it is written. */
+export const changedFields = (before: EditableValues, after: EditableValues): EditableField[] =>
+  EDITABLE_FIELDS.filter((field) => (before[field] || null) !== (after[field] || null));
+
+const FIELD_WORDS: Record<EditableField, string> = { name: "name", studentNumber: "student ID", university: "university" };
+
+/** The line for the event log: which fields were changed and never their values, because a name is personal text. */
+export const editDetail = (fields: readonly EditableField[]): string => `Changed: ${fields.map((field) => FIELD_WORDS[field]).join(", ")}.`;
+
+/* ------------------------------------------------------------------ */
 /* Staff notes, the reason for looking, passwords                      */
 /* ------------------------------------------------------------------ */
 
