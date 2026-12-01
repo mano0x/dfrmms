@@ -7,10 +7,10 @@ import { authoriseEntry, recordNoAccess, startWithoutCode, verifyVisit } from "@
 
 type Context = { params: Promise<{ id: string }> };
 
-/** One report, if the caller may see it. */
+/** One report, if the caller may see it. A warden may see the reports of their own dormitory; they change nothing through this address (see ./review). */
 export async function GET(request: Request, { params }: Context) {
   return handle(async () => {
-    const guard = await requireCaller(request, ["student", "technician", "admin"]);
+    const guard = await requireCaller(request, ["student", "technician", "admin", "warden"]);
     if (guard.response) return guard.response;
     return ok({ report: await forDisplay(guard.caller, await getReportFor(guard.caller, (await params).id)) });
   });

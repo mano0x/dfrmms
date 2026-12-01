@@ -23,6 +23,7 @@ import { momentLabel, placeLine, valueWord } from "@/lib/queue-words";
 import { asksAboutEntry, emptyReportForm, reportFormProblem, reportRequest, studentCounts, type ReportFormValues } from "@/lib/report-form";
 import { awaitsAnswerFrom } from "@/lib/report-messages";
 import { closingKey, isRejected, type CloseKind } from "@/lib/closing";
+import { isChecked } from "@/lib/review";
 import { AUTO_CLOSE_DAYS } from "@/lib/confirmation";
 import { visitState } from "@/lib/visit-time";
 import { fetchProfile } from "@/lib/students-client";
@@ -405,6 +406,7 @@ export default function StudentDashboard() {
               {reports.map((r) => {
                 const planned = visitState(r, now) === "planned";
                 const fromOffice = awaitsAnswerFrom(r, "student");
+                const checked = isChecked(r);
                 return (
                   <li key={r.id}>
                     <button
@@ -424,8 +426,9 @@ export default function StudentDashboard() {
                         </div>
                         <p className="mt-1 line-clamp-2 break-words text-sm text-ink-2">{r.description}</p>
                         <div className="mt-3"><StepsLine report={r} /></div>
-                        {(planned || fromOffice) && (
+                        {(planned || fromOffice || checked) && (
                           <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold text-ink">
+                            {checked && <span className="inline-flex items-center gap-1 rounded-md border border-ink px-2 py-0.5"><Icon.Check width={12} height={12} aria-hidden /> {t("mine.checked.tag")}</span>}
                             {planned && <span className="inline-flex items-center gap-1 rounded-md border border-ink px-2 py-0.5"><Icon.Clock width={12} height={12} aria-hidden /> {t("mine.visit.planned", { date: momentLabel(r.visitAt, dates) })}</span>}
                             {fromOffice && <span className="inline-flex items-center gap-1 rounded-md border border-ink px-2 py-0.5"><Icon.Mail width={12} height={12} aria-hidden /> {t("mine.message.office")}</span>}
                           </div>
@@ -551,6 +554,8 @@ export default function StudentDashboard() {
                     <p className="mt-1 text-sm text-ink-2">
                       <span className="font-medium text-ink">{t("mine.next")}</span> {whatHappensNext(selectedReport, now, messages, dates)}
                     </p>
+                    {/* The warden of the dormitory has looked at the report and found a real fault (lib/review.ts). */}
+                    {isChecked(selectedReport) && <p className="mt-1 text-sm text-ink-2">{t("mine.checked")}</p>}
                   </div>
 
                   {/* How the report ended, when somebody other than the student ended it: who, and the reason the office gave (lib/closing.ts). */}

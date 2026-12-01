@@ -1,17 +1,18 @@
 "use client";
 import { useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
-import { Alert, AppShell, Card, Icon, LoadingScreen, PageHeader } from "@/components/ui";
+import { Alert, AppShell, Card, Icon, LoadingScreen, PageHeader, btn } from "@/components/ui";
 
 /**
  * The warden's first page (Phase 1 of the upgrade). A warden runs ONE
  * dormitory; the page says which one. The name comes from the server
  * (/api/auth/me), which reads it from the warden's own record.
  *
- * Nothing else is here yet: the warden's work with fault reports is built
- * in Phase 5, and until then every other server route refuses a warden.
+ * From here the warden opens the fault reports of that dormitory (Phase
+ * 5, Step A: app/warden/reports).
  */
 export default function WardenScreen() {
   const { user, role, loading, signOut } = useAuth();
@@ -37,10 +38,13 @@ export default function WardenScreen() {
         <Alert tone="error">{t("warden.noDormitory")}</Alert>
       )}
 
-      <Card className="mt-6 p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink">{t("warden.later.title")}</h2>
-        <p className="mt-2 text-sm leading-6 text-ink-2">{t("warden.later.body")}</p>
-      </Card>
+      {user.wardenDormitory && (
+        <Card className="mt-6 p-5 sm:p-6">
+          <h2 className="text-base font-semibold text-ink">{t("warden.home.reports.title")}</h2>
+          <p className="mt-2 text-sm leading-6 text-ink-2">{t("warden.home.reports.body")}</p>
+          <Link href="/warden/reports" className={`${btn.primary} mt-4`}>{t("warden.home.reports.open")}</Link>
+        </Card>
+      )}
     </AppShell>
   );
 }

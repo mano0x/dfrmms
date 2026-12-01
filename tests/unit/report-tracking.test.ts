@@ -256,8 +256,10 @@ describe("messages about a report", () => {
     expect(writeProblem(admin, { studentId: "s1", status: "closed" })).toContain("This report is closed");
     for (const other of [otherStudent, technician, warden]) expect(writeProblem(other, report), other.role).toBe("You do not have permission to do this.");
   });
-  it("FR-REP-12: the route lets in a student or an administrator and nobody else, and the server asks the rule again for the report", () => {
-    expect(messageRoute.match(/requireCaller\(request, \["student", "admin"\]\)/g)).toHaveLength(2);
+  it("FR-REP-12: the route lets in a student, an administrator or a warden and nobody else, and the server asks the rule again for the report", () => {
+    // Changed on purpose in Phase 5, Step A: the warden of the report's dormitory joins. A technician is still refused here.
+    expect(messageRoute.match(/requireCaller\(request, \["student", "admin", "warden"\]\)/g)).toHaveLength(2);
+    expect(messageRoute).not.toMatch(/requireCaller\(request, \[[^\]]*"technician"/);
     const list = between(messageServer, "export async function listMessages", "export async function sendMessage");
     expect(list.indexOf("await getReportFor(actor, reportId)")).toBeLessThan(list.indexOf("canReadMessages(actor, report)"));
     expect(list.indexOf("canReadMessages(actor, report)")).toBeLessThan(list.indexOf("listRows"));
@@ -338,7 +340,7 @@ describe("messages about a report", () => {
     expect(messagesBox).toContain("if (m.mine) return t(\"messages.you\");");
     expect(messagesBox).toContain("if (m.side === \"office\") return m.author || t(\"messages.office\");");
     // The server looks names up only for an administrator.
-    expect(messageServer).toContain("const names = actor.role === \"admin\" ? await currentNames() : null;");
+    expect(messageServer).toContain("const names = actor.role !== \"student\" ? await currentNames() : null;");
   });
   it("FR-REP-14: a student's message is announced to every administrator, an administrator's to the student, and never to the writer", () => {
     const parties: ReportParties = { title: "Ceiling light flickers", studentId: "s1", dormitory: "Dormitory A", roomNumber: "204", assignedToId: "t1" };
@@ -353,7 +355,7 @@ describe("messages about a report", () => {
   });
   it("FR-REP-14: the text of a message is never in a notification: the rule does not even receive it", () => {
     expect(messageNotifications.length).toBeLessThanOrEqual(3);
-    expect(messageServer).toContain("const outgoing = messageNotifications(report, actor, actor.role === \"student\" ? await administratorIds() : []);");
+    expect(messageServer).toContain("const outgoing = messageNotifications(report, actor, fromStudent ? await administratorIds() : [], fromStudent ? await wardenIdsOf(report.dormitoryId) : []);");
     const rule = read("lib/report-notifications.ts");
     expect(between(rule, "export function messageNotifications", "\n}\n")).not.toMatch(/\.text\b/);
     // A long title is cut, as in every other notification.

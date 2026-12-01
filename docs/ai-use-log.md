@@ -1133,3 +1133,38 @@ the declaration as well.
 - Step B's server tests (22) have never been run, and the older server
   tests have not been run since Step A. The automatic closing after seven
   days has not been tried with the new code.
+
+## 2026-12-01: Phase 5, Step A (the warden)
+
+**Module:** fault reports, roles.
+
+**What happened**
+
+- The author approved Phase 4 and answered the two questions the plan had
+  kept for this moment: a student who is not at home can allow entry
+  later, and the warden only checks. The AI wrote the plan for Phase 5,
+  marked two points in it as its own suggestions, and the author accepted
+  it ("OK, start Step A").
+- The AI gave the warden an address of their own for the two decisions
+  and kept the address that changes a report closed to the role, so that
+  a mistake in one rule cannot open the other changes.
+- While opening the list to the warden it found that some counts of the
+  summary were taken over all reports. That had been harmless, because
+  only administrators and technicians read them. It limited every count
+  to what the caller may see and wrote a test for it.
+- Nine older unit tests failed, as an earlier module document had said
+  they would ("Phase 5 will have to change that test on purpose"). The AI
+  rewrote each to state the new rule and kept the cases that still hold.
+- It ran the read-only database check (three additions) and did not run
+  the set-up. It looked at the page with made-up reports in the browser.
+
+**What the author must be able to say**
+
+- A warden sees and checks only the reports of the one dormitory they
+  run, and how the server makes sure of that (the first question at the
+  end of `docs/warden-reports.md`).
+- The warden assigns nobody; the administrator's work does not wait for
+  the warden.
+- Why nine older tests changed, and that none was deleted.
+- Step A is written and unit-tested. Its database additions are not made
+  and its server tests are not run.

@@ -46,7 +46,11 @@ describe("rejecting a report", () => {
   it("FR-REP-21: only an administrator rejects a report, and only before work on it has started", () => {
     expect(rejectProblem(admin, { status: "open" })).toBeNull();
     expect(rejectProblem(admin, { status: "assigned" })).toBeNull();
-    for (const other of [student, technician, warden]) expect(rejectProblem(other, { status: "open" }), other.role).toBe("Only an administrator can reject a report.");
+    for (const other of [student, technician]) expect(rejectProblem(other, { status: "open" }), other.role).toBe("Only an administrator can reject a report.");
+    // Since Phase 5, Step A a warden rejects new reports of their own dormitory (tests/unit/warden-reports.test.ts). A warden
+    // whose dormitory is not known, as here, still rejects nothing.
+    expect(rejectProblem(warden, { status: "open" })).toBe("This report is not from your dormitory.");
+    expect(rejectProblem(warden, { status: "open", dormitoryId: "d1" })).toBe("This report is not from your dormitory.");
     for (const status of ["in-progress", "resolved", "closed"]) {
       expect(canBeRejected(status), status).toBe(false);
       expect(rejectProblem(admin, { status }), status).toContain("only before work on it has started");

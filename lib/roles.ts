@@ -91,7 +91,7 @@ const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
     NOTIFICATIONS,
   ],
   warden: [
-    { name: "nav.group.dormitory", tabs: [{ href: "/warden", label: "nav.myDormitory" }] },
+    { name: "nav.group.dormitory", tabs: [{ href: "/warden", label: "nav.myDormitory" }, { href: "/warden/reports", label: "nav.faultReports" }] },
     NOTIFICATIONS,
   ],
 };

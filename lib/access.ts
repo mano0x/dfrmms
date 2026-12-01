@@ -6,7 +6,11 @@
  */
 import { canChangeStatus, isAssignedTo, type Role } from "./maintenance";
 
-export type Actor = { id: string; name: string; role: Role };
+export type Actor = {
+  id: string; name: string; role: Role;
+  /** For a warden: the ONE dormitory they run, read by the server from the warden's own record (never from a request). Not set for other roles. */
+  dormitoryId?: string | null;
+};
 
 export type ReportAccessFields = {
   studentId: string;
@@ -14,7 +18,13 @@ export type ReportAccessFields = {
   assignedTo?: string | null;
   assignedToId?: string | null;
   priorityOverridden?: boolean | null;
+  /** The dormitory the report is from, as the server stored it when the report was sent. */
+  dormitoryId?: string | null;
 };
+
+/** A warden and a report of the one dormitory that warden runs. A warden without a known dormitory matches no report; a report without a stored dormitory matches no warden. */
+const isWardenOfReport = (actor: Actor, report: ReportAccessFields) =>
+  actor.role === "warden" && !!actor.dormitoryId && !!report.dormitoryId && actor.dormitoryId === report.dormitoryId;
 
 const isOwner = (actor: Actor, report: ReportAccessFields) =>
   actor.role === "student" && report.studentId === actor.id;
@@ -22,9 +32,9 @@ const isOwner = (actor: Actor, report: ReportAccessFields) =>
 const isAssignedTechnician = (actor: Actor, report: ReportAccessFields) =>
   actor.role === "technician" && isAssignedTo(report, { uid: actor.id, name: actor.name });
 
-/** Staff see every report; a resident sees only their own. */
+/** Administrators and technicians see every report; a warden sees the reports of their own dormitory (Phase 5); a resident sees only their own. */
 export function canViewReport(actor: Actor, report: ReportAccessFields): boolean {
-  return actor.role === "admin" || actor.role === "technician" || isOwner(actor, report);
+  return actor.role === "admin" || actor.role === "technician" || isOwner(actor, report) || isWardenOfReport(actor, report);
 }
 
 /** Only residents report faults. */

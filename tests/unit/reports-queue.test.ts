@@ -70,7 +70,8 @@ describe("the filters of the list", () => {
   it("FR-ADM-09: the list can be narrowed to a dormitory and to a category", () => {
     expect(reportFilterSchema.parse({ dormitory: "  Dormitory A  " }).dormitory).toBe("Dormitory A");
     for (const category of CATEGORY_VALUES) expect(reportFilterSchema.safeParse({ category }).success, category).toBe(true);
-    expect(REPORT_FILTER_KEYS).toEqual(["status", "priority", "overdue", "assigned", "fresh", "active", "q", "dormitory", "category", "sort"]);
+    // "unchecked" was added in Phase 5, Step A: the new reports a warden has not checked yet.
+    expect(REPORT_FILTER_KEYS).toEqual(["status", "priority", "overdue", "assigned", "fresh", "active", "unchecked", "q", "dormitory", "category", "sort"]);
   });
   it("SEC-07: a category that does not exist and a dormitory that is empty or too long are refused", () => {
     for (const bad of [{ category: "nonsense" }, { category: "" }, { dormitory: "" }, { dormitory: "   " }, { dormitory: "x".repeat(81) }, { dormitory: { $ne: "" } }, { category: ["plumbing"] }]) {

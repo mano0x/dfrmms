@@ -24,6 +24,7 @@ import { recordEvent } from "./events";
 import { oneAtATime } from "./limiter";
 import { currentNames } from "./names";
 import { getReportFor } from "./reports";
+import { wardenIdsOf } from "./wardens";
 
 const messageTable = { databaseId: DATABASE_ID, tableId: TABLES.reportMessages };
 const reportTable = { databaseId: DATABASE_ID, tableId: TABLES.reports };
@@ -48,8 +49,8 @@ export async function listMessages(actor: Actor, reportId: string): Promise<Mess
     ...messageTable,
     queries: [Query.equal("reportId", reportId), Query.orderDesc("createdAt"), Query.orderDesc("$id"), Query.limit(MESSAGES_SHOWN)],
   });
-  // Names are looked up only for an administrator; a student's page gets none.
-  const names = actor.role === "admin" ? await currentNames() : null;
+  // Names are looked up only for staff (an administrator or a warden); a student's page gets none.
+  const names = actor.role !== "student" ? await currentNames() : null;
   const nameOf = (accountId: string) => names?.get(accountId) ?? (accountId === report.studentId ? report.studentName : null);
   return {
     messages: rows.map(toStored).reverse().map((stored) => messageView(stored, actor, nameOf)),
@@ -78,7 +79,9 @@ export async function sendMessage(actor: Actor, reportId: string, body: unknown,
 
     const now = new Date().toISOString();
     const stored: StoredMessage = { id: ID.unique(), authorId: actor.id, authorRole: actor.role, text: parsed.data.text, createdAt: now };
-    const outgoing = messageNotifications(report, actor, actor.role === "student" ? await administratorIds() : []);
+    // A student's message is announced to the administrators and to the warden of the report's dormitory.
+    const fromStudent = actor.role === "student";
+    const outgoing = messageNotifications(report, actor, fromStudent ? await administratorIds() : [], fromStudent ? await wardenIdsOf(report.dormitoryId) : []);
     await inTransaction(async (transactionId) => {
       await tablesDB.createRow({
         ...messageTable, rowId: stored.id, transactionId, permissions: [],

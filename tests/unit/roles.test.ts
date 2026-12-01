@@ -145,8 +145,9 @@ describe("the tabs", () => {
       }
     }
   });
-  it("FR-RO-05: the warden has two tabs, the dormitory and the notifications, and none of another role", () => {
-    expect(tabsOf("warden").map((tab) => tab.href)).toEqual(["/warden", "/notifications"]);
+  it("FR-RO-05: the warden has the dormitory, its fault reports and the notifications, and no tab of another role", () => {
+    // Changed on purpose in Phase 5, Step A: the warden's fault reports are built, so their tab is listed.
+    expect(tabsOf("warden").map((tab) => tab.href)).toEqual(["/warden", "/warden/reports", "/notifications"]);
   });
   it("FR-RO-05: the tabs of the three older roles are what they were", () => {
     // Changed on purpose in Phase 3: the student has "My profile", the administrator has "Students".
@@ -173,7 +174,10 @@ describe("the warden's dormitory", () => {
   });
 });
 
-describe("what a warden can do with fault reports before Phase 5: nothing", () => {
+// Until Phase 5 this was "what a warden can do with fault reports: nothing". Since Phase 5, Step A a warden sees and checks
+// the reports of the ONE dormitory they run (tests/unit/warden-reports.test.ts). What is below still holds for a warden
+// whose dormitory is not known, and for everything a warden may never do.
+describe("a warden whose dormitory is not known can do nothing with fault reports", () => {
   const warden: Actor = { id: "w1", name: "Warden", role: "warden" };
   const reports = STATUS_VALUES.flatMap((status) => [
     { studentId: "s1", status, assignedToId: null },
@@ -198,7 +202,7 @@ describe("what a warden can do with fault reports before Phase 5: nothing", () =
       expect(allowedNextStatuses("warden", report.status, !!report.assignedToId)).toEqual([]);
     }
   });
-  it("FR-RO-06: no server route lets the warden in, except the two that give every signed-in person their own notifications and access log", () => {
+  it("FR-RO-06: the only server routes that let the warden in are the two for every signed-in person and, since Phase 5, the ones for the reports of their dormitory", () => {
     const routes: string[] = [];
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
@@ -225,7 +229,25 @@ describe("what a warden can do with fault reports before Phase 5: nothing", () =
       }
     }
     expect(guarded).toBeGreaterThan(30);
-    expect([...new Set(open)].sort()).toEqual(["app/api/notifications/route.ts", "app/api/security-events/mine/route.ts"]);
+    // Changed on purpose in Phase 5, Step A: reading the reports of the warden's dormitory, their history, photo and
+    // messages, and the warden's own check. Every other route still refuses a warden.
+    expect([...new Set(open)].sort()).toEqual([
+      "app/api/notifications/route.ts",
+      "app/api/photos/[id]/route.ts",
+      "app/api/reports/[id]/history/route.ts",
+      "app/api/reports/[id]/messages/route.ts",
+      "app/api/reports/[id]/review/route.ts",
+      "app/api/reports/[id]/route.ts",
+      "app/api/reports/route.ts",
+      "app/api/security-events/mine/route.ts",
+    ]);
+    // In the two files that also change reports, the warden is let in for reading only: sending a report and changing
+    // one (status, technician, urgency, note, visit, closing) stay closed to the role.
+    for (const file of ["app/api/reports/route.ts", "app/api/reports/[id]/route.ts"]) {
+      const text = readFileSync(file, "utf8");
+      expect(text.match(/requireCaller\(request, \[[^\]]*"warden"[^\]]*\]\)/g), file).toHaveLength(1);
+      expect(text.slice(text.indexOf("export async function GET"), text.indexOf("export async function P")), file).toContain("\"warden\"");
+    }
   });
   it("FR-RO-06: a warden reads the short status words of staff, and has help of their own", () => {
     for (const messages of [en, lt]) {
@@ -248,10 +270,10 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
     expect(tabsOf("admin").map((tab) => en[tab.label])).toEqual(["Reports queue", "Students", "Staff", "Rooms", "Cleaning", "Notices", "Payments", "Statistics"]);
     expect(tabsOf("admin").map((tab) => lt[tab.label])).toEqual(["Pranešimų eilė", "Studentai", "Darbuotojai", "Kambariai", "Valymas", "Skelbimai", "Mokėjimai", "Statistika"]);
   });
-  it("FR-ADM-01: the student, the technician and the warden see the tabs they saw before, no menu and no bell", () => {
+  it("FR-ADM-01: the student, the technician and the warden see their own tabs, no menu and no bell", () => {
     expect(tabsOf("student").map((tab) => en[tab.label])).toEqual(["Fault reports", "Neighbour notices", "Free stuff", "Notifications", "My profile"]);
     expect(tabsOf("technician").map((tab) => en[tab.label])).toEqual(["Work queue", "Notifications"]);
-    expect(tabsOf("warden").map((tab) => en[tab.label])).toEqual(["My dormitory", "Notifications"]);
+    expect(tabsOf("warden").map((tab) => en[tab.label])).toEqual(["My dormitory", "Fault reports", "Notifications"]); // "Fault reports" since Phase 5, Step A
     for (const role of ["student", "technician", "warden"] as const) {
       expect(moreFor(role), role).toEqual([]);
       expect(hasBell(role), role).toBe(false);

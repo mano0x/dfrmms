@@ -5,14 +5,15 @@ import { parsePageQuery } from "@/lib/paging";
 import { REPORT_FILTER_KEYS } from "@/lib/report-list";
 
 /**
- * One page of the reports the caller may see: a resident's own reports, or
- * all reports for staff. Newest first, 25 to a page.
+ * One page of the reports the caller may see: a resident's own reports,
+ * the reports of a warden's own dormitory, or all reports for an
+ * administrator or a technician. Newest first, 25 to a page.
  * Query: status, priority, overdue=1, assigned=me|none, q, cursor, limit;
  * only=summary returns just the counts.
  */
 export async function GET(request: Request) {
   return handle(async () => {
-    const guard = await requireCaller(request, ["student", "technician", "admin"]);
+    const guard = await requireCaller(request, ["student", "technician", "admin", "warden"]);
     if (guard.response) return guard.response;
     const params = new URL(request.url).searchParams;
     if (params.get("only") === "summary") return ok({ summary: await summarise(guard.caller) });

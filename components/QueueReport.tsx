@@ -161,6 +161,10 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
             ) : (report.studentName || "—")}
           </dd>
         </div>
+        {/* The warden of the dormitory checked the report (Phase 5). The administrator can assign it whether it is checked or not. */}
+        {report.reviewedAt && (
+          <div className={fact}><dt className="text-ink-2">{t("queue.checked")}</dt><dd className="text-right font-medium text-ink">{momentLabel(report.reviewedAt, dateLocale)}</dd></div>
+        )}
         {shared && (
           <div className={fact}>
             <dt className="text-ink-2">{t("queue.joined")}</dt>

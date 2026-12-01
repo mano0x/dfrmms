@@ -145,13 +145,16 @@ describe("messages about a report", () => {
     expect((await thread(student2, id)).status).toBe(404);
     expect((await write(student2, id, { text: QUESTION })).status).toBe(404);
   });
-  it("FR-REP-12: a technician and a warden are refused, also the technician the report is assigned to", async () => {
+  it("FR-REP-12: a technician is refused, also the technician the report is assigned to; a warden of another dormitory finds no report", async () => {
     expect((await patch(admin, id, { action: "assign", technicianId: "test-tech1" })).status).toBe(200);
-    for (const cookie of [tech1, warden]) {
-      expect((await thread(cookie, id)).status).toBe(403);
-      expect((await write(cookie, id, { text: QUESTION })).status).toBe(403);
-    }
+    expect((await thread(tech1, id)).status).toBe(403);
+    expect((await write(tech1, id, { text: QUESTION })).status).toBe(403);
+    // Since Phase 5, Step A the warden of the report's own dormitory reads and writes (tests/api/warden-reports.test.ts).
+    // The test warden runs Dormitory A; the other report here is from Dormitory B, so for that warden it does not exist.
+    expect((await thread(warden, limitId)).status).toBe(404);
+    expect((await write(warden, limitId, { text: QUESTION })).status).toBe(404);
     expect(await stored(id)).toHaveLength(2);
+    expect(await stored(limitId)).toHaveLength(0);
   });
   it("FR-REP-13: a message cannot be changed or removed: the address answers no PATCH, PUT or DELETE", async () => {
     for (const method of ["PATCH", "PUT", "DELETE"]) {

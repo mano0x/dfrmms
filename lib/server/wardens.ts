@@ -37,6 +37,25 @@ export async function wardenDormitoryOf(userId: string): Promise<WardenDormitory
   }
 }
 
+/**
+ * The account IDs of the wardens who run this dormitory, for telling them
+ * that a student wrote about a report. If they cannot be read, nobody is
+ * told: a missing notification must not stop a message from being saved.
+ */
+export async function wardenIdsOf(dormitoryId: string | null | undefined): Promise<string[]> {
+  if (!dormitoryId) return [];
+  try {
+    const { rows } = await adminServices().tablesDB.listRows({
+      databaseId: DATABASE_ID, tableId: TABLES.users,
+      queries: [Query.equal("role", "warden"), Query.equal("wardenDormitoryId", dormitoryId), Query.limit(50)],
+    });
+    return rows.map((row) => row.$id);
+  } catch (err) {
+    console.error("The wardens of a dormitory could not be read:", (err as { type?: string })?.type ?? "connection failure");
+    return [];
+  }
+}
+
 /** The names of all dormitories by ID, for showing which one each warden runs. */
 export async function dormitoryNames(): Promise<Map<string, string>> {
   const { rows } = await adminServices().tablesDB.listRows({ ...dormitories, queries: [Query.limit(100)] });

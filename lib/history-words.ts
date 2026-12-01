@@ -28,6 +28,8 @@ export function describeEntry(e: HistoryLine, reader: Reader, messages: Messages
       return { text: say("history.status", { from: statusWord(e.from, reader, messages), to: statusWord(e.to, reader, messages) }), detail: reason };
     case "rejected":
       return { text: say("history.rejected"), detail: reason };
+    case "reviewed":
+      return { text: say("history.reviewed") };
     case "assignment":
       return { text: e.to ? say("history.assigned", { name: e.to }) : e.from ? say("history.unassigned.from", { name: e.from }) : say("history.unassigned") };
     case "confirmed":

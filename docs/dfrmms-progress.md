@@ -327,8 +327,35 @@ Before it starts:
 - Ask (Part 8): does the warden only check, or also assign? **Asked on
   2026-12-01. The owner: "Check only"** (D72).
 
-Plan: see "Plan for Phase 5" below. Shown to the owner on 2026-12-01;
-waits for the owner's OK. Nothing of it is built.
+Plan: see "Plan for Phase 5" below. **Accepted by the owner on 2026-12-01
+("OK, start Step A"), with the two suggestions in it** (D73).
+
+**Step A, the warden: written on 2026-12-01.** Module document
+`docs/warden-reports.md`; choices D73; requirements FR-WAR-01 to 08.
+
+- [x] Rules as pure functions with unit tests (`lib/review.ts`; the warden
+  in `lib/access.ts`, `lib/closing.ts` and `lib/report-messages.ts`; 26
+  tests in `tests/unit/warden-reports.test.ts`).
+- [x] Server: the warden's dormitory is put on the caller for every
+  request; the list and every count are limited to it; `reviewReport`
+  (route `/api/reports/[id]/review`, wardens only); the warden reads one
+  report, its history, photo and messages.
+- [x] Pages in both languages: the warden's "Fault reports" page and the
+  card on "My dormitory"; "Checked by the warden" in the administrator's
+  queue and on the student's report.
+- [x] Looked at in a browser at desktop width and 360 px, in English and
+  Lithuanian, **with made-up reports put into the page by a script**.
+  Nothing was sent to the server.
+- [x] `tests/api/warden-reports.test.ts` written (21 tests). Not run.
+- [x] `docs/warden-reports.md`, `docs/requirements.md`,
+  `docs/data-inventory.md`, `docs/ai-use-log.md`, D73.
+- [ ] Database: 3 additions, shown by `npm run appwrite:check` on
+  2026-12-01 (log below). **Not made.** Waits for the owner's word.
+- [ ] Server tests of this step run (as a try before the live site).
+- [ ] The owner looked at the pages.
+
+Steps B (the technician on a phone, the student who is not at home), C
+(the administrator's queue) and D (duplicates): not started.
 
 Exists: the administrator's page "Fault reports"; the technician's work
 queue; the history of a report.
@@ -459,7 +486,8 @@ page that does not exist yet.
 
 ## Plan for Phase 5
 
-Shown to the owner on 2026-12-01. Waits for the owner's OK. Four steps;
+Shown to the owner on 2026-12-01 and accepted the same day ("OK, start
+Step A"), with the two suggested points (10 and 11). Four steps;
 after each one the page is opened for the owner to look at.
 
 The owner's two answers (D72): a student who is not at home can allow
@@ -729,3 +757,8 @@ is its own step.
 | 2026-12-01 | Asked "Is Phase 4 approved, so that I can start Phase 5?" | **The owner: "Yes, start Phase 5".** Phase 4 is ticked. The owner did not say whether they had looked at the pages |
 | 2026-12-01 | The two questions before Phase 5, each with choices and a recommendation | **A student who is not at home: "Student can allow it later".** **The warden: "Check only".** Recorded as D72 |
 | 2026-12-01 | Plan for Phase 5 written (section "Plan for Phase 5") | Four steps: the warden; the technician on a phone, with the student who is not at home; the administrator's queue; duplicates. Two points are marked as suggestions for the owner to accept or refuse (a technician sees only their own jobs; "Call student"). Waits for the owner's OK. Nothing of it is built |
+| 2026-12-01 | Asked "Is the plan for Phase 5 OK, with my two suggestions?" | **The owner: "OK, start Step A".** The plan and the two suggestions are accepted (D73) |
+| 2026-12-01 | Step A of Phase 5 written (`docs/warden-reports.md`, D73, FR-WAR-01 to 08) | The warden sees the reports of their one dormitory, checks a new one as a real fault or rejects it with a reason, and reads and writes its messages. Nothing of it is in the database yet |
+| 2026-12-01 | Step A: `npm run appwrite:check` on `6afa1cbf000cec97cead` (reads only) | 295 present, 3 additions missing: columns `fault_reports.reviewedAt` and `fault_reports.reviewedById`; value "reviewed" in `status_log.type` (the fifteen existing values are kept). **Nothing changed.** `npm run appwrite:setup` not run: it waits for the owner's word |
+| 2026-12-01 | Step A: `npm test`, lint, type-check, build | First run after the change: **9 older unit tests failed, all because they said that a warden can do nothing with fault reports.** Each was rewritten to state the new rule (list in `docs/warden-reports.md`, section 9); none was deleted. Then 769 of 769, and with the new file **795 of 795** over 30 files (26 new, passed on their first run). Lint 0 errors, 2 older warnings; type-check and build pass. `npm run test:api` **not run** |
+| 2026-12-01 | Step A: browser check, local development server, signed in as the test warden | "My dormitory" with the new card and tab used the real server. The reports page was shown **made-up reports by a script in the page; no request about a report reached the server, and nothing was written**. Seen: the view "New: to check"; one report; "Checked: a real fault" with its question and the result; "Not a fault" at 360 px and in Lithuanian up to its question, answered "Cancel". The sign-in of the test account wrote its usual log entry |

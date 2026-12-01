@@ -99,7 +99,8 @@ student reads.
   ("Your report was rejected"). The reason is never in it.
 - The history has a line of its own kind: "Rejected: not accepted as a
   fault", with the reason.
-- The warden rejects too in Phase 5, as the document says.
+- Since Phase 5, Step A the warden of the report's dormitory rejects too,
+  but only a new report that nobody is assigned to (`docs/warden-reports.md`).
 
 ## 5. A rejected report is a closed report (FR-REP-24)
 
@@ -236,7 +237,10 @@ tried at all: a screen reader.
 - The server tests of Step B (22 tests) are written and not run, and the
   seventeen older files have not been run since Step A, also not after
   the changes of Steps B to D to how a report is written.
-- The warden cannot reject yet (Phase 5).
+- A warden rejects only new reports of their own dormitory (Phase 5, Step
+  A). The sentences "Rejected by the dormitory office" and "Rejected by an
+  administrator" are shown for a warden's rejection too; the history names
+  the warden.
 - The queue has no filter for rejected reports; they are among the closed
   ones.
 - Reports closed before this step do not say who closed them, unless the

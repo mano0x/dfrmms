@@ -63,7 +63,8 @@ const VISIT_NOTIFY = ["app", "phone"];
 // "confirmed" and "not-fixed" were added for module B2 (the resident's answer after a repair).
 // "visit-planned" was added in Phase 4 of the upgrade (Step B): a visit time was set, moved or removed.
 // "rejected" was added in Step D: an administrator rejected a report as not a fault.
-const LOG_TYPES = ["created", "edited", "status", "assignment", "priority", "note", "confirmed", "not-fixed", "visit-verified", "entered-in-absence", "emergency-entry", "entry-authorised", "no-access", "visit-planned", "rejected"];
+// "reviewed" was added in Phase 5, Step A: the warden checked a new report.
+const LOG_TYPES = ["created", "edited", "status", "assignment", "priority", "note", "confirmed", "not-fixed", "visit-verified", "entered-in-absence", "emergency-entry", "entry-authorised", "no-access", "visit-planned", "rejected", "reviewed"];
 // How a report ended (Phase 4, Step D, lib/closing.ts): confirmed by the student, closed by itself, closed or rejected by an administrator.
 const CLOSE_KINDS = ["student", "system", "admin", "rejected"];
 // Who wrote the last message about a report: the student, or the dormitory office (lib/report-messages.ts).
@@ -164,6 +165,9 @@ const TABLES = [
       choice("closeKind", CLOSE_KINDS),
       text("closeReason", 300),
       date("closedAt"),
+      // Phase 5, Step A: when the warden of the dormitory marked the report as a real fault, and which warden. Empty until then.
+      date("reviewedAt"),
+      text("reviewedById", 36),
       text("assignedTo", 80),
       text("assignedToId", 36),
       text("resolutionNote", 1000),

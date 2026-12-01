@@ -18,12 +18,15 @@ import { fail, isSameOrigin } from "./http";
 import { recordEvent } from "./events";
 import { SESSION_UNAVAILABLE_MESSAGE, lookUpSession } from "../session-rules";
 import { MUST_CHANGE_LABEL } from "../students";
+import { wardenDormitoryOf } from "./wardens";
 
 export const SESSION_COOKIE = "dfrmms_session";
 const SESSION_MAX_AGE_SECONDS = 12 * 60 * 60; // 12 hours
 
 export type Caller = {
   id: string; name: string; email: string; role: Role; sessionSecret: string;
+  /** For a warden: the ONE dormitory they run, read from the warden's own record when the request is authorised. Null when none is set. Not set for other roles. */
+  dormitoryId?: string | null;
   /** The password was typed by somebody else (a starting password) and must be replaced before anything else is done. */
   mustChangePassword: boolean;
 };
@@ -114,5 +117,7 @@ export async function requireCaller(request: Request, allowed: readonly Role[]):
     await recordEvent({ type: "access-refused", outcome: "refused", actorId: caller.id, actorRole: caller.role, detail: `${request.method} ${new URL(request.url).pathname}` }, request);
     return { response: fail(403, "You do not have permission to do this.") };
   }
+  // A warden acts for one dormitory only. Which one is read here, from the server's own record, for every request.
+  if (caller.role === "warden") caller.dormitoryId = (await wardenDormitoryOf(caller.id))?.id ?? null;
   return { caller };
 }

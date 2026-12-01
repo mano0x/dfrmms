@@ -35,6 +35,8 @@ export const reportFilterSchema = z.object({
   fresh: z.literal("1", { message: "Invalid filter." }).optional(),
   /** "1" leaves out closed reports. */
   active: z.literal("1", { message: "Invalid filter." }).optional(),
+  /** "1" shows only new reports that the warden has not checked yet (Phase 5). */
+  unchecked: z.literal("1", { message: "Invalid filter." }).optional(),
   /** Text looked for in the title, the reporter's name and the room number. */
   q: z.string().trim().min(2, "Type at least 2 characters to search.").max(60, "The search text must be at most 60 characters.").optional(),
   /** The dormitory, by the name written on the report. */
@@ -44,12 +46,13 @@ export const reportFilterSchema = z.object({
 });
 export type ReportFilter = z.infer<typeof reportFilterSchema>;
 
-export const REPORT_FILTER_KEYS = ["status", "priority", "overdue", "assigned", "fresh", "active", "q", "dormitory", "category", "sort"] as const;
+export const REPORT_FILTER_KEYS = ["status", "priority", "overdue", "assigned", "fresh", "active", "unchecked", "q", "dormitory", "category", "sort"] as const;
 
 /** Why this caller may not use this filter, or null. */
 export function filterProblem(actor: Actor, filter: ReportFilter): string | null {
   if (filter.assigned === "me" && actor.role !== "technician") return "Only technicians can list the reports assigned to them.";
   if (filter.assigned === "none" && actor.role === "student") return "This filter is for staff.";
+  if (filter.unchecked && actor.role === "student") return "This filter is for staff.";
   return null;
 }
 

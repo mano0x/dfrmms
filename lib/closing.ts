@@ -44,8 +44,16 @@ export const closingNeedsReason = (role: string | null | undefined, to: string):
 /** A report can be rejected as "not a fault" before any work on it has started. */
 export const canBeRejected = (status: string): boolean => status === "open" || status === "assigned";
 
-/** Why this person cannot reject this report, or null. */
-export function rejectProblem(actor: Actor, report: { status: string }): string | null {
+/**
+ * Why this person cannot reject this report, or null. An administrator
+ * rejects any report before work has started. A warden rejects only a new
+ * report (nobody assigned yet) of the one dormitory they run (Phase 5).
+ */
+export function rejectProblem(actor: Actor, report: { status: string; dormitoryId?: string | null }): string | null {
+  if (actor.role === "warden") {
+    if (!actor.dormitoryId || !report.dormitoryId || actor.dormitoryId !== report.dormitoryId) return "This report is not from your dormitory.";
+    return report.status === "open" ? null : "A warden can reject only a new report. For this one, ask the dormitory office.";
+  }
   if (actor.role !== "admin") return "Only an administrator can reject a report.";
   if (!canBeRejected(report.status)) return "A report can be rejected only before work on it has started. Close it with a reason instead.";
   return null;
@@ -97,5 +105,10 @@ export function reopeningFields(report: Ended, nextStatus: string): { closeKind:
 export const closingKey = (kind: CloseKind | null, reader: "student" | "staff"): MessageKey =>
   (reader === "student" ? `closing.student.${kind ?? "unknown"}` : `queue.closed.${kind ?? "unknown"}`) as MessageKey;
 
-/** The word for the status of a report as people read it: "rejected" for a rejected one, otherwise the stored status. */
-export const shownStatus = (report: Ended): string => (isRejected(report) ? "rejected" : report.status);
+/**
+ * The word for the status of a report as people read it: "rejected" for a
+ * rejected one, "checked" for a new report the warden has checked (Phase
+ * 5, lib/review.ts), otherwise the stored status.
+ */
+export const shownStatus = (report: Ended & { reviewedAt?: string | null }): string =>
+  isRejected(report) ? "rejected" : report.status === "open" && report.reviewedAt ? "checked" : report.status;

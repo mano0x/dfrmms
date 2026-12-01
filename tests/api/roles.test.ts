@@ -151,16 +151,18 @@ describe("the warden's dormitory", () => {
   });
 });
 
-describe("what a warden may do before Phase 5", () => {
+// Until Phase 5 this was "what a warden may do before Phase 5": every address refused the role. Since Phase 5, Step A a
+// warden reads the reports of the dormitory they run (tests/api/warden-reports.test.ts). The four reading addresses left
+// this list on purpose; everything that sends or changes a report, and every other part of the site, is still refused.
+describe("what a warden may not do", () => {
   const REFUSED: [string, string, unknown?][] = [
-    ["GET", "/api/reports"],
     ["POST", "/api/reports", { title: "Lamp", description: "The lamp in the corridor is broken.", category: "electrical", urgency: "normal" }],
-    ["GET", "/api/reports/some-report"],
     ["PATCH", "/api/reports/some-report", { action: "status", status: "closed" }],
-    ["GET", "/api/reports/some-report/history"],
+    ["PATCH", "/api/reports/some-report", { action: "assign", technicianId: "test-tech1" }],
     ["GET", "/api/reports/some-report/visit-code"],
     ["POST", "/api/reports/some-report/visit-code", {}],
-    ["GET", "/api/photos/some-photo"],
+    ["GET", "/api/reports/shared?area=kitchen"],
+    ["POST", "/api/reports/some-report/me-too", {}],
     ["GET", "/api/users"],
     ["GET", "/api/accommodation"],
     ["GET", "/api/accommodation/mine"],
@@ -183,6 +185,12 @@ describe("what a warden may do before Phase 5", () => {
       const res = await call(path, { method, cookie: cookie.warden, body });
       expect(res.status, `${method} ${path}`).toBe(403);
       expect(res.data.error, `${method} ${path}`).toBe("You do not have permission to do this.");
+    }
+  });
+  it("FR-WAR-01: a warden reads the list of reports; a report, a history and a photo that do not exist are \"not found\", not \"no permission\"", async () => {
+    expect((await call("/api/reports", { cookie: cookie.warden })).status).toBe(200);
+    for (const path of ["/api/reports/some-report", "/api/reports/some-report/history", "/api/reports/some-report/messages", "/api/photos/some-photo"]) {
+      expect((await call(path, { cookie: cookie.warden })).status, path).toBe(404);
     }
   });
   it("FR-RO-06: a warden cannot upload a photo", async () => {

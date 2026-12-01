@@ -41,6 +41,15 @@ export const editReport = (reportId: string, input: ReportInput) => patch(report
 export const changeStatus = (reportId: string, status: string) => patch(reportId, { action: "status", status });
 /** An administrator closes a report: only with a reason, which the student reads. */
 export const closeReport = (reportId: string, reason: string) => patch(reportId, { action: "status", status: "closed", reason });
+/* ---------- the warden's check of a new report ---------- */
+
+const reviewUrl = (reportId: string) => `/api/reports/${encodeURIComponent(reportId)}/review`;
+/** The warden says that a new report of their dormitory is a real fault. */
+export const markChecked = async (reportId: string) => (await api<{ report: Report }>(reviewUrl(reportId), { method: "POST", body: { decision: "checked" } })).report;
+/** The warden says that it is not a fault, with a reason the student reads. */
+export const markNotAFault = async (reportId: string, reason: string) =>
+  (await api<{ report: Report }>(reviewUrl(reportId), { method: "POST", body: { decision: "not-a-fault", reason } })).report;
+
 /** An administrator rejects a report as not a fault, with a reason the student reads. */
 export const rejectReport = (reportId: string, reason: string) => patch(reportId, { action: "reject", reason });
 export const assignTechnician = (reportId: string, technicianId: string | null) => patch(reportId, { action: "assign", technicianId });

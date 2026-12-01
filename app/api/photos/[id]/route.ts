@@ -7,11 +7,12 @@ import { reportForPhoto } from "@/lib/server/reports";
 
 /**
  * Show a fault photo. A photo is visible exactly to those who may see the
- * report it is attached to: the resident who reported it and staff.
+ * report it is attached to: the resident who reported it, administrators,
+ * technicians, and the warden of the report's dormitory.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   return handle(async () => {
-    const guard = await requireCaller(request, ["student", "technician", "admin"]);
+    const guard = await requireCaller(request, ["student", "technician", "admin", "warden"]);
     if (guard.response) return guard.response;
     const { id } = await params;
 

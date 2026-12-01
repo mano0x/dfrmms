@@ -33,6 +33,7 @@ import { oneAtATime } from "./limiter";
 import { bedProblem, isSharedArea, storedBed, storedLocation } from "../fault-location";
 import { followerIdsOf } from "./followers";
 import { closeKindOf, closeReasonSchema, closingFields, closingNeedsReason, rejectProblem, reopeningFields } from "../closing";
+import { isReviewDecision, reviewProblem } from "../review";
 import { NEW_HOURS } from "../admin-today";
 import { recordEvent } from "./events";
 import { canReadMessages } from "../report-messages";
@@ -53,6 +54,8 @@ export type ReportDTO = {
   studentId: string;
   studentName: string;
   dormitory: string;
+  /** The dormitory by its ID, as stored when the report was sent. A warden's access is decided from it. */
+  dormitoryId: string | null;
   roomNumber: string;
   assignedTo: string | null;
   assignedToId: string | null;
@@ -92,6 +95,8 @@ export type ReportDTO = {
   closeReason: string | null;
   /** When it was closed, on reports closed since this was stored. */
   closedAt: string | null;
+  /** When the warden of the dormitory marked the report as a real fault (Phase 5), or null. */
+  reviewedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -109,7 +114,7 @@ export type HistoryDTO = {
 };
 
 export type LogInput = {
-  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected";
+  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed";
   from?: string | null; to?: string | null; note?: string;
 };
 /** Who made a change: a signed-in person, or the system itself (the daily job), which has no role. */
@@ -132,6 +137,7 @@ const toReport = (row: any): ReportDTO => ({
   studentId: row.studentId,
   studentName: row.studentName ?? "",
   dormitory: row.dormitory ?? "",
+  dormitoryId: row.dormitoryId ?? null,
   roomNumber: row.roomNumber ?? "",
   assignedTo: row.assignedTo ?? null,
   assignedToId: row.assignedToId ?? null,
@@ -158,6 +164,7 @@ const toReport = (row: any): ReportDTO => ({
   }),
   closeReason: row.closeReason ?? null,
   closedAt: row.closedAt ?? null,
+  reviewedAt: row.reviewedAt ?? null,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });
@@ -241,12 +248,17 @@ export async function change(report: ReportDTO, actor: Author, changes: Record<s
 
 /**
  * What the caller may see at all. A resident's list is limited to their own
- * reports in the database itself; technicians and administrators see all;
- * any other role (the warden, until Phase 5 gives it its own rule) is refused.
+ * reports in the database itself; technicians and administrators see all; a
+ * warden's list is limited to the one dormitory that warden runs (Phase 5),
+ * and a warden without a dormitory sees nothing.
  */
 const scopeOf = (actor: Actor): string[] => {
   if (actor.role === "student") return [Query.equal("studentId", actor.id)];
   if (actor.role === "admin" || actor.role === "technician") return [];
+  if (actor.role === "warden") {
+    if (!actor.dormitoryId) throw new HttpError(403, "No dormitory is set for your account. Ask an administrator to set it.");
+    return [Query.equal("dormitoryId", actor.dormitoryId)];
+  }
   throw new HttpError(403, "You do not have permission to do this.");
 };
 
@@ -273,6 +285,7 @@ function filterQueries(actor: Actor, filter: ReportFilter, now: Date): string[] 
     ...(filter.overdue ? overdueQueries(now) : []),
     ...(filter.fresh ? [Query.greaterThan("createdAt", freshSince(now))] : []),
     ...(filter.active ? [Query.notEqual("status", "closed")] : []),
+    ...(filter.unchecked ? [Query.equal("status", "open"), Query.isNull("reviewedAt")] : []),
     ...(filter.assigned === "me" ? [assignedTo(actor)] : []),
     ...(filter.assigned === "none" ? [Query.equal("status", "open"), Query.isNull("assignedTo"), Query.isNull("assignedToId")] : []),
     ...(filter.q ? [Query.or([Query.contains("title", filter.q), Query.contains("studentName", filter.q), Query.contains("roomNumber", filter.q)])] : []),
@@ -338,14 +351,15 @@ export async function summarise(actor: Actor, now: Date = new Date()): Promise<R
   const [open, assigned, inProgress, resolved, closed, overdue, unassignedOpen, myTotal, myOpen, myAssigned, myInProgress, myResolved, myOverdue] = await Promise.all([
     status("open"), status("assigned"), status("in-progress"), status("resolved"), status("closed"),
     count([...scope, ...overdueQueries(now)]),
-    staff ? count([Query.equal("status", "open"), Query.isNull("assignedTo"), Query.isNull("assignedToId")]) : 0,
+    // Every count stays inside what the caller may see: for a warden that is one dormitory.
+    staff ? count([...scope, Query.equal("status", "open"), Query.isNull("assignedTo"), Query.isNull("assignedToId")]) : 0,
     mine ? count(mine) : 0, mine ? status("open", mine) : 0, mine ? status("assigned", mine) : 0, mine ? status("in-progress", mine) : 0, mine ? status("resolved", mine) : 0, mine ? count([...mine, ...overdueQueries(now)]) : 0,
   ]);
   // The administrator's main page: unfinished emergencies and what came in during the last 24 hours.
   const [emergencies, fresh] = staff
     ? await Promise.all([
-        count([Query.equal("status", ["open", "assigned", "in-progress"]), Query.equal("priority", "critical")]),
-        count([Query.greaterThan("createdAt", freshSince(now))]),
+        count([...scope, Query.equal("status", ["open", "assigned", "in-progress"]), Query.equal("priority", "critical")]),
+        count([...scope, Query.greaterThan("createdAt", freshSince(now))]),
       ])
     : [0, 0];
   return {
@@ -403,6 +417,8 @@ export async function listReports(actor: Actor, filterInput: unknown, page: Page
  */
 const forViewer = (viewer: Actor, report: ReportDTO): ReportDTO => ({
   ...report,
+  // A warden needs the report, not the accounts behind it: no account ID of the student or the technician is sent.
+  ...(viewer.role === "warden" ? { studentId: "", assignedToId: null } : {}),
   ...(canSeeRating(viewer, report) ? {} : { rating: null }),
   ...(canReadMessages(viewer, report) ? {} : { lastMessageAt: null, lastMessageFrom: null }),
 });
@@ -594,6 +610,22 @@ export async function setStatus(actor: Actor, reportId: string, to: unknown, rea
   }
   // An emergency authorisation does not outlive a change of status.
   return change(report, actor, { status: to, entryAuthorisedAt: null }, [{ type: "status", from: report.status, to }]);
+}
+
+/**
+ * The warden's decision about a new report of their dormitory (Phase 5,
+ * lib/review.ts): "checked" marks it as a real fault; "not-a-fault" rejects
+ * it with a reason the student reads. A report of another dormitory is "not
+ * found", because the warden may not see it at all.
+ */
+export async function reviewReport(actor: Actor, reportId: string, body: unknown): Promise<ReportDTO> {
+  const report = await getReportFor(actor, reportId);
+  const decision = (body as { decision?: unknown })?.decision;
+  if (!isReviewDecision(decision)) throw new HttpError(400, "Choose what to do with the report.");
+  if (decision === "not-a-fault") return rejectReport(actor, reportId, body);
+  const problem = reviewProblem(actor, report);
+  if (problem) throw new HttpError(403, problem);
+  return change(report, actor, { reviewedAt: new Date().toISOString(), reviewedById: actor.id }, [{ type: "reviewed" }]);
 }
 
 /**

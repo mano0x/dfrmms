@@ -50,9 +50,9 @@ ID stays on the server.
 
 **What a warden can do today: nothing but sign in.** A warden sees their
 first page (the name of their dormitory), their own notifications, their own
-access log and the Help page. The warden's work with fault reports is built
-in Phase 5, where the owner decides what a warden may see of a student.
-Until then:
+access log and the Help page. **Since Phase 5, Step A (2026-12-01) the
+warden also sees and checks the fault reports of that one dormitory:
+`docs/warden-reports.md`.** What follows describes the time before it:
 
 - every server route names the roles it lets in, and none names the warden,
   except the two that give every signed-in person their own notifications
@@ -297,7 +297,8 @@ browsers other than a Chromium one; the seed with its write flag.
 
 ## 10. Limitations and not implemented
 
-- The warden has no work yet (Phase 5). The cleaner role is not built.
+- The warden's work with fault reports was added in Phase 5, Step A
+  (`docs/warden-reports.md`). The cleaner role is not built.
 - Server messages are English only, also when Lithuanian is chosen. On the
   first screen a Lithuanian reader gets a general sentence for a refused
   sign-in, without the number of minutes to wait.
@@ -370,7 +371,10 @@ warden is given any access.
 **How do you know no route lets the warden in?** A test reads every route
 file and collects the roles each one names. It fails if the warden appears
 anywhere except the two routes for a person's own notifications and own
-access log. Phase 5 will have to change that test on purpose.
+access log. Phase 5 will have to change that test on purpose. **It did, on
+2026-12-01:** the test now names eight routes (the two above, five for
+reading the reports of the warden's dormitory and their messages, and the
+warden's own check) and still fails for any other.
 
 **Where is the Lithuanian text from, and can it be trusted?** The AI
 assistant wrote it. Nobody has checked it. The file and the page both say

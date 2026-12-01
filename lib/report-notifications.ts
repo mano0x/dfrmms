@@ -18,7 +18,7 @@ import { placeLabel } from "./fault-location";
 import { inVilnius } from "./plain-words";
 
 export type ReportChange = {
-  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected";
+  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed";
   from?: string | null;
   to?: string | null;
 };
@@ -40,7 +40,7 @@ export type ReportParties = {
 export type ReportMessage = { type: string; title: string; body: string; link: string };
 export type Outgoing = { userId: string; message: ReportMessage };
 
-const PAGE = { resident: "/student", technician: "/technician", admin: "/admin" } as const;
+const PAGE = { resident: "/student", technician: "/technician", admin: "/admin", warden: "/warden/reports" } as const;
 
 /** What the resident is told when their visit code was made void by wrong guesses. The code is not in it. */
 export const codeVoidMessage = (report: Pick<ReportParties, "title" | "studentId">): Outgoing => ({
@@ -165,6 +165,10 @@ export function notificationsForChanges(
     if (change.type === "no-access") {
       tell(resident, { type: "fault-no-access", title: "The technician could not enter your room", body: `For ${quoted(after.title)}. When you are in, open the report and ask for a visit code.`, link: PAGE.resident });
     }
+    // The warden checked a new report: the student sees that somebody has looked at it.
+    if (change.type === "reviewed") {
+      tell(resident, { type: "fault-reviewed", title: "Your report was checked", body: `${quoted(after.title)} was checked by the warden. The dormitory office will choose a technician.`, link: PAGE.resident });
+    }
     // Rejected as not a fault. The reason is read on the report, never in the message.
     if (change.type === "rejected") {
       tell(resident, { type: "fault-rejected", title: "Your report was rejected", body: `${quoted(after.title)} was not accepted as a fault. Open the report to read the reason.`, link: PAGE.resident });
@@ -196,12 +200,12 @@ export function notificationsForChanges(
 
 /**
  * Who is told that a message about a report was written. A student's
- * message goes to every administrator; an administrator's message goes to
- * the student. The writer is never told, and the text of the message is
- * never in the notification: it is read on the report, where access is
- * checked again.
+ * message goes to every administrator and to the warden of the report's
+ * dormitory; a message of staff goes to the student. The writer is never
+ * told, and the text of the message is never in the notification: it is
+ * read on the report, where access is checked again.
  */
-export function messageNotifications(report: ReportParties, author: { id: string; role: string | null }, administratorIds: readonly string[] = []): Outgoing[] {
+export function messageNotifications(report: ReportParties, author: { id: string; role: string | null }, administratorIds: readonly string[] = [], wardenIds: readonly string[] = []): Outgoing[] {
   const out: Outgoing[] = [];
   const tell = (userId: string | null | undefined, message: ReportMessage) => {
     if (!userId || userId === author.id || out.some((o) => o.userId === userId)) return;
@@ -210,6 +214,9 @@ export function messageNotifications(report: ReportParties, author: { id: string
   if (author.role === "student") {
     for (const adminId of administratorIds) {
       tell(adminId, { type: "fault-message", title: "A student wrote about a report", body: `${place(report)}: ${quoted(report.title)}. Open the report to read the message.`, link: PAGE.admin });
+    }
+    for (const wardenId of wardenIds) {
+      tell(wardenId, { type: "fault-message", title: "A student wrote about a report", body: `${place(report)}: ${quoted(report.title)}. Open the report to read the message.`, link: PAGE.warden });
     }
   } else {
     tell(report.studentId, { type: "fault-message", title: "The dormitory office wrote to you", body: `About ${quoted(report.title)}. Open the report to read the message.`, link: PAGE.resident });

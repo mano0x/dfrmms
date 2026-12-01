@@ -330,7 +330,9 @@ reader.
 - The mark in the lists says who wrote last. The site does not record
   whether a message was read.
 - A report shows its newest 200 messages.
-- The technician and the warden cannot read or write messages (Phase 5).
+- The technician cannot read or write messages (a later step of Phase 5).
+  The warden of the report's dormitory can since Phase 5, Step A
+  (`docs/warden-reports.md`).
   The technician sees the planned time and cannot set it yet (Phase 5).
 - The history shows the name of the administrator who acted, as it did
   before this step; only the messages hide it from the student.
