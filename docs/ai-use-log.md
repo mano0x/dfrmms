@@ -1109,3 +1109,27 @@ the declaration as well.
 - An administrator cannot close or reject without a reason, and the
   reason is never in a notification.
 - The server tests of Steps B, C and D (55 tests) are written and not run.
+
+## 2026-12-01: the try of Steps C and D before the live site
+
+**Module:** testing, deployment.
+
+**What happened**
+
+- The author had twice chosen to go on without server tests. Before
+  Steps C and D went to the live site, the AI said once more why a check
+  mattered this time (Step D changes how every report is closed) and
+  offered a small try. The author chose "Try once, then update".
+- The AI did the try with the two server test files it had written for
+  those steps, and said so: they do the steps it had named and the
+  refusals around them, with test accounts, and remove what they make.
+- 33 of 33 passed on the first run. The AI then read the project back
+  with its own script and compared it with the numbers from before the
+  run.
+
+**What the author must be able to say**
+
+- Steps C and D are server-tested (19 and 14 tests, one run, 2026-12-01).
+- Step B's server tests (22) have never been run, and the older server
+  tests have not been run since Step A. The automatic closing after seven
+  days has not been tried with the new code.

@@ -7,11 +7,12 @@ exactly which tests were run and what was not tested.
 
 Status on 2026-12-01: written; unit tests, lint, type-check and build pass.
 The four additions to the database were made on 2026-12-01 with the
-owner's word (section 7). **The server tests are written and not run.**
-The pages were looked at in a browser with made-up reports that a script
-put into the page, and the real reports were read once through the server
-after the additions. No report has been closed or rejected with this code
-yet. Not merged into `main`, not deployed. This is the last step of Phase
+owner's word (section 7). The server tests of this step passed on
+2026-12-01 (14 of 14, section 8): test reports were closed with a reason,
+rejected, reopened and confirmed through the real routes. The pages were
+looked at in a browser with made-up reports that a script put into the
+page. No report of a real student has been closed or rejected with this
+code yet. Not merged into `main`, not deployed. This is the last step of Phase
 4.
 
 ## 1. What the owner asked for
@@ -185,9 +186,14 @@ purpose:
 `npm run lint`: 0 errors, 2 older warnings. `npx tsc --noEmit` and `npm run
 build`: pass.
 
-Server tests: `tests/api/closing.test.ts` (14 tests) is written and **not
-run**: the columns do not exist, and no server run has been made since
-Step A. It covers closing without a reason, too short and too long;
+Server tests: `tests/api/closing.test.ts` (14 tests), **14 of 14**,
+run on 2026-12-01 with the owner's word ("Try once, then update"), together
+with the file of the other step: **33 of 33 in one run** (2 files, 139 s,
+none skipped), against the local server and the live project with test
+accounts only. Read back afterwards: the project held what it held before
+(6 reports, 7 history lines, no message, no join, the same 48 log
+entries), so the tests removed everything they had made.
+It covers closing without a reason, too short and too long;
 closing with a reason; who cannot close; reopening; rejecting by each
 role; rejecting without a reason; rejecting after work started; the
 notification without the reason; that a rejected report takes no message
@@ -221,10 +227,14 @@ tried at all: a screen reader.
 
 ## 9. Limitations and not implemented
 
-- No report has been closed or rejected with this code on a real database
-  yet. This step changes how every report is closed, also by the student
-  and by the nightly job.
-- The server tests of Steps B, C and D are written and not run.
+- This step changes how every report is closed. Closing by an
+  administrator, rejecting, reopening and the student's confirmation were
+  tried by the server tests. **The nightly automatic closing was not
+  tried with this code**: its server test is in a file that has not been
+  run since Step A.
+- The server tests of Step B (22 tests) are written and not run, and the
+  seventeen older files have not been run since Step A, also not after
+  the changes of Steps B to D to how a report is written.
 - The warden cannot reject yet (Phase 5).
 - The queue has no filter for rejected reports; they are among the closed
   ones.

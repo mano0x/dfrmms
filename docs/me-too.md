@@ -7,10 +7,11 @@ exactly which tests were run and what was not tested.
 
 Status on 2026-12-01: written; unit tests, lint, type-check and build pass.
 The one addition to the database (a new table) was made on 2026-12-01 with
-the owner's word (section 7). **The server tests are written and not
-run.** The pages were looked at in a browser with made-up reports that a
-script put into the page, and the two reading addresses were tried once
-with the real database. Not merged into `main`, not deployed. Step D of
+the owner's word (section 7). The server tests of this step passed on 2026-12-01
+(19 of 19, section 8). The pages were looked at in a browser with made-up
+reports that a script put into the page, and the two reading addresses
+were tried once with the real database. Not merged into `main`, not
+deployed. Step D of
 Phase 4 is written too (`docs/closing.md`).
 
 ## 1. What the owner asked for
@@ -195,9 +196,14 @@ comment) and was replaced by an exact one. No code was changed for it.
 `npm run lint`: 0 errors, 2 older warnings. `npx tsc --noEmit` and `npm run
 build`: pass.
 
-Server tests: `tests/api/me-too.test.ts` (19 tests) is written and **not
-run**: the table does not exist yet, and the owner has so far chosen to
-go on without server runs. It covers the list (same dormitory, another
+Server tests: `tests/api/me-too.test.ts` (19 tests), **19 of 19**,
+run on 2026-12-01 with the owner's word ("Try once, then update"), together
+with the file of the other step: **33 of 33 in one run** (2 files, 139 s,
+none skipped), against the local server and the live project with test
+accounts only. Read back afterwards: the project held what it held before
+(6 reports, 7 history lines, no message, no join, the same 48 log
+entries), so the tests removed everything they had made.
+It covers the list (same dormitory, another
 dormitory, no room, a room fault, a wrong area, other roles), joining
 (twice, a body that names somebody else, the own report, "not found",
 other roles, another site, a finished report, the hourly limit, no PATCH
@@ -223,8 +229,8 @@ other refusal of the server. Not tried at all: a screen reader.
 
 ## 9. Limitations and not implemented
 
-- No real join has been made yet: the server tests are not run and nobody
-  has pressed "Me too" on a real report.
+- No real student has pressed "Me too" yet. The server tests did, with
+  test residents, and removed what they made.
 - A join cannot be taken back. A student who pressed the wrong line gets
   that report's notifications until it is closed. This is a deliberate
   simplification; a way to leave would need its own rule about what

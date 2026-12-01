@@ -276,7 +276,8 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
   run appwrite:check` on 2026-12-01 and made the same day with the owner's
   word ("Yes, add it"); read back (292 present, 0 missing; no existing
   report changed).
-- [ ] Server tests run.
+- [x] Server tests run on 2026-12-01: 19 of 19 for the file (in one run
+  with the file of Step D, 33 of 33).
 - [ ] The owner looked at the pages.
 
 **Step D, rejecting and closing: written on 2026-12-01.** Module document
@@ -300,13 +301,15 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
 - [x] Database: 4 additions, shown by `npm run appwrite:check` on
   2026-12-01 and made the same day with the owner's word ("Yes, add
   them"); read back (295 present, 0 missing; no existing report changed).
-- [ ] Server tests run (Steps B, C and D: 55 tests written, none run; the
-  older files have not run since Step A either).
+- [x] Server tests of this step run on 2026-12-01: 14 of 14 (in one run
+  with the file of Step C, 33 of 33).
+- [ ] The other server tests: Step B's file (22 tests) has never been run,
+  and the seventeen older files have not been run since Step A.
 - [ ] The owner looked at the pages of Steps A to D.
 
 With Step D all four steps of the plan for Phase 4 are written. The phase
-is not ticked: the database step, the server tests and the owner's look
-are open.
+is not ticked: the server tests of Step B and of the older files, and
+the owner's look, are open.
 
 Built inside this phase from the earlier plan: "Me too" covers the linking
 of duplicate reports (FR-UX-12); the visit time (FR-UX-08).
@@ -630,3 +633,5 @@ is its own step.
 | 2026-12-01 | The owner: "Yes, add them" (asked with the project ID `6afa1cbf000cec97cead` in the question). Step D: `npm run appwrite:setup` | 292 present, **4 created**: columns `fault_reports.closeKind`, `closeReason`, `closedAt`; value "rejected" in `status_log.type`. No error |
 | 2026-12-01 | Step D: read back (`npm run appwrite:check` and a read-only script, numbers and definitions only) | Check: **295 present, 0 missing**. `closeKind` accepts student, system, admin, rejected; `closeReason` holds 300 characters; `fault_reports.status` still has its five values; `status_log.type` has its 14 old values and "rejected". The three new columns are empty on all 6 reports. Reports as before: 3 resolved, 2 closed, 1 assigned; newest change 2026-11-30; 7 history lines, none of a rejection. Still 0 messages and 0 joins stored |
 | 2026-12-01 | Step D: the real reports read once through the local development server, test administrator, **reading only** | `/api/reports?status=closed`, `?status=resolved` and `?status=assigned` answered 200. All 6 real reports came back with no kind of ending, no reason and no time of closing: neither of the two closed ones shows a confirmation by the student, so the panel will say that who closed them was not recorded. Nothing was sent that changes anything |
+| 2026-12-01 | Asked how Steps C and D should go to the live site, with the reason (Step D changes how every report is closed, and nobody had closed one with it). **The owner: "Try once, then update".** The try was done with the two server test files of those steps, which do the steps named to the owner and the refusals around them | `npm run test:api -- tests/api/closing.test.ts tests/api/me-too.test.ts` against the local development server and the live project `6afa1cbf000cec97cead`, test accounts only, the routes warmed up first: **2 files, 33 of 33, none skipped, 139 s, on the first run.** The clean-up of the run reported nothing left behind |
+| 2026-12-01 | Read back after the try (numbers only), not relying on the clean-up's own report | As before the try: 6 reports (3 resolved, 2 closed, 1 assigned; none of a test account; no kind of ending stored; newest change 2026-11-30), 7 history lines, 0 messages, 0 joins, 0 visit codes, 0 limit locks, 48 security events (26 by test accounts, as before), 0 notifications to test accounts. The 2 notifications in the project are of 2026-11-30 and went to real accounts |
