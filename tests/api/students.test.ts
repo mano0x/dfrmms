@@ -475,6 +475,52 @@ describe("staff notes", () => {
   });
 });
 
+describe("a message from the office to a student", () => {
+  const message = (id: string, body: unknown, cookie: string | undefined = admin, origin?: string) => post(`/api/students/${id}/message`, cookie, body, origin);
+  type Told = { type: string; title: string; body: string | null; link: string | null; read: boolean };
+  const told = async (cookie: string) => ((await call("/api/notifications", { cookie })).data.notifications as Told[]).filter((n) => n.type === "office-message");
+
+  it("FR-STU-16: the student reads the message under Notifications, and it is kept on the student's page as an internal note", async () => {
+    const before = (await all("staff_notes", [Query.equal("studentId", a)])).length;
+    const res = await message(a, { text: `  ${MARK} please come to the office on Monday.  ` });
+    expect(res.status).toBe(201);
+    expect(res.data.note).toMatchObject({ text: `Message sent to the student: ${MARK} please come to the office on Monday.`, authorName: "Test Administrator" });
+    // The student gets the text itself, once, unread, with nothing to open.
+    const got = await told(cookieA);
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ title: "Message from the dormitory office", body: `${MARK} please come to the office on Monday.`, link: null, read: false });
+    // The office keeps what was written: one more note, the newest, under the administrator's name.
+    const notes = (await call(`/api/students/${a}`, { cookie: admin })).data.notes as { text: string; authorName: string }[];
+    expect(notes[0]).toMatchObject({ text: `Message sent to the student: ${MARK} please come to the office on Monday.`, authorName: "Test Administrator" });
+    const stored = await all("staff_notes", [Query.equal("studentId", a)]);
+    expect(stored).toHaveLength(before + 1);
+    expect(stored.every((n) => n.$permissions.length === 0)).toBe(true);
+    // The notification belongs to that student alone, and is locked like every row.
+    const rows = await all("notifications", [Query.equal("userId", a), Query.equal("type", "office-message")]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].$permissions).toEqual([]);
+  });
+  it("FR-STU-16: nobody else gets the message, and the student does not see the office's copy", async () => {
+    expect((await told(student1)).some((n) => n.body?.includes(MARK))).toBe(false);
+    expect(JSON.stringify((await call("/api/profile", { cookie: cookieA })).data)).not.toContain("Message sent to the student");
+  });
+  it("SEC-07: a message that is too short or too long is refused, and nothing is sent", async () => {
+    for (const bad of [{}, { text: "" }, { text: "abcd" }, { text: "    a   " }, { text: "x".repeat(281) }, { text: { $ne: "" } }]) expect((await message(a, bad)).status, JSON.stringify(bad).slice(0, 30)).toBe(400);
+    expect((await message(a, { text: "x".repeat(280) })).status).toBe(201);
+    expect(await told(cookieA)).toHaveLength(2);
+  });
+  it("SEC-04: a message is refused without a session, to other roles, from another site, and to somebody who is not a student", async () => {
+    const text = `${MARK} refused message.`;
+    expect((await message(a, { text }, NOBODY)).status).toBe(401);
+    for (const cookie of [tech, student1, warden, cookieA]) expect((await message(a, { text }, cookie)).status).toBe(403);
+    expect((await message(a, { text }, admin, "https://evil.example")).status).toBe(403);
+    for (const id of ["test-admin", "test-tech1", "no-such-student"]) expect((await message(id, { text })).status, id).toBe(404);
+    for (const method of ["GET", "PATCH", "PUT", "DELETE"]) expect((await call(`/api/students/${a}/message`, { method, cookie: admin, ...(method === "GET" ? {} : { body: { text } }) })).status, method).toBe(405);
+    expect(await told(cookieA)).toHaveLength(2);
+    expect((await all("staff_notes", [Query.equal("studentId", a)])).some((n) => String(n.text).includes("refused message"))).toBe(false);
+  });
+});
+
 describe("suspending an account", () => {
   const suspend = (id: string, body: Record<string, unknown>, cookie: string | undefined = admin, origin?: string) => patch(`/api/students/${id}`, cookie, { action: "suspend", ...body }, origin);
 
@@ -709,6 +755,22 @@ describe("correcting a student's details", () => {
     expect(rows[1]).toMatchObject({ detail: "Changed: university." });
     const text = JSON.stringify(rows);
     for (const value of [NEW_NAME, `${MARK} B`, NEW_NUMBER.toUpperCase(), numberOf("b").toUpperCase(), "SAMPLE University"]) expect(text, value).not.toContain(value);
+  });
+  it("FR-STU-17: the student is told which details the office corrected, never the values, and nothing when nothing changed", async () => {
+    const told = await all("notifications", [Query.equal("userId", b), Query.equal("type", "account-changed")]);
+    // Two corrections were saved above: all three details, then the university alone. Saving what was already stored told nobody.
+    expect(told.map((n) => n.body).sort()).toEqual([
+      "Corrected: name, student ID, university. Open \"My profile\" to see them.",
+      "Corrected: university. Open \"My profile\" to see them.",
+    ]);
+    for (const n of told) {
+      expect(n).toMatchObject({ title: "The dormitory office corrected your details", link: "/student/profile", read: false });
+      expect(n.$permissions).toEqual([]);
+      expect(String(n.body)).not.toContain(NEW_NAME);
+      expect(String(n.body)).not.toContain(NEW_NUMBER.toUpperCase());
+    }
+    // Nobody else was told.
+    expect(await all("notifications", [Query.equal("userId", a), Query.equal("type", "account-changed")])).toHaveLength(0);
   });
 });
 

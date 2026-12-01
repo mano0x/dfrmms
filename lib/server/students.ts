@@ -20,8 +20,8 @@ import type { Actor } from "../access";
 import { allocationState, holdsPlace, today, type Allocation } from "../accommodation";
 import { isActiveStatus } from "../maintenance";
 import {
-  MUST_CHANGE_LABEL, STUDENT_LIMITS, STUDENT_LIMIT_WINDOW_MS, accountStatusOf, canManageStudents, canUseOwnProfile, changedFields, contactReasonSchema, editDetail, editProblem,
-  newStudentSchema, noteInputSchema, ownProfileInputSchema, placementProblem, startingPasswordSchema, studentEditSchema, studentLimitProblem, suspendInputSchema,
+  MUST_CHANGE_LABEL, STUDENT_LIMITS, STUDENT_LIMIT_WINDOW_MS, accountStatusOf, canManageStudents, canUseOwnProfile, changedFields, contactReasonSchema, correctionNotice, editDetail, editProblem,
+  messageNoteText, newStudentSchema, noteInputSchema, officeMessageNotice, ownProfileInputSchema, placementProblem, startingPasswordSchema, studentEditSchema, studentLimitProblem, studentMessageSchema, suspendInputSchema,
   type AccountStatus, type EditableField, type EditableValues, type EmergencyContact, type NewStudentInput, type OwnProfileInput, type StudentEditInput, type StudentLimitKind,
   type StudentRow, type VisitNotify,
 } from "../students";
@@ -30,6 +30,7 @@ import { decryptField, encryptField } from "./crypto";
 import { recordEvent } from "./events";
 import { HttpError } from "./http";
 import { currentNames } from "./names";
+import { notify } from "./notifications";
 import { roleFromLabels } from "./session";
 import { inTransaction } from "./transaction";
 
@@ -410,6 +411,8 @@ export async function updateStudent(actor: Actor, studentId: string, body: unkno
         type: "account-changed", outcome: "ok", actorId: actor.id, actorRole: actor.role, subjectId: row.$id,
         targetType: "account", targetId: row.$id, detail: editDetail(changed),
       }, request, transactionId);
+      // The student is told which of their details were corrected, in the same transaction; the values are read on "My profile".
+      await notify(transactionId, row.$id, correctionNotice(changed), new Date().toISOString());
     });
   } catch (err) {
     if (changed.includes("name")) await users.updateName({ userId: row.$id, name: before.name ?? "" }).catch(() => {});
@@ -433,6 +436,28 @@ export async function addNote(actor: Actor, studentId: string, body: unknown): P
   const at = new Date().toISOString();
   const note = await adminServices().tablesDB.createRow({ ...notes, rowId: ID.unique(), permissions: [], data: { studentId: row.$id, authorId: actor.id, text, createdAt: at } });
   return { id: note.$id, text, authorName: actor.name, createdAt: at };
+}
+
+/**
+ * "Message student": a short message from the dormitory office to one
+ * student. The student gets it as a notification; the same text is kept on
+ * the student's page as an internal note, so the office can see later what
+ * was written, by whom and when. Both are saved together or not at all. It
+ * counts towards the hourly limit for notes.
+ */
+export async function messageStudent(actor: Actor, studentId: string, body: unknown): Promise<NoteView> {
+  requireAdmin(actor);
+  const { text } = parse<{ text: string }>(studentMessageSchema, body);
+  const row = await studentRow(studentId);
+  await checkLimit("notes", actor);
+  const at = new Date().toISOString();
+  const noteId = ID.unique();
+  const kept = messageNoteText(text);
+  await inTransaction(async (transactionId) => {
+    await adminServices().tablesDB.createRow({ ...notes, rowId: noteId, transactionId, permissions: [], data: { studentId: row.$id, authorId: actor.id, text: kept, createdAt: at } });
+    await notify(transactionId, row.$id, officeMessageNotice(text), at);
+  });
+  return { id: noteId, text: kept, authorName: actor.name, createdAt: at };
 }
 
 /**

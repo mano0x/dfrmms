@@ -7,11 +7,11 @@ import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
 import { errorMessage } from "@/lib/reports";
 import { fetchAccommodation, type Accommodation } from "@/lib/rooms";
-import { changedFields, dayLabel, studentEditSchema, type EmergencyContact } from "@/lib/students";
-import { editStudent, fetchStudent, moveStudent, saveNote, setStartingPassword, showContact, suspendStudent, type StudentDetails } from "@/lib/students-client";
+import { STUDENT_MESSAGE_MAX, STUDENT_MESSAGE_MIN, changedFields, dayLabel, studentEditSchema, type EmergencyContact } from "@/lib/students";
+import { editStudent, fetchStudent, messageStudent, moveStudent, saveNote, setStartingPassword, showContact, suspendStudent, type StudentDetails } from "@/lib/students-client";
 import { Alert, AppShell, Card, Field, LoadingScreen, Spinner, StatusBadge, btn, categoryLabel, cx, inputCls, selectCls } from "@/components/ui";
 
-type Panel = "edit" | "move" | "password" | "suspend" | null;
+type Panel = "message" | "edit" | "move" | "password" | "suspend" | null;
 type Note = { tone: "success" | "error"; text: string } | null;
 
 const th = "px-3 py-3 font-medium first:pl-0 last:pr-0";
@@ -38,9 +38,10 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
  * look, and the student can read that it happened (decision D61). They are
  * kept for this visit of the page only.
  *
- * "Message student" of the prototype is not here: messages are built in
- * Phase 4. "Send password reset" is a new starting password typed here,
- * because no e-mail is sent (decision D54).
+ * "Message student" of the prototype is a short message from the office
+ * (fast mode, section 2): the student reads it under Notifications, and it
+ * is kept here as an internal note. "Send password reset" is a new starting
+ * password typed here, because no e-mail is sent (decision D54).
  */
 export default function StudentScreen() {
   const { user, role, loading, signOut } = useAuth();
@@ -59,6 +60,7 @@ export default function StudentScreen() {
   const [noteText, setNoteText] = useState("");
   const [password, setPassword] = useState("");
   const [suspendReason, setSuspendReason] = useState("");
+  const [message, setMessage] = useState("");
   const [rooms, setRooms] = useState<Accommodation | null>(null);
   const [target, setTarget] = useState(""); // "<room ID>|<bed ID>"
   const [details, setDetails] = useState({ name: "", studentNumber: "", university: "" });
@@ -147,6 +149,7 @@ export default function StudentScreen() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button type="button" className={btn.primary} aria-expanded={panel === "message"} onClick={() => open("message")}>{t("student.action.message")}</button>
           <button type="button" className={btn.secondary} aria-expanded={panel === "edit"} onClick={() => open("edit")}>{t("student.action.edit")}</button>
           {stay?.current && <button type="button" className={btn.secondary} aria-expanded={panel === "move"} onClick={() => open("move")}>{t("student.action.move")}</button>}
           <button type="button" className={btn.secondary} aria-expanded={panel === "password"} onClick={() => open("password")}>{t("student.action.password")}</button>
@@ -158,7 +161,29 @@ export default function StudentScreen() {
 
       {note && <div className="mt-4"><Alert tone={note.tone}>{note.text}</Alert></div>}
 
-      {/* The four actions open here, each with what it does in words and a button that says it. */}
+      {/* The five actions open here, each with what it does in words and a button that says it. */}
+      {panel === "message" && (
+        <Card className="ui-fade-up mt-4 p-5">
+          <h2 className="text-base font-semibold text-ink">{t("student.message.title")}</h2>
+          <p className="mt-1 max-w-3xl text-sm text-ink-2">{t("student.message.note")}</p>
+          <form
+            className="mt-4 max-w-xl"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (busy || message.trim().length < STUDENT_MESSAGE_MIN) return;
+              act(() => messageStudent(student.id, message), t("student.done.message"), () => setMessage(""));
+            }}
+          >
+            <Field label={t("student.message.field")} required htmlFor="student-message" hint={t("student.message.hint", { min: STUDENT_MESSAGE_MIN, max: STUDENT_MESSAGE_MAX, count: message.length })}>
+              <textarea id="student-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={3} maxLength={STUDENT_MESSAGE_MAX} className={cx(inputCls, "resize-y")} />
+            </Field>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="submit" className={btn.primary} disabled={busy || message.trim().length < STUDENT_MESSAGE_MIN}>{busy ? <Spinner /> : t("student.message.button")}</button>
+              <button type="button" className={btn.secondary} onClick={() => setPanel(null)}>{t("student.cancel")}</button>
+            </div>
+          </form>
+        </Card>
+      )}
       {panel === "edit" && (
         <Card className="ui-fade-up mt-4 p-5">
           <h2 className="text-base font-semibold text-ink">{t("student.edit.title")}</h2>

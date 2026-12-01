@@ -250,8 +250,10 @@ describe("notes and suspension", () => {
     for (const bad of [{}, { text: "" }, { text: "ab" }, { text: "x".repeat(1001) }]) expect(noteInputSchema.safeParse(bad).success).toBe(false);
   });
   it("FR-STU-07: notes are only added: the application has nothing that changes or removes one", () => {
-    expect(server.match(/\.\.\.notes,/g)).toHaveLength(1);
+    // Two places write a note, and both only add one: a note typed by staff, and the copy of a message sent to the student (FR-STU-16).
+    expect(server.match(/\.\.\.notes,/g)).toHaveLength(2);
     expect(between(server, "export async function addNote", "\n}\n")).toContain("tablesDB.createRow({ ...notes,");
+    expect(between(server, "export async function messageStudent", "\n}\n")).toContain("tablesDB.createRow({ ...notes,");
     expect(server).not.toMatch(/(updateRow|deleteRow)\(\{ \.\.\.notes/);
   });
   it("FR-STU-08: suspending needs a reason in words; reactivating needs none", () => {

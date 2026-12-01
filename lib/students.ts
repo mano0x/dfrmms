@@ -175,6 +175,46 @@ const FIELD_WORDS: Record<EditableField, string> = { name: "name", studentNumber
 /** The line for the event log: which fields were changed and never their values, because a name is personal text. */
 export const editDetail = (fields: readonly EditableField[]): string => `Changed: ${fields.map((field) => FIELD_WORDS[field]).join(", ")}.`;
 
+/**
+ * What a student is told after the dormitory office corrected their
+ * details: which of them were corrected, never the old or the new values.
+ * They read the values on "My profile".
+ */
+export const correctionNotice = (fields: readonly EditableField[]): { type: string; title: string; body: string; link: string } => ({
+  type: "account-changed",
+  title: "The dormitory office corrected your details",
+  body: `Corrected: ${fields.map((field) => FIELD_WORDS[field]).join(", ")}. Open "My profile" to see them.`,
+  link: "/student/profile",
+});
+
+/* ------------------------------------------------------------------ */
+/* A message from the office to one student                            */
+/* ------------------------------------------------------------------ */
+
+export const STUDENT_MESSAGE_MIN = 5;
+/** A notification holds 300 characters; the message must fit into one. */
+export const STUDENT_MESSAGE_MAX = 280;
+
+/** "Message student": a short message from the dormitory office. The student reads it under Notifications and cannot answer there. */
+export const studentMessageSchema = z.object({
+  text: z
+    .string({ message: "Write the message." })
+    .trim()
+    .min(STUDENT_MESSAGE_MIN, `Write at least ${STUDENT_MESSAGE_MIN} characters.`)
+    .max(STUDENT_MESSAGE_MAX, `A message is at most ${STUDENT_MESSAGE_MAX} characters.`),
+});
+
+/** What the student gets: the text itself, in a notification only that student can read. */
+export const officeMessageNotice = (text: string): { type: string; title: string; body: string } => ({
+  type: "office-message",
+  title: "Message from the dormitory office",
+  body: text,
+});
+
+/** How the message is kept on the student's page: as an internal note, which can never be changed or removed. */
+export const MESSAGE_NOTE_PREFIX = "Message sent to the student: ";
+export const messageNoteText = (text: string): string => `${MESSAGE_NOTE_PREFIX}${text}`;
+
 /* ------------------------------------------------------------------ */
 /* Staff notes, the reason for looking, passwords                      */
 /* ------------------------------------------------------------------ */
