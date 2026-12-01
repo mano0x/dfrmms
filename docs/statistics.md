@@ -1,0 +1,203 @@
+# Statistics
+
+Fast mode, section 6 (`docs/fast-mode.md`). Written on 2026-12-02.
+Requirements FR-STA-01 to FR-STA-07. Decision D83. Prototype picture:
+`phase7-statistics` in `docs/prototype/admin`.
+
+**State on 2026-12-02:** built, unit-tested and server-tested. Nothing
+new in the database. On the branch, not on the live site.
+
+## 1. What the owner asked for
+
+"Statistics: counts for a period, by category, by dormitory, per
+technician, repeat faults, export. No charts." The simplest version that
+really works; extras go into `docs/later.md`.
+
+## 2. The page and the period (FR-STA-01, FR-STA-07)
+
+The page "Statistics" (`/admin/statistics`) is for administrators only.
+At the top are the period and "Export report".
+
+| Period | From | To |
+|---|---|---|
+| This month | The first day of the month, 00:00 | Now |
+| Last month | The first day of the month before, 00:00 | The first day of this month, 00:00 |
+| Last 90 days | 90 days ago | Now |
+| All time | The beginning | Now |
+
+A month is the month of the dormitory's clock (Vilnius), in summer and in
+winter time. A period that is not in this list is refused by the server.
+
+Nothing is stored for the statistics. Every time the page asks, the
+server reads the fault reports and counts (`statisticsFor` in
+`lib/server/statistics.ts`; the rules are in `lib/statistics.ts`).
+
+## 3. Which period a number belongs to (FR-STA-02)
+
+| What | Belongs to the period in which |
+|---|---|
+| A report | it was sent |
+| A repair | it was marked as resolved |
+| A rating | the student confirmed the repair |
+| "Open now", "Overdue" | counted today, whatever the period |
+
+A repair is a report that is resolved or closed, carries the time it was
+marked as resolved, and was not rejected as "not a fault". Reports that
+were resolved before that time was stored are not in the averages; the
+page says so in a line at the bottom.
+
+## 4. The five numbers (FR-STA-02)
+
+| Number | How it is counted |
+|---|---|
+| Reports received | Reports sent in the period |
+| Average time to fix | From "sent" to "marked as resolved", over the repairs of the period. Shown as "2 d 4 h" |
+| Fixed within target time | The share of those repairs that were marked as resolved within the target time of their priority (4, 24, 72 or 168 hours, from the settings file) |
+| Reopened by students | Reports sent in the period that the student sent back as "not fixed" at least once |
+| Student rating | The average of the stars (1 to 5) students gave when they confirmed, to one decimal place |
+
+When there is nothing to count, the page says "No repair yet" or "No
+rating yet". It never shows a zero as if it were a result.
+
+## 5. The tables (FR-STA-03, FR-STA-04)
+
+**Reports by category:** the reports sent in the period, their share,
+and the average time of the repairs of that category.
+
+**By dormitory:** every dormitory has a line, also with no reports:
+reports sent in the period, open now, overdue now, average time. Older
+reports carry only the name of the dormitory; they are matched to the
+present names.
+
+**Technician workload:** each technician with open jobs, repairs or
+ratings: open jobs today (assigned or in progress), repairs in the
+period, their average time, and the average rating. The name is the
+present name of the account.
+
+No table names a student, and no line carries the ID of an account or of
+a report. A unit test and a server test read the whole answer for that.
+
+## 6. Repeat faults (FR-STA-05)
+
+"Same place, same category, more than once in 60 days. These repairs are
+not holding." The box has a thick black border.
+
+- A place is a room (a fault at a bed is a fault in its room) or a shared
+  area of a dormitory. It is the same rule as "Room history" in the
+  reports queue (`samePlace` in `lib/queue-extras.ts`).
+- The 60 days are always the last 60 days up to today; the period of the
+  page does not change this box. The number is `repeatFaultDays` in the
+  settings file, the same as on the Rooms page.
+- Rejected reports are not faults and do not count.
+- The ten places with the most reports are listed.
+
+## 7. The export (FR-STA-06)
+
+"Export report" saves the page as one CSV file: the five numbers, then
+the four tables, each under its heading, in the language of the page.
+
+- The cells are made safe for a spreadsheet program in the same way as
+  the export of the reports queue (a value that begins with = + - @ gets
+  an apostrophe; `csvFile` in `lib/queue-extras.ts`).
+- Every export is written to the security event log before the file is
+  returned, in a transaction (type `statistics-exported`, with the
+  period).
+- Limit: 20 exports an hour for one administrator, one request at a
+  time. A refusal by the limit is logged.
+- The file holds the names of technicians and dormitories. It names no
+  student.
+
+## 8. Data
+
+Nothing new is stored and the database has no addition.
+
+| What | Where | Who reads it |
+|------|-------|--------------|
+| The numbers | Counted from `fault_reports` each time; not stored | Administrators |
+| Per technician: open jobs, repairs, average time, average rating | Counted; not stored | Administrators |
+| That an administrator exported, when, and which period | `security_events`, type `statistics-exported` (no new column) | Administrators |
+
+The numbers about one technician say something about that person's
+work. They are for administrators only. A rating is shown to the
+technician of that report already (Phase 4); here it is an average.
+
+## 9. Tests
+
+**Unit tests:** `tests/unit/statistics.test.ts` (19 tests, the rules) and
+`tests/unit/statistics-pages.test.ts` (14 tests, the server part, the
+addresses, the page and the words), titles FR-STA-01 to 07. `npm test` on
+2026-12-02: **957 of 957 in 40 files**; lint, types and build pass. Two
+older unit tests listed Statistics among the sections that are not built;
+they were updated (two are left).
+
+**Server tests:** `tests/api/statistics.test.ts`, 10 tests, run on 2026-12-02 at the end of the section together with the older file `queue-extras.test.ts` (12 tests; its server module now shares a function with the statistics), local development server, live project, test accounts only. **22 of 22 in one run, 145 s.** Two test reports were sent, counted, assigned to the test technician, found as a repeat fault and removed again, with their history; the exports of the run were removed from the security log. Read back after the run, the same as before it: 6 reports, 7 history lines, 2 notifications, 259 security events.
+
+**Browser:** opened on 2026-12-02 on the local server, signed in as the
+test administrator, with the real reports of the live project, read
+only. Seen: "This month" (0 reports received, one technician with one
+open job, Dormitory A with one open and one overdue report) and "All
+time" (6 reports: 3 electrical, 2 furniture, 1 plumbing); the page in
+Lithuanian; the page at 360 px without sideways scrolling (wide tables
+scroll inside their box). **Not seen in a browser:** "Export report"
+pressed (the server tests exported), a repeat fault, a rating, an average
+time (the real reports have none of these), the page at 1440 px.
+
+The development server had to be started again once: it kept an older
+copy of a server file after a function in it was made public, and
+answered "is not a function". The build was never affected.
+
+## 10. Limitations and not implemented
+
+- With today's real reports every average says "No repair yet": the
+  resolved reports are from before the time of the repair was stored.
+  The averages, the share in time and the ratings were checked with
+  made-up reports in the unit tests, and with test reports on the
+  server, not with real ones.
+- Every request reads all reports (up to 5,000) and counts again. That
+  is right for a dormitory; a much larger system would store totals.
+- "Reopened by students" counts reports, not how often each was sent
+  back.
+- A report counts for the technician it is assigned to now, also when
+  another technician worked on it before.
+- A technician's rating is shown as an average without saying over how
+  many ratings. One rating looks like a result.
+- A repeat fault compares the category the student chose. Two different
+  plumbing faults in one room count as a repeat.
+- No period chosen by date, no comparison with the period before.
+- The Lithuanian text is an unchecked draft.
+- Left out on purpose: see `docs/later.md`, section 6.
+
+## How it works in ten lines
+
+1. Only an administrator opens "Statistics".
+2. The page asks the server for one of four periods.
+3. The server reads every fault report and counts; nothing is stored.
+4. A report counts where it was sent, a repair where it was resolved.
+5. "Open now" and "Overdue" are counted today.
+6. The answer has five numbers and four tables.
+7. It names technicians and dormitories, never a student.
+8. Repeat faults are the same place and category twice in 60 days.
+9. "Export report" makes one file that is safe for a spreadsheet.
+10. Every export is written to the security event log first.
+
+## Questions a reviewer may ask
+
+**Can a technician or a warden see these numbers?** No. Both addresses
+let in administrators only, and the server function checks the role
+again. The server tests try each role.
+
+**Why is nothing stored?** Stored totals can be wrong after a report is
+changed. Counting from the reports each time is always right, and a
+dormitory has few reports.
+
+**Why is there no "suggested action" as in the picture?** The system
+does not know what should be done about a radiator. A made-up suggestion
+would look like advice. The box says where the fault came back; the
+office decides.
+
+**Is a technician's rating fair to show?** It is the average of what
+students gave on that technician's reports, for administrators only.
+With few ratings it says little, and the limitations say so.
+
+**What was not tested?** The averages on real data, because the real
+reports have no repair time yet.

@@ -96,3 +96,19 @@ this page was asked about.
 - Found with the correction of the first screen (D82): a limit on how
   many "access refused" lines one account can write to the security event
   log in a minute.
+
+## 6. Statistics
+
+- Charts (the owner: "No charts").
+- "Suggested action" for a repeat fault.
+- A period chosen by date, and a comparison with the period before.
+- A filter by dormitory ("all dormitories" is the only view).
+- Clicking a number or a line to open the reports behind it.
+- How many ratings a technician's average is taken over, and a smallest
+  number of ratings before an average is shown.
+- How often a report was sent back, and when.
+- Numbers per warden, and the time from "sent" to "checked by the
+  warden" and to "assigned".
+- Numbers of cleaning and payments (those sections come later).
+- Stored monthly totals, for a system with many more reports.
+- A PDF of the report, and sending it by e-mail on a schedule.

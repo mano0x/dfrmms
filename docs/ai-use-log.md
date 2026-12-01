@@ -1568,3 +1568,38 @@ the declaration as well.
 - What the circle between the pages was, why it could happen to a real
   user with two tabs, and how the first screen now ends it.
 - That 185 log lines came from this fault and not from an attack.
+
+## 2026-12-02: fast mode, section 6: Statistics
+
+**Module:** statistics, fault reports.
+
+**What happened**
+
+- The AI read the picture of the prototype and built the simple version
+  the author asked for: numbers and tables for a period, repeat faults
+  and an export, without charts.
+- It decided what each number means and wrote it down (D83): a report
+  counts where it was sent, a repair where it was marked as resolved.
+- It stored nothing: the server counts from the reports each time. It
+  reused the rules of the reports queue for the average time, for "the
+  same place" and for the safe export file.
+- It left out "Suggested action": the system cannot know what to do
+  about a fault, and made-up advice would be invented content.
+- It replaced the coloured box of the prototype by a black border, by
+  the project's rule of black and white.
+- **Its own mistakes:** it added a setting that already existed under
+  the same name (the type check caught it); in the new tests an expected
+  order was wrong, a count of texts was wrong by one, and two patterns
+  matched ordinary words ("chart" in a comment, "red" inside other
+  words). Each was a mistake of the test, not of the system.
+- The development server kept an older copy of a file and had to be
+  started again before the page worked in the browser.
+- `tests/api/statistics.test.ts`, 10 tests, run on 2026-12-02 at the end of the section together with the older file `queue-extras.test.ts` (12 tests; its server module now shares a function with the statistics), local development server, live project, test accounts only. **22 of 22 in one run, 145 s.** Two test reports were sent, counted, assigned to the test technician, found as a repeat fault and removed again, with their history; the exports of the run were removed from the security log. Read back after the run, the same as before it: 6 reports, 7 history lines, 2 notifications, 259 security events.
+
+**What the author must be able to say**
+
+- Which period a report, a repair and a rating belong to.
+- Why the real data shows "No repair yet" for every average.
+- Why nothing is stored for the statistics.
+- That the averages were checked with made-up and test reports, not
+  with real ones.

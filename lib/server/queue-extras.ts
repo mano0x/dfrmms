@@ -35,7 +35,7 @@ function requireAdmin(actor: Actor) {
   if (!canUseQueueExtras(actor)) throw new HttpError(403, "You do not have permission to do this.");
 }
 
-/** Every report that matches, read page by page, up to a cap that is far above what a dormitory has. */
+/** Every report that matches, read page by page, up to a cap that is far above what a dormitory has. Also used by the statistics (lib/server/statistics.ts). */
 export async function everyReport(queries: string[], cap = 5000): Promise<ReportDTO[]> {
   const found: ReportDTO[] = [];
   for (let cursor: string | null = null; found.length < cap; ) {

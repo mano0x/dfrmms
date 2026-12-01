@@ -657,7 +657,22 @@ decision D81; `docs/office-notices.md`; left out: `docs/later.md`.
   remembers another account (D82).
 - [ ] On the live site (waits for the owner's word).
 
-Sections 6 to 8 (Statistics, Cleaning, Payments): not started.
+**Section 6, Statistics: built on 2026-12-02.** Requirements FR-STA-01 to
+07; decision D83; `docs/statistics.md`; left out: `docs/later.md`.
+
+- [x] The page "Statistics": a period, five numbers, tables by category,
+  by dormitory and per technician, and the repeat faults. No charts.
+- [x] "Export report": one file, safe for a spreadsheet, written to the
+  security event log.
+- [x] No student is named; administrators only, on the server.
+- [x] English and a Lithuanian draft.
+- [x] Unit tests (33 new; 957 of 957 in 40 files).
+- [x] Database: no addition needed.
+- [x] Server tests at the end of the section (see the log below).
+- [x] Seen in a browser with the real reports, read only.
+- [ ] On the live site (waits for the owner's word).
+
+Sections 7 and 8 (Cleaning, Payments): not started.
 
 ## Plan for Phase 5
 
@@ -987,3 +1002,6 @@ is its own step.
 | 2026-12-02 | Server tests at the end of the section: `tests/api/office-notices.test.ts` (8 new tests), local development server, live project, test accounts only | **8 of 8 in one run, 45 s.** Every test notice was removed from the database afterwards. Read back: 0 notices; profiles, reports, history lines and notifications as before |
 | 2026-12-02 | **A fault caused by the assistant's browser look, found right after the tests.** The look signed in as the test student in a second tab, while the owner's tab in the same browser was open as the test administrator. The owner's tab then went round between the first screen, the administrator's page and the student's page without end, from 01:23:11 to 01:24:29 (Vilnius time) | Each round wrote "access refused" lines to the security event log of the live project: **185 lines by the test student** (184 for `/admin`, 1 for `/admin/notices`). Stopped by reloading the tab as the test administrator. No other data was written or changed. **The 185 lines are still in the log; the owner is asked whether to remove them** |
 | 2026-12-02 | The cause corrected (D82): the first screen sent a signed-in visitor on by the role the page remembered | Now it asks the server again first; a tab asks again when it is shown again; a server that cannot be asked signs nobody out. Two new unit tests (FR-UX-01). `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build`: lint 0 errors, types pass, **924 of 924 in 38 files**, build pass. Repeated in a browser after the correction: a tab that remembered the administrator, with the student's session, went `/admin/staff`, `/student`, `/`, `/student` and rested (no request in the next 5 s); one "access refused" line. The look wrote 6 sign-ins of test accounts to the security log in all |
+| 2026-12-02 | Section 6, Statistics, built without stopping (D83; FR-STA-01 to 07) | The page with a period, five numbers, four boxes and the export; everything counted on the server from the reports; nothing stored, no database addition. Unit tests: **957 of 957 in 40 files** (33 new in two files; two older tests updated: two planned sections are left); lint, types and build pass |
+| 2026-12-02 | Looked at in a browser, local server, signed in as the test administrator, with the real reports (read only) | First the page said "could not be loaded": the development server kept an older copy of a server file and answered "is not a function"; started again, it worked (the build was never affected). Seen: "This month" and "All time" (6 reports: 3 electrical, 2 furniture, 1 plumbing; every average "No repair yet"), Lithuanian, 360 px without sideways scrolling. Not seen: "Export report" pressed, a repeat fault, a rating, 1440 px. No sign-in was needed and nothing was written |
+| 2026-12-02 | Server tests at the end of the section: `tests/api/statistics.test.ts` (10 new tests) and the older `queue-extras.test.ts` (12), local development server, live project, test accounts only; the numbers of the project read before and after | **22 of 22 in one run, 145 s.** Nothing left behind: 6 reports, 7 history lines, 2 notifications and 259 security events before and after |
