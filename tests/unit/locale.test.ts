@@ -23,6 +23,22 @@ describe("the two languages", () => {
     expect(messagesFor("lt")).toBe(lt);
     expect(message("signin.button", {}, messagesFor("lt"))).not.toBe(message("signin.button", {}, messagesFor("en")));
   });
+  it("FR-UX-04: a text that a language does not have is said in English, or shown as its key, and the page does not fall over", () => {
+    // A browser can hold an older copy of the texts than of the page (a page left open while the site changed).
+    const older = { ...lt } as Record<string, string>;
+    delete older["queue.visit"];
+    expect(() => message("queue.visit", {}, older as typeof lt)).not.toThrow();
+    expect(message("queue.visit", {}, older as typeof lt)).toBe(en["queue.visit"]);
+    // The placeholders are still filled in.
+    delete older["queue.visit.now"];
+    expect(message("queue.visit.now", { date: "2 Dec, 10:30" }, older as typeof lt)).toBe("Now: 2 Dec, 10:30");
+    // A key that nobody knows is shown as it is, never as an error.
+    expect(message("no.such.text" as MessageKey, {}, older as typeof lt)).toBe("no.such.text");
+    expect(message("no.such.text" as MessageKey)).toBe("no.such.text");
+    // With the files as they are nothing is missing: every key of one language is a key of the other.
+    expect(Object.keys(lt).sort()).toEqual(Object.keys(en).sort());
+    for (const key of Object.keys(en) as MessageKey[]) expect(typeof lt[key], key).toBe("string");
+  });
   it("FR-UX-04: each language is named in its own language, whatever the page shows now", () => {
     for (const messages of [en, lt]) {
       expect(messages["lang.en"]).toBe("English");

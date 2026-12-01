@@ -1192,9 +1192,19 @@ export const en = {
 export type MessageKey = keyof typeof en;
 export type Messages = Record<MessageKey, string>;
 
-/** The text for a key, with its placeholders filled in. A placeholder without a value is left as it is. */
+/**
+ * The text for a key, with its placeholders filled in. A placeholder without a value is left as it is.
+ *
+ * A text that the given language does not have is said in English; one that
+ * English does not have either is shown as its key. With the files as they
+ * are this cannot happen: the types and the unit tests require every key in
+ * both languages. It can happen in a browser that still holds an older copy
+ * of the texts than of the page (a page left open while the site changed).
+ * A missing text must not take the whole page down, so nothing is thrown.
+ */
 export function message(key: MessageKey, values: Record<string, string | number> = {}, messages: Messages = en): string {
-  return messages[key].replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
+  const text: string = (messages as Partial<Messages>)[key] ?? (en as Partial<Messages>)[key] ?? String(key);
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
 }
 
 /** The placeholders a text contains, for checking that two languages agree. */

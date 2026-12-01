@@ -1379,3 +1379,31 @@ the declaration as well.
   across two runs, not in one, and why.
 - No code of the system was changed between the runs.
 - What the finding is, and that it is not corrected yet.
+
+## 2026-12-01: an error pasted by the author (a missing text)
+
+**Module:** languages.
+
+**What happened**
+
+- The author pasted an error from the local development server: opening
+  a report on the administrator's page failed inside the function that
+  looks up a text.
+- The AI did not guess. It read which text was asked for ("Planned
+  visit"), found it in both language files, and opened the page itself:
+  on a fresh load it works in both languages. It compared the line number
+  in the error with older versions of the texts file and found that it
+  matches the file of early that morning, before the text existed.
+- Its conclusion: the page in the browser held an older copy of the
+  texts than of the page. It could not find out how that page got into
+  this state, and says so.
+- It added a small safety net: a missing text is said in English, or
+  shown as its key, and nothing is thrown. One unit test was added.
+
+**What the author must be able to say**
+
+- The text was never missing from the files; the unit tests and the types
+  require every text in both languages.
+- The safety net is on the branch only, not on the live site.
+- Why a missing text should not take a whole page down, and that the
+  safety net does not hide a missing text from the tests.
