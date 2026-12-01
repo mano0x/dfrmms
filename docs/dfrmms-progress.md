@@ -180,7 +180,7 @@ page "My profile"; emergency contact; visit preferences on the profile.
 Built inside this phase from the earlier plan: edit and suspend a user,
 change of one's own password (were B7).
 
-### [ ] 4. Phase 4 - Reporting and tracking (student)
+### [x] 4. Phase 4 - Reporting and tracking (student)
 
 Owner's decisions:
 - The 6-digit code at the door stays. No plain "Start job" button (D52).
@@ -307,9 +307,13 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
   and the seventeen older files have not been run since Step A.
 - [ ] The owner looked at the pages of Steps A to D.
 
-With Step D all four steps of the plan for Phase 4 are written. The phase
-is not ticked: the server tests of Step B and of the older files, and
-the owner's look, are open.
+With Step D all four steps of the plan for Phase 4 are written, in the
+database and on the live site. **Approved by the owner on 2026-12-01**:
+asked "Is Phase 4 approved, so that I can start Phase 5?", the owner
+answered "Yes, start Phase 5". The owner did not say whether they had
+looked at the pages, so the four "looked at" lines above stay open. Also
+open, and carried into Phase 5: the server tests of Step B (22) have never
+been run, and the seventeen older files have not been run since Step A.
 
 Built inside this phase from the earlier plan: "Me too" covers the linking
 of duplicate reports (FR-UX-12); the visit time (FR-UX-08).
@@ -318,8 +322,13 @@ of duplicate reports (FR-UX-12); the visit time (FR-UX-08).
 
 Before it starts:
 - Suggest ONE simple and safe way to handle a student who is not at home,
-  and ask the owner (D52).
-- Ask (Part 8): does the warden only check, or also assign?
+  and ask the owner (D52). **Asked on 2026-12-01. The owner: "Student can
+  allow it later"** (D72).
+- Ask (Part 8): does the warden only check, or also assign? **Asked on
+  2026-12-01. The owner: "Check only"** (D72).
+
+Plan: see "Plan for Phase 5" below. Shown to the owner on 2026-12-01;
+waits for the owner's OK. Nothing of it is built.
 
 Exists: the administrator's page "Fault reports"; the technician's work
 queue; the history of a report.
@@ -447,6 +456,86 @@ Shown to the owner on 2026-11-29 and accepted ("OK Phase 1").
 
 **Not in Phase 1:** the cleaner; the warden's report page; any tab for a
 page that does not exist yet.
+
+## Plan for Phase 5
+
+Shown to the owner on 2026-12-01. Waits for the owner's OK. Four steps;
+after each one the page is opened for the owner to look at.
+
+The owner's two answers (D72): a student who is not at home can allow
+entry later, on the report, and only the student can; the warden checks
+reports and the administrator assigns the technician.
+
+**Step A - the warden.**
+1. A page "Fault reports" for the warden: the reports of the warden's ONE
+   dormitory. The dormitory comes from the warden's account in the
+   server's records. A report of another dormitory is "not found".
+2. On a new report two buttons: "Checked: a real fault", and "Not a fault"
+   with a reason the student reads (the rejection of Phase 4, Step D,
+   opened to the warden for their own dormitory).
+3. The administrator's queue shows that a report was checked by the
+   warden. The administrator can assign a report whether it is checked or
+   not, so nothing waits for the warden.
+4. The warden reads and writes the messages of reports of their dormitory.
+5. "Send to cleaner" is not built: the cleaner's role is parked.
+
+**Step B - the technician, on a phone.**
+6. "My jobs" rebuilt for a phone and in both languages: the counts on top,
+   then one card for each job with the place, the urgency, the
+   description, the photo, "may enter when out", the student's best time
+   and the planned visit.
+7. Buttons: the visit with the 6-digit code as today (no plain "Start
+   job", D52); "Mark as done"; "Need parts" with a reason and the next
+   visit time; "Parts arrived".
+8. The technician sets and moves the visit time of their own jobs, and
+   reads and writes the messages of their own jobs.
+9. **The student who is not at home (D72).** After the technician records
+   "nobody was there", the student is told and can switch on "The
+   technician may enter without me" for that one report, and off again
+   until work starts. Only the student can. Every entry without the
+   student is recorded and the student is told at once, as today.
+10. **Suggested, for the owner to accept or refuse:** the technician sees
+    only their own jobs, as the document says. Today a technician can read
+    every report.
+11. **Suggested, for the owner to accept or refuse:** "Call student" is
+    shown only when the student chose "by phone" for visits in their
+    profile, and each look at the number is written to the security event
+    log.
+
+**Step C - the administrator's queue.**
+12. "Assign to" shows how many unfinished jobs each technician has.
+13. The history of the place: earlier reports from the same room or
+    shared area, and how many were of the same category.
+14. Two more counts on top: "Resolved this week" and "Average time to
+    fix".
+15. "Export list": a CSV file of what the filters show, without telephone
+    numbers and e-mail addresses.
+
+**Step D - duplicates.**
+16. The administrator merges a duplicate into another report: the
+    duplicate is closed with a reason that names the main report, and its
+    sender follows the main report from then on.
+
+**How the new statuses are stored.** "Checked by the warden" and "Waiting
+for parts" are shown as statuses and stored as marks on the five statuses
+that exist, as "Rejected" is (D71).
+
+**The database.** Nothing is made before the owner saw `npm run
+appwrite:check` and said yes. Expected, all additions: columns on a
+report (who checked it and when, waiting for parts since when and why,
+merged into which report), new kinds of history line. No column is
+changed in kind or dropped and no existing row is changed.
+
+**New personal data:** which warden checked a report; that a technician
+looked at a telephone number. They go into `docs/data-inventory.md`.
+
+**Tests.** Unit tests for every rule. Server tests are written for each
+step; before a step goes to the live site, that step's server tests are
+run as a try, as for Steps C and D of Phase 4, with the owner's word.
+
+**Not in this phase:** the cleaner; offering only technicians of the
+right trade who are not on leave (Phase 6, parked); the telephone number
+in the administrator's panel (it stays on the student's page, D61).
 
 ## Plan for Phase 4
 
@@ -637,3 +726,6 @@ is its own step.
 | 2026-12-01 | Read back after the try (numbers only), not relying on the clean-up's own report | As before the try: 6 reports (3 resolved, 2 closed, 1 assigned; none of a test account; no kind of ending stored; newest change 2026-11-30), 7 history lines, 0 messages, 0 joins, 0 visit codes, 0 limit locks, 48 security events (26 by test accounts, as before), 0 notifications to test accounts. The 2 notifications in the project are of 2026-11-30 and went to real accounts |
 | 2026-12-01 | The try had passed, so, with the owner's word ("Try once, then update"), merged into `main`: `main` on GitHub moved forward from `bca0129` to `0673bc6`, the tip of `dfrmms-upgrade`; a fast-forward, nothing overwritten. The first push was cut off by a connection reset and had not arrived; the second went through. Vercel built and published it | The new version answered after about one minute (the watcher's fifth try): the address `/api/reports/x/me-too` answered 404 before and 401 after. **Went live with this:** Step C ("Me too") and Step D (rejecting, closing with a reason, who closed). All four steps of Phase 4 are now on the live site |
 | 2026-12-01 | The live site `https://www.dfrmms.space` checked from outside, without signing in; nothing was changed | Health page: ok, backend ok, both settings and all four secrets "set". The first page 200; `/login`, `/student`, `/admin` redirect (307). `/api/reports`, `/api/reports/shared?area=kitchen`, `/api/reports/x/me-too`, `/api/reports/x/messages`, `/api/reports/x/history`, `/api/notifications` answer 401 without a sign-in. From another site a join, a message and a rejection are refused (403); a rejection from this site without a sign-in is refused (401). **Not checked on the live site:** signing in and anything behind it |
+| 2026-12-01 | Asked "Is Phase 4 approved, so that I can start Phase 5?" | **The owner: "Yes, start Phase 5".** Phase 4 is ticked. The owner did not say whether they had looked at the pages |
+| 2026-12-01 | The two questions before Phase 5, each with choices and a recommendation | **A student who is not at home: "Student can allow it later".** **The warden: "Check only".** Recorded as D72 |
+| 2026-12-01 | Plan for Phase 5 written (section "Plan for Phase 5") | Four steps: the warden; the technician on a phone, with the student who is not at home; the administrator's queue; duplicates. Two points are marked as suggestions for the owner to accept or refuse (a technician sees only their own jobs; "Call student"). Waits for the owner's OK. Nothing of it is built |
