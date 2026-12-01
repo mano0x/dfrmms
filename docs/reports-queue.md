@@ -137,14 +137,14 @@ page does not:
 
 | In the prototype | Why not now | Phase |
 |---|---|---|
-| "Resolved this week", "Average time to fix" | Not counted yet | 5 |
+| "Resolved this week", "Average time to fix" | Built in Phase 5, Step C (section 11) | 5 |
 | "Message to student" | Written in Phase 4, Step B (`docs/report-tracking.md`): the box is in the panel under "Status". It stores nothing until the database additions of that step are made | 4 |
-| "Room history", "See history" | Not built | 5 |
+| "Room history", "See history" | Built in Phase 5, Step C (section 11) | 5 |
 | "Merge duplicate" | Not built | 5 |
-| "Export list" | Not built | 5 |
+| "Export list" | Built in Phase 5, Step C (section 11) | 5 |
 | Status "Waiting for parts" | Written in Phase 5, Step B, second part (`docs/technician-parts.md`): the technician's "Need parts". The list and the panel show it, with what is missing. It is stored as assigned with a mark. No filter for it yet | 5 |
 | "Rejected" | Written in Phase 4, Step D (`docs/closing.md`): one more line in the list of statuses, with a reason. It is stored as closed with the kind "rejected" | 4 |
-| Number of jobs beside each technician; only technicians of the right trade, dormitory and not on leave | Not counted; trades and leave belong to Staff | 5, with 6 (parked) |
+| Number of jobs beside each technician; only technicians of the right trade, dormitory and not on leave | The number is built in Phase 5, Step C (section 11). Trades and leave belong to Staff | 5; Staff |
 | "External contractor" | Staff | 6 (parked) |
 | Order "due soonest" | Needs a stored due time, which is a change to the database | 5 |
 | Telephone number in the panel | Shown only with a reason, on the student's page (D61) | stays there |
@@ -205,6 +205,81 @@ real; the three changes go through the same server routes as before.
   dormitories or leave.
 - The Lithuanian text is an unchecked draft (D44).
 
+## 11. What Phase 5, Step C added (FR-ADM-11 to 14, NFR-10)
+
+Written on 2026-12-02, in fast mode (`docs/fast-mode.md`). Decisions D76
+and D77. No addition to the database was needed.
+
+**A report that cannot be read (NFR-10).** Before, every failure of
+reading a report was answered "Report not found.", also when the database
+simply did not answer. Now only "no such report" is "not found" (404).
+Anything else is "The report could not be read right now. Please try again
+in a moment." (503). The rule is `readFailure` in `lib/queue-extras.ts`.
+
+**Jobs per technician (FR-ADM-11).** In "Assign to", each name shows how
+many unfinished jobs that technician has now: "Jonas · 3 jobs". Unfinished
+means assigned and waiting for the visit, or in progress. The server counts
+them over all reports (`GET /api/reports/extras`, administrators only), and
+the page reads them again after every change.
+
+**Room history (FR-ADM-12).** The panel of a report shows how many earlier
+reports came from the same place, and how many of them were of the same
+category. "See history" lists the newest five: title, category, status and
+day. No name of a person. The same place is the same room of the same
+dormitory (a fault at a bed counts for its room), or the same shared area
+of it. `GET /api/reports/{id}/place`, administrators only.
+
+**Two more numbers (FR-ADM-13).** Beside the six cards:
+
+- "Resolved this week": reports that are resolved or closed and were marked
+  as resolved since Monday, 00:00 on the dormitory's clock.
+- "Average time to fix": the average time from "sent" to "marked as
+  resolved", over the repairs of the last 30 days (`averageFixDays` in the
+  settings file). With no repair in that time it says "No repair yet"; no
+  number is made up.
+
+They are figures, not filters. A report sent back as "not fixed" is no
+repair. A report without the time of its repair is left out: the three old
+resolved reports of the live project have none, so they are not counted.
+
+**Export list (FR-ADM-14).** A button above the list. The file holds what
+the filters show now, in the order of the list, with the columns of the
+list: report, place, category, urgency, the student's choice, status,
+assigned to, submitted, due, overdue, resolved. It holds **no name,
+account ID, telephone number or e-mail address of a student**, and no
+description. `POST /api/reports/export`, administrators only.
+
+- **Safe to open in Excel.** A value that begins with = + - or @ would be
+  run as a formula; it gets an apostrophe in front and is plain text. Tabs
+  and line breaks inside a value become spaces. Every value is in double
+  quotes. The file starts with the UTF-8 mark, so Lithuanian letters stay
+  right, and its lines end as Excel expects.
+- **Recorded.** Each export is an entry in Security events: which
+  administrator, when, how many reports, which filters. The text that was
+  searched for is not written (it may be a name). The entry is saved in a
+  transaction before the file is sent: no entry, no file.
+- **Limits.** 20 exports an hour for one administrator; at most 2000
+  reports in one file (both in the settings file).
+- **The separator is ";"** (`exportSeparator` in the settings file), as
+  Excel with Lithuanian regional settings expects. Excel with English
+  regional settings shows such a file in one column; then the setting is
+  changed to ",".
+
+**Tests of Step C.** Unit tests: `tests/unit/queue-extras.test.ts`, 23
+tests; `npm test` on 2026-12-02: **872 of 872 in 33 files**; lint, types
+and build pass. One older unit test listed these features as "not built"
+and was updated. Server tests, run on 2026-12-02 at the end of the section (allowed by the owner's order of 2026-12-01), local development server, live project, test accounts only: `tests/api/queue-extras.test.ts` (12 new tests) with three older files this section touches (`admin-today`, `report-list`, `reports`): **75 of 75 in one run** (274 s). Nothing was left behind, and the project read back the same as before the run.
+
+**Seen in a browser** on 2026-12-02, signed in as the test administrator,
+with the real reports of the live project (read only): the two numbers (0
+and "No repair yet"), the jobs beside the technicians' names, "Room
+history" with its list, and one export, which the browser saved as
+`reports-2026-12-02.csv`. That one export is in the security log under the
+test administrator. A fault was found there and corrected: two boxes of
+the panel had the same key.
+
+**Left out:** see `docs/later.md`, section 1.
+
 ## How it works in ten lines
 
 1. The server counts six kinds of report; the page shows them as six buttons.
@@ -224,6 +299,18 @@ real; the three changes go through the same server routes as before.
 browser holds one page of 25 reports. Sorted there, the most urgent report
 of the second page would never reach the top. Sorted in the database, the
 order is true for the whole list.
+
+**Can a title typed by a student run something in Excel?** Not through the
+export. A value that begins with = + - or @ gets an apostrophe in front,
+which makes it text; every value is quoted. This is tested with a report
+whose title begins with "=".
+
+**Why is the export a POST?** It writes an entry to the security event
+log. A request that writes must come from this site; a link on another
+site must not be able to start it.
+
+**Why is the search text not in the log entry?** It may be a person's
+name. The entry says only that there was one.
 
 **Why not add a number column for the priority and sort by it?** That would
 be simpler and is the better design. The owner ruled out a change to the

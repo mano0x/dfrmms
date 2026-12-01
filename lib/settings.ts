@@ -99,6 +99,20 @@ export const SETTINGS = {
   /** How often one technician can look at students' telephone numbers ("Call student") in any 60 minutes. Every look is logged. */
   phoneLooksPerHour: 10,
 
+  /* ---------------- The reports queue (Phase 5, Step C, D77) ---------------- */
+
+  /** "Average time to fix" on the reports queue looks at the repairs of this many days (the owner's order, docs/fast-mode.md). */
+  averageFixDays: 30,
+  /** The most reports one export of the queue holds. */
+  exportMaxRows: 2000,
+  /** How often one administrator can export the queue in any 60 minutes. Every export is logged. */
+  exportsPerHour: 20,
+  /**
+   * The sign between two columns of an exported file. Excel with Lithuanian
+   * regional settings expects ";"; Excel with English ones expects ",".
+   */
+  exportSeparator: ";",
+
   /* ---------------- Students and profiles (Phase 3, D63) ---------------- */
 
   /** Students all administrators together can add in any 60 minutes. Far above normal use; it stops a runaway script or a stolen session. */

@@ -8,15 +8,16 @@ import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
 import { CATEGORY_VALUES, type Category } from "@/lib/maintenance";
 import { momentLabel, placeLine, valueWord } from "@/lib/queue-words";
+import { AVERAGE_FIX_DAYS, EMPTY_EXTRAS, fixTimeLabel, type QueueExtras } from "@/lib/queue-extras";
 import { SORT_VALUES, type ReportSort } from "@/lib/report-list";
-import type { Report } from "@/lib/reports";
+import { errorMessage, exportQueue, fetchQueueExtras, type Report, type ReportListFilter } from "@/lib/reports";
 import { fetchAccommodation } from "@/lib/rooms";
 import { useReportList } from "@/lib/useReportList";
 import { useWide } from "@/lib/useWide";
 import { QueueReport, type QueueTechnician } from "@/components/QueueReport";
 import { awaitsAnswerFrom } from "@/lib/report-messages";
 import { shownStatus } from "@/lib/closing";
-import { Alert, AppShell, Card, Icon, LoadingScreen, PageHeader, btn, cx, inputCls, selectCls } from "@/components/ui";
+import { Alert, AppShell, Card, Icon, LoadingScreen, PageHeader, Spinner, btn, cx, inputCls, selectCls } from "@/components/ui";
 
 /** The order the queue opens in: the most urgent report on top, as in the owner's prototype. */
 const START_SORT: ReportSort = "urgent";
@@ -33,6 +34,10 @@ const filterLabel = "mb-1.5 block text-xs font-medium text-ink-2";
  * sorts and cuts the list into pages (lib/server/reports.ts) and checks the
  * role on every request. Only what works today is shown; what the
  * prototype shows beyond that is listed in docs/reports-queue.md.
+ *
+ * Phase 5, Step C added: two more numbers ("Resolved this week", "Average
+ * time to fix"), the unfinished jobs of each technician in "Assign to",
+ * the history of a report's place in the panel, and "Export list".
  */
 export default function ReportsQueueScreen() {
   const { user, role, loading, signOut } = useAuth();
@@ -49,6 +54,11 @@ export default function ReportsQueueScreen() {
   const [loadError, setLoadError] = useState("");
   // The report the administrator chose. On a wide screen the first report of the list is shown until one is chosen.
   const [selected, setSelected] = useState<Report | null>(null);
+  // The jobs of each technician and the two extra numbers; read again after every change to a report.
+  const [extras, setExtras] = useState<QueueExtras | null>(null);
+  const [extrasVersion, setExtrasVersion] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const [exportNote, setExportNote] = useState("");
 
   // Typing waits a moment before it searches.
   const [appliedSearch, setAppliedSearch] = useState("");
@@ -86,6 +96,16 @@ export default function ReportsQueueScreen() {
     };
   }, [user, role, t]);
 
+  // If these numbers cannot be read, the queue works without them.
+  useEffect(() => {
+    if (!user || role !== "admin") return;
+    let active = true;
+    fetchQueueExtras().then((read) => active && setExtras(read)).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user, role, extrasVersion]);
+
   // The report shown over the page closes with Escape.
   const overPage = !wide && selected !== null;
   useEffect(() => {
@@ -108,6 +128,22 @@ export default function ReportsQueueScreen() {
   const changed = (updated: Report) => {
     setSelected(updated);
     list.reload();
+    setExtrasVersion((v) => v + 1);
+  };
+  const figures = extras ?? EMPTY_EXTRAS;
+  /** The filters as they are set now: what the list shows, and so what "Export list" writes. */
+  const listFilter: ReportListFilter = { ...viewFilter(view), q: appliedSearch || undefined, dormitory: dormitory || undefined, category: category || undefined, sort };
+  const exportList = async () => {
+    setExporting(true);
+    setExportNote("");
+    try {
+      const done = await exportQueue(listFilter, locale);
+      setExportNote(`${t(done.count === 1 ? "queue.export.done.one" : "queue.export.done.many", { count: done.count })}${done.cut ? ` ${t("queue.export.cut", { count: done.count })}` : ""}`);
+    } catch (err) {
+      setExportNote(errorMessage(err, t("queue.export.failed")));
+    } finally {
+      setExporting(false);
+    }
   };
 
   /** What a row says, the same in the table and on a card. */
@@ -154,6 +190,18 @@ export default function ReportsQueueScreen() {
           );
         })}
       </div>
+
+      {/* Two more numbers, as in the owner's prototype. They are figures, not filters. */}
+      <dl aria-label={t("queue.figures.label")} className="-mt-2 mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="rounded-xl border border-line bg-surface px-4 py-3">
+          <dt className="text-sm text-ink-2">{t("queue.card.resolvedWeek")}</dt>
+          <dd className="mt-0.5 text-2xl font-bold tabular-nums tracking-tight text-ink">{extras ? figures.resolvedThisWeek : "—"}</dd>
+        </div>
+        <div className="rounded-xl border border-line bg-surface px-4 py-3">
+          <dt className="text-sm text-ink-2">{t("queue.card.averageFix")} <span className="text-xs text-muted">({t("queue.card.averageFix.note", { days: AVERAGE_FIX_DAYS })})</span></dt>
+          <dd className={cx("mt-0.5 font-bold tabular-nums tracking-tight text-ink", figures.averageFixMinutes === null ? "text-base" : "text-2xl")}>{extras ? fixTimeLabel(figures.averageFixMinutes, messages) : "—"}</dd>
+        </div>
+      </dl>
 
       {(loadError || list.error) && <div className="mb-5"><Alert tone="error">{loadError || list.error}</Alert></div>}
 
@@ -205,6 +253,15 @@ export default function ReportsQueueScreen() {
             )}
           </div>
           {narrowed && <p className="mt-1 text-xs text-muted">{t("queue.cards.all")}</p>}
+
+          {/* "Export list": the file holds what the filters show now. The server writes each export to the security event log. */}
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <button type="button" className={btn.secondary} disabled={exporting || reports.length === 0} onClick={exportList} aria-describedby="queue-export-note">
+              {exporting ? <Spinner /> : <Icon.Upload width={16} height={16} aria-hidden />} {t("queue.export")}
+            </button>
+            <p id="queue-export-note" className="min-w-0 flex-1 basis-64 text-xs text-muted">{t("queue.export.note")}</p>
+          </div>
+          {exportNote && <p role="status" className="mt-2 text-sm font-medium text-ink">{exportNote}</p>}
 
           {/* While another filter or order is being fetched, the rows of the one before are shown paler and marked as busy. */}
           <div aria-busy={list.refreshing} className={cx("transition-opacity", list.refreshing && "opacity-50")}>
@@ -319,7 +376,7 @@ export default function ReportsQueueScreen() {
           <aside className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-xl">
             <Card className="p-5">
               {current ? (
-                <QueueReport key={current.id} report={current} technicians={technicians} onChanged={changed} titleId="queue-report-title" />
+                <QueueReport key={current.id} report={current} technicians={technicians} jobs={extras?.jobs} onChanged={changed} titleId="queue-report-title" />
               ) : (
                 <>
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("queue.selected")}</p>
@@ -341,7 +398,7 @@ export default function ReportsQueueScreen() {
             className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-line bg-surface p-5 shadow-pop sm:rounded-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <QueueReport key={selected.id} report={selected} technicians={technicians} onChanged={changed} onClose={() => setSelected(null)} titleId="queue-report-title" />
+            <QueueReport key={selected.id} report={selected} technicians={technicians} jobs={extras?.jobs} onChanged={changed} onClose={() => setSelected(null)} titleId="queue-report-title" />
           </section>
         </div>
       )}

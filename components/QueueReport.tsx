@@ -12,6 +12,7 @@ import { isSharedArea } from "@/lib/fault-location";
 import { VISIT_MAX_DAYS, clockParts, clockToUtc, planObstacle, timeFault, visitState } from "@/lib/visit-time";
 import type { MessageKey } from "@/lib/messages/en";
 import { EntryAuthorise } from "@/components/EntryAuthorise";
+import { PlaceHistory } from "@/components/PlaceHistory";
 import { ReportMessages } from "@/components/ReportMessages";
 import { Timeline } from "@/components/Timeline";
 import { Alert, Icon, Spinner, btn, cx, inputCls, selectCls } from "@/components/ui";
@@ -38,9 +39,11 @@ const blockCls = "rounded-xl border border-line p-4";
  * Give this component the report's ID as its `key`, so that choosing
  * another report starts with empty fields.
  */
-export function QueueReport({ report, technicians, onChanged, onClose, titleId }: {
+export function QueueReport({ report, technicians, jobs, onChanged, onClose, titleId }: {
   report: Report;
   technicians: QueueTechnician[];
+  /** How many unfinished jobs each technician has now, by account ID (Phase 5, Step C). Without it the names are shown alone. */
+  jobs?: Record<string, number>;
   /** Called with the report as the server returned it after a change. */
   onChanged: (updated: Report) => void;
   /** Given when the report is shown over the page: adds a button that closes it. */
@@ -240,7 +243,11 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
             <div className="flex flex-wrap gap-2">
               <select id={`${titleId}-technician`} value={nextTechnician} onChange={(e) => setNextTechnician(e.target.value)} className={cx(selectCls, "min-w-0 flex-1")}>
                 <option value="">{t("queue.assign.nobody")}</option>
-                {technicians.map((tech) => <option key={tech.id} value={tech.id}>{tech.name}</option>)}
+                {technicians.map((tech) => {
+                  // Beside each name: how many unfinished jobs that technician has now, counted by the server.
+                  const count = jobs?.[tech.id] ?? 0;
+                  return <option key={tech.id} value={tech.id}>{jobs ? t(count === 0 ? "queue.assign.jobs.none" : count === 1 ? "queue.assign.jobs.one" : "queue.assign.jobs.many", { name: tech.name, count }) : tech.name}</option>;
+                })}
               </select>
               <button
                 type="button"
@@ -260,6 +267,7 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
               </button>
             </div>
           )}
+          {jobs && report.status !== "closed" && <p className="mt-2 text-xs text-muted">{t("queue.assign.jobs.hint")}</p>}
           {confirmation("technician")}
         </div>
 
@@ -377,6 +385,9 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
           onSent={(at) => onChanged({ ...report, lastMessageAt: at, lastMessageFrom: "office" })}
         />
       </div>
+
+      {/* The earlier reports from the same room or shared area (Phase 5, Step C). The panel itself starts anew for another report, and this box with it. */}
+      <PlaceHistory report={report} idPrefix={titleId} />
 
       {/* An emergency authorisation to enter the room; shown only when the rule allows one (lib/visit.ts). */}
       <EntryAuthorise key={report.id} report={report} busy={busy} run={run} />

@@ -1407,3 +1407,33 @@ the declaration as well.
 - The safety net is on the branch only, not on the live site.
 - Why a missing text should not take a whole page down, and that the
   safety net does not hide a missing text from the tests.
+
+## 2026-12-02: fast mode, section 1: the reports queue (Phase 5, Step C)
+
+**Module:** fault reports, the administrator's queue.
+
+**What happened**
+
+- The author sent a new order: work in fast mode, finish the
+  administrator's sections in a fixed order, build the simplest version,
+  do not ask about extras (`docs/fast-mode.md`). The AI saved it word for
+  word and wrote down how it reads it (D76): pushing means the branch; the
+  live site still needs the author's word.
+- The AI built the section in one go: the correction for a report that
+  cannot be read, the jobs of each technician, the history of a place,
+  two more numbers, and the export.
+- **Choices the AI made without asking** (D77): the two numbers were added
+  to the six cards and replace none; the export has the columns of the
+  list and nothing about the student; the separator of the file is ";".
+- **Its own mistakes:** a date in a comment of the settings file looked
+  like a telephone number to an older test (the comment was reworded); a
+  count in a new test was wrong by one; two boxes of the panel had the
+  same key, seen as a warning in the browser and corrected.
+- Server tests, run on 2026-12-02 at the end of the section (allowed by the owner's order of 2026-12-01), local development server, live project, test accounts only: `tests/api/queue-extras.test.ts` (12 new tests) with three older files this section touches (`admin-today`, `report-list`, `reports`): **75 of 75 in one run** (274 s). Nothing was left behind, and the project read back the same as before the run.
+
+**What the author must be able to say**
+
+- Why a title that begins with "=" is not dangerous in the exported file.
+- What the two numbers count, and that old reports without the time of
+  their repair are not in them.
+- That the section is on the branch, not on the live site.

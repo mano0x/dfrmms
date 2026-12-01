@@ -1,0 +1,17 @@
+# Personal data
+
+The list of personal data this system stores is kept in one place:
+**[`docs/data-inventory.md`](data-inventory.md)**. For each kind of data it
+says what is stored, why, and who reads it.
+
+The owner's order of 2026-12-01 (`docs/fast-mode.md`) asks to update "the
+personal data file" in every section that stores personal data. To keep
+one list and not two, that file is `docs/data-inventory.md`; this page
+exists so that the name leads there (decision D76 in
+`docs/build-plan.md`).
+
+## What each section of the fast-mode order added
+
+| Section | New personal data | Where it is described |
+|---|---|---|
+| 1. Reports queue (Phase 5, Step C) | None stored. One new log entry for each export of the queue (which administrator, when, how many reports, which filters; never the search text). The exported file holds no student's name, telephone number or e-mail address; it holds the technician's name, as the list does | `docs/data-inventory.md`, rows "security_events" and "Exported file of the reports queue" |

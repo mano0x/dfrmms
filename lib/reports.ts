@@ -10,6 +10,7 @@ import type { ReportFilter, ReportSummary } from "./report-list";
 import type { CodeView, EntryMode } from "./visit";
 import type { MessageView } from "./report-messages";
 import type { SharedReportView } from "./me-too";
+import type { PlaceHistory, QueueExtras } from "./queue-extras";
 
 export type Report = ReportDTO;
 export type LogEntry = HistoryDTO;
@@ -87,6 +88,37 @@ export const partsArrived = (reportId: string) => patch(reportId, { action: "par
 /** The student's telephone number, for the technician of the job. Each call of this is logged, and the student can see that it happened. */
 export const fetchStudentPhone = async (reportId: string) =>
   (await api<{ phone: string }>(`/api/reports/${encodeURIComponent(reportId)}/phone`, { method: "POST", body: {} })).phone;
+
+/* ---------- the administrator's queue: jobs per technician, two counts, the history of a place, the export ---------- */
+
+/** The unfinished jobs of each technician and the two counts ("Resolved this week", "Average time to fix"). */
+export const fetchQueueExtras = async () => (await api<{ extras: QueueExtras }>("/api/reports/extras")).extras;
+/** The earlier reports from the place of one report. */
+export const fetchPlaceHistory = async (reportId: string) => (await api<{ place: PlaceHistory }>(`/api/reports/${encodeURIComponent(reportId)}/place`)).place;
+
+/**
+ * "Export list": ask the server for the file of what the filters show and
+ * hand it to the browser to save. Each export is recorded on the server.
+ * Returns how many reports the file holds, and whether the list was longer.
+ */
+export async function exportQueue(filter: ReportListFilter, lang: string): Promise<{ count: number; cut: boolean }> {
+  const body = Object.fromEntries(Object.entries({ ...filter, lang }).filter(([, value]) => value));
+  const response = await fetch("/api/reports/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new ApiError(data?.error || "The list could not be exported. Please try again.", response.status);
+  }
+  const name = /filename="([A-Za-z0-9._-]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? "reports.csv";
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  return { count: Number(response.headers.get("X-Exported-Rows") ?? 0), cut: response.headers.get("X-Export-Cut") === "1" };
+}
 
 /* ---------- the student's own report: may the technician enter without me? ---------- */
 

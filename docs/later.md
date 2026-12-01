@@ -1,0 +1,29 @@
+# Left for later
+
+The owner's order of 2026-12-01 (`docs/fast-mode.md`): build the simplest
+version of each administrator's section that really works, leave out the
+extras, and write them here. Nothing on this page is built. Nothing on
+this page was asked about.
+
+## 1. Reports queue (Phase 5, Step C)
+
+- The two new numbers ("Resolved this week", "Average time to fix") are
+  figures. Clicking one does not filter the list, as the six cards do.
+- "Average time to fix" is one number for all reports. Not per category,
+  dormitory or technician (that belongs to Statistics).
+- The history of a place lists the newest five earlier reports. No page
+  with all of them, and a line cannot be clicked to open that report.
+- The history of a place is for administrators. The warden and the
+  technician do not see it.
+- The export has the columns of the list. No student name, no
+  description, no history, no messages. No choice of columns.
+- The export is a CSV file. No Excel file (.xlsx) and no PDF.
+- The separator of the file is one setting for everybody (";"). It does
+  not follow each person's own Excel.
+- An export longer than 2000 reports is cut. No export in parts.
+- "Assign to" shows the number of unfinished jobs. It does not sort the
+  technicians by it, and it does not hide a technician who is on leave or
+  of another trade (that comes with Staff).
+- Merging duplicates (Step D of Phase 5).
+- A filter "Waiting for parts", and the order "due soonest".
+- "External contractor" in "Assign to".

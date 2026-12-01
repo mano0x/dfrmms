@@ -40,6 +40,7 @@ import { canReadMessages } from "../report-messages";
 import { clockToUtc, planEnds, planProblem, timeProblem, visitTimeSchema } from "../visit-time";
 import { MAX_PARTS_PER_DAY, needPartsProblem, partsArrivedProblem, partsEnd, partsInputSchema } from "../parts";
 import { canCallStudent } from "../call-student";
+import { READ_UNAVAILABLE_MESSAGE, readFailure } from "../queue-extras";
 
 
 export type ReportDTO = {
@@ -182,6 +183,9 @@ const toReport = (row: any): ReportDTO => ({
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });
+
+/** A stored row as a report. For the other server modules that read reports themselves (lib/server/queue-extras.ts). */
+export const reportFromRow = toReport;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toHistory = (row: any): HistoryDTO => ({
@@ -484,8 +488,11 @@ export async function getReportFor(actor: Actor, reportId: string): Promise<Repo
   let report: ReportDTO;
   try {
     report = toReport(await adminServices().tablesDB.getRow({ ...reportTable, rowId: reportId }));
-  } catch {
-    throw new HttpError(404, "Report not found.");
+  } catch (err) {
+    // Only "no such report" is "not found". A database that did not answer says nothing about the report: the person is told to try again.
+    if (readFailure(err) === "not-found") throw new HttpError(404, "Report not found.");
+    console.error("A report could not be read:", (err as { type?: string })?.type ?? "connection failure");
+    throw new HttpError(503, READ_UNAVAILABLE_MESSAGE);
   }
   // Do not reveal that a report exists to someone who may not see it.
   if (!canViewReport(actor, report)) throw new HttpError(404, "Report not found.");

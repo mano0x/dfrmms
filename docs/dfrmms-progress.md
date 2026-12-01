@@ -563,6 +563,32 @@ Shown to the owner on 2026-11-29 and accepted ("OK Phase 1").
 **Not in Phase 1:** the cleaner; the warden's report page; any tab for a
 page that does not exist yet.
 
+## Fast mode: the administrator's sections (owner's order of 2026-12-01)
+
+The order is kept word for word in `docs/fast-mode.md`. One section at a
+time: a plan of at most ten lines, the whole section without stopping, one
+list of database additions, the server tests at the end, then a short
+report. The live site moves only with the owner's word.
+
+**Section 1, Reports queue (Phase 5, Step C): built on 2026-12-02.**
+Requirements FR-ADM-11 to 14 and NFR-10; decisions D76, D77;
+`docs/reports-queue.md`, section 11; left out: `docs/later.md`.
+
+- [x] A report that cannot be read is "try again", not "not found".
+- [x] Jobs per technician in "Assign to".
+- [x] "Room history" in the panel.
+- [x] "Resolved this week" and "Average time to fix" (last 30 days).
+- [x] "Export list": safe for Excel, recorded in Security events, limited.
+- [x] English and a Lithuanian draft; administrators only, on the server.
+- [x] Unit tests (23 new; 872 of 872 in 33 files).
+- [x] Database: no addition needed.
+- [x] Server tests at the end of the section (see the log below).
+- [x] Seen in a browser with the real reports, read only, and one export.
+- [ ] On the live site (waits for the owner's word).
+
+Sections 2 to 8 (Students, Rooms, Staff, Notices, Statistics, Cleaning,
+Payments): not started.
+
 ## Plan for Phase 5
 
 Shown to the owner on 2026-12-01 and accepted the same day ("OK, start
@@ -873,3 +899,7 @@ is its own step.
 | 2026-12-01 | The live site `https://www.dfrmms.space` checked from outside, without signing in, with plain reads; nothing was changed | Health page: ok, backend ok, both settings and all four secrets "set". The first page 200; `/technician`, `/student`, `/admin`, `/warden/reports` redirect (307). The lists and one report, its history, messages and visit code, the notifications, "Access to your data" and the profile answer 401 without a sign-in. The new address for "Call student" answers 405 to a read (it exists and takes only a POST), which shows that the new build is served. **Not tried on the live site:** signing in, "Need parts", the switch, "Call student" |
 | 2026-12-01 | The owner pasted an error of the local development server: on the administrator's page, opening a report failed with "Cannot read properties of undefined (reading 'replace')" in the function that looks up a text, for the text "Planned visit" (`queue.visit`) | The text exists in both language files (the types and the unit tests require it). On a fresh load of the page, signed in as the test administrator, a report opens in English and in Lithuanian with no error. The line number in the error matches the texts file as it was early on 2026-12-01, before that text was added: the page in the browser held an older copy of the texts than of the page. **How that page got into this state was not found.** Reloading the page cures it |
 | 2026-12-01 | A safety net added, on the branch only: `message()` in `lib/messages/en.ts` says a text that a language does not have in English, or shows its key, and throws nothing | One new unit test (FR-UX-04). `npm test`: **849 of 849 in 32 files**; lint, types and build pass. Seen in a browser: the administrator's page lists the reports and opens one. **Not on the live site** (`main` stays at `b02a51a`) |
+| 2026-12-01 | The owner sent a new order: fast mode (`docs/fast-mode.md`) | It replaces "stop after every step"; the safety rules stay. Eight sections of the administrator in a fixed order, the simplest version of each, extras into `docs/later.md`. Recorded as D76 |
+| 2026-12-02 | Section 1, Reports queue (Phase 5, Step C), built without stopping (D77; FR-ADM-11 to 14, NFR-10) | The "not found" correction; jobs per technician; "Room history"; "Resolved this week" and "Average time to fix"; "Export list". No database addition. Unit tests: **872 of 872 in 33 files** (23 new; one older test updated because it listed these as not built); lint, types and build pass |
+| 2026-12-02 | Looked at in a browser, local server, signed in as the test administrator, with the real reports (read only) | The two numbers, the jobs beside the names (one real technician with 1 job), "Room history" with 4 earlier reports, and one export saved by the browser. A doubled key between two boxes of the panel was found and corrected. One export and one sign-in of the test administrator were written to the security log by the look |
+| 2026-12-02 | Server tests at the end of the section (the owner's order of 2026-12-01 allows them without asking): the new file (12 tests) and three older files this section touches, local development server, live project, test accounts only; the project read before and after | **75 of 75 in one run, 274 s.** Nothing left behind. The reading after the run is the same as before: 6 reports with the same fingerprints, 7 history lines, 2 notifications, 64 security events |
