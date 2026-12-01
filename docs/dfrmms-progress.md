@@ -27,9 +27,9 @@ Its server tests passed on 2026-11-30 (473 of 473 for all eighteen files).
 owner's prototype (D64): Step 1 (header and tabs) and the reports queue of
 Step 2 are written.** **On 2026-11-30 the owner said "Yes, merge now": the
 branch was merged into `main` and Vercel put it on www.dfrmms.space. The
-four secrets of the deployment are missing in Vercel (the health page says
-so); until they are added, encrypted fields, visit codes, the daily job and
-the address hash of the event log do not work on the live site.**
+four secrets of the deployment were missing in Vercel at first (the health
+page said so). The owner added them on 2026-12-01 and deployed again; the
+health page now says "set" for all four.**
 
 ## Rules that stand
 
@@ -399,3 +399,4 @@ page that does not exist yet.
 | 2026-11-30 | The health page now says, by name, whether each of the four deployment secrets is present ("set" or "missing", never a value) | Written before the merge so that a missing setting can be seen from outside. Unit tests **642 of 642**; `tests/api/auth.test.ts` **19 of 19** (its test of the health page changed on purpose) |
 | 2026-11-30 | The owner: "Yes, merge now" (asked: "Are the four settings in Vercel, so that I can put the work on the real website?") | `main` on GitHub fast-forwarded from `409a8d5` to `4822bfb` (94 commits, no force). Vercel deployed it |
 | 2026-11-30 | The live site checked without signing in | The site is at `https://www.dfrmms.space` (`dfrmms.space` redirects there). Home page 200; the new routes answer (`/api/students` 401, `/admin/staff` to the sign-in box); security headers present. **Health page: backend ok, and all four secrets "missing"** (`SECURITY_HASH_KEY`, `DATA_ENCRYPTION_KEY`, `CRON_SECRET`, `VISIT_CODE_SECRET`). Effect on the live site until they are added and the site is deployed again: a telephone or emergency contact cannot be saved; visit codes cannot be made or checked; the daily job answers "not configured"; security events are stored without an address hash. Sign-in, reports, rooms and lists do not need them. **Not done:** no sign-in was tried on the live site by the assistant |
+| 2026-12-01 | The owner added the four secrets in Vercel and deployed again | Health page of `https://www.dfrmms.space`: backend ok, and all four secrets "set". The page says only that a value is present, not that it equals the one in `.env.local`; the owner copied each value from that file with a command that puts it on the clipboard (the assistant never showed, typed or pasted a value). From now on the daily job runs at 02:00 UTC: it closes resolved reports nobody answered within seven days, and removes leftover locks, visit codes that expired more than a day ago and photos uploaded more than a day ago that nothing refers to. **Not done:** no sign-in on the live site by the assistant; saving a telephone number and making a visit code were not tried there |

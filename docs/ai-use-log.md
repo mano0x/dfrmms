@@ -825,3 +825,26 @@ the declaration as well.
   about it and built the check that showed it; the owner chose to merge.
   Core functions worked; the parts that need a secret failed closed (they
   refused, they did not run without protection).
+
+## 2026-12-01: the four secrets added to the deployment
+
+**Module:** deployment.
+
+**What happened**
+
+- The owner asked for help and then asked which values to give. The AI did
+  not write a value into the chat. It checked, without printing anything of
+  them, that `.env.local` holds one clean value for each of the four names,
+  and gave one command per name that copies that value to the clipboard.
+  The owner pasted them in Vercel and deployed again.
+- The AI read the health page: all four say "set".
+
+**What the author must check**
+
+- "set" means present. That the values equal those on the development
+  computer follows from how they were copied, not from the health page.
+- Sign in on the live site and try the two things that need a secret:
+  save a telephone number on a made-up student, and start a visit with a
+  code.
+- The daily job now runs every night. Its line in the security events of
+  the next morning says what it closed and removed.
