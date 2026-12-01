@@ -16,6 +16,7 @@ import { UrgencyCards } from "@/components/UrgencyCards";
 import { ReportSteps, StepsLine } from "@/components/ReportSteps";
 import { ReportMessages } from "@/components/ReportMessages";
 import { SharedReportLine, SharedReports } from "@/components/SharedReports";
+import { OfficeBanners } from "@/components/OfficeBanners";
 import type { FaultArea } from "@/lib/fault-location";
 import { statusWord, whatHappensNext } from "@/lib/plain-words";
 import type { MessageKey } from "@/lib/messages/en";
@@ -255,6 +256,9 @@ export default function StudentDashboard() {
           )
         }
       />
+
+      {/* What the dormitory office already knows: its active notices for this student's dormitory (fast mode, section 5). */}
+      <OfficeBanners />
 
       {fetchError && (
         <div className="mb-6">

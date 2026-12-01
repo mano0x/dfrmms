@@ -60,6 +60,8 @@ const ALLOCATION_STATUSES = ["active", "ended", "cancelled"];
 const ROOM_STATUSES = ["available", "under-repair", "closed"];
 const LANGUAGES = ["en", "lt"];
 const VISIT_NOTIFY = ["app", "phone"];
+// The kinds of notice the dormitory office publishes (the same list as NOTICE_TYPES in lib/office-notices.ts).
+const OFFICE_NOTICE_TYPES = ["planned-work", "urgent", "announcement"];
 // "confirmed" and "not-fixed" were added for module B2 (the resident's answer after a repair).
 // "visit-planned" was added in Phase 4 of the upgrade (Step B): a visit time was set, moved or removed.
 // "rejected" was added in Step D: an administrator rejected a report as not a fault.
@@ -511,6 +513,30 @@ const TABLES = [
     ],
     indexes: [
       { key: "studentId", type: TablesDBIndexType.Key, columns: ["studentId"] },
+    ],
+  },
+  {
+    // Notices of the dormitory office to students (fast mode, section 5; lib/office-notices.ts). A notice is published
+    // and can be removed, which sets the three "remove" columns; the application has no route that deletes a row or
+    // changes a notice in any other way. They name no student.
+    id: "office_notices",
+    name: "Notices of the dormitory office",
+    columns: [
+      text("title", 120, true),
+      text("message", 1000, true),
+      choice("type", OFFICE_NOTICE_TYPES, true),
+      // The one dormitory whose students see it. Empty: all dormitories.
+      text("dormitoryId", 36),
+      date("startsAt", true),
+      date("endsAt"),
+      text("createdById", 36, true),
+      date("createdAt", true),
+      date("removedAt"),
+      text("removedById", 36),
+      text("removeReason", 200),
+    ],
+    indexes: [
+      { key: "createdAt", type: TablesDBIndexType.Key, columns: ["createdAt"] },
     ],
   },
   {

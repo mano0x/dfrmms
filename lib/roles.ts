@@ -100,7 +100,7 @@ const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
 /* The administrator's part, after the owner's prototype (D64)         */
 /* ------------------------------------------------------------------ */
 
-export type PlannedSlug = "cleaning" | "notices" | "payments" | "statistics";
+export type PlannedSlug = "cleaning" | "payments" | "statistics";
 
 /**
  * A section of the administrator's part that is planned and not built. Its
@@ -114,7 +114,7 @@ export type PlannedSection = { slug: PlannedSlug; href: string; label: MessageKe
 export const PLANNED_SECTIONS: readonly PlannedSection[] = [
 
   { slug: "cleaning", href: "/admin/cleaning", label: "nav.cleaning", what: "planned.cleaning.what", phase: 8, parked: true },
-  { slug: "notices", href: "/admin/notices", label: "nav.notices", what: "planned.notices.what", phase: 7, parked: false },
+
   { slug: "payments", href: "/admin/payments", label: "nav.payments", what: "planned.payments.what", phase: 10, parked: true },
   { slug: "statistics", href: "/admin/statistics", label: "nav.statistics", what: "planned.statistics.what", phase: 7, parked: false },
 ];
@@ -136,7 +136,8 @@ const ADMIN_TABS: readonly Tab[] = [
   { href: "/admin/staff", label: "nav.staff" },
   { href: "/admin/accommodation", label: "nav.roomsAndResidents" },
   planned("cleaning"),
-  planned("notices"),
+  // Built in fast mode, section 5 (docs/office-notices.md).
+  { href: "/admin/notices", label: "nav.notices" },
   planned("payments"),
   planned("statistics"),
 ];

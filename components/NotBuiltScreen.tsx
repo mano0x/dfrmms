@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import Link from "next/link";
+
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
@@ -44,15 +44,6 @@ export function NotBuiltScreen({ slug }: { slug: PlannedSlug }) {
 
         <h2 className="mt-6 text-base font-semibold text-ink">{t("planned.when")}</h2>
         <p className="mt-2 text-sm leading-6 text-ink-2">{t(section.parked ? "planned.phase.parked" : "planned.phase", { phase: section.phase })}</p>
-
-        {slug === "notices" && (
-          <p className="mt-6 border-t border-line pt-4 text-sm leading-6 text-ink-2">
-            {t("planned.notices.also")}{" "}
-            <Link href="/admin/neighbour" className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4">
-              {t("nav.neighbourNotices")}
-            </Link>
-          </p>
-        )}
       </Card>
     </AppShell>
   );

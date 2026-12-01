@@ -33,6 +33,7 @@ export const TABLES = {
   allocationLocks: "allocation_locks",
   beds: "beds",
   staffNotes: "staff_notes",
+  officeNotices: "office_notices",
   securityEvents: "security_events",
   limitPlaces: "rate_limit_places",
   visitCodes: "visit_codes",
