@@ -89,7 +89,8 @@ change in that panel, the button first asks ("Plan the visit for 3 Dec,
 Rules (`lib/visit-time.ts`), all checked again on the server:
 
 - **Who:** an administrator. A student, a technician and a warden are
-  refused. (The technician sets it too in Phase 5.)
+  refused. (Since Phase 5, Step B the technician the report is assigned
+  to sets it too: `docs/technician-jobs.md`.)
 - **When:** while a technician is named and the status is "assigned" or
   "in progress". Without a technician the panel says "Assign a technician
   first"; for a repaired or closed report it says that the repair is
@@ -123,8 +124,10 @@ prototype.
 **Who (FR-REP-12).** Only the student who sent the report and
 administrators read and write (`lib/report-messages.ts`). The route lets in
 a student or an administrator and nobody else; a technician and a warden
-are refused there, also the technician the report is assigned to (they
-join in Phase 5). Another student gets "not found", because the report
+were refused there when this step was written, also the technician the
+report is assigned to. (Changed in Phase 5: the warden of the report's
+dormitory joined in Step A, the technician the report is assigned to in
+Step B.) Another student gets "not found", because the report
 itself is not theirs to see. A closed report takes no more messages and
 still shows the ones it has; a reopened report takes messages again.
 
@@ -330,10 +333,11 @@ reader.
 - The mark in the lists says who wrote last. The site does not record
   whether a message was read.
 - A report shows its newest 200 messages.
-- The technician cannot read or write messages (a later step of Phase 5).
-  The warden of the report's dormitory can since Phase 5, Step A
-  (`docs/warden-reports.md`).
-  The technician sees the planned time and cannot set it yet (Phase 5).
+- When this step was written the technician could not read or write
+  messages and could not set the planned time. Both changed in Phase 5,
+  Step B, for the technician the report is assigned to
+  (`docs/technician-jobs.md`). The warden of the report's dormitory reads
+  and writes messages since Phase 5, Step A (`docs/warden-reports.md`).
 - The history shows the name of the administrator who acted, as it did
   before this step; only the messages hide it from the student.
 - The server's refusals are English, also for a reader of Lithuanian. The

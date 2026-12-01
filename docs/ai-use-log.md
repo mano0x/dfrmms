@@ -1168,3 +1168,81 @@ the declaration as well.
 - Why nine older tests changed, and that none was deleted.
 - Step A is written and unit-tested. Its database additions are not made
   and its server tests are not run.
+
+## 2026-12-01: the database additions of Phase 5, Step A, the try and the live site
+
+**Module:** fault reports, roles.
+
+**What happened**
+
+- The AI showed the read-only check (three additions: two columns of
+  `fault_reports` and one value of the history kinds) and asked. The
+  author answered "Yes, add them". The AI ran the set-up, then read the
+  project back: 297 items present, none missing, no existing report
+  changed.
+- Asked how the step should go to the live site, the author chose "Try
+  once, then update". The AI ran this step's own server test file with
+  test accounts only: 21 of 21 in one run of 77 s. It read the project
+  back afterwards and found it as before.
+- The AI moved `main` forward to the branch and checked the live site
+  from outside. It did not run the other server test files.
+
+**What the author must be able to say**
+
+- The three additions were made with the author's word and nothing
+  existing was changed.
+- Only the warden's own server tests were run before the live site. The
+  two older files that were changed for the warden were not.
+
+## 2026-12-01: Phase 5, Step B, first part (the technician's jobs)
+
+**Module:** fault reports, roles.
+
+**What happened**
+
+- The author started the step ("Yes, start Step B"). The AI said it would
+  build it in two parts and why: the first part needs no addition to the
+  database, the second does.
+- The AI changed the rule for seeing a report so that a technician sees
+  only the reports assigned to them, which the author had accepted with
+  the plan (D73). Because every read and every change starts from that
+  one rule, a technician who is not assigned now gets "not found" for
+  everything. The AI did not add a second rule for it.
+- It rebuilt the technician's page for a phone in both languages, gave
+  the technician of a report the visit time and the messages, and stopped
+  sending the student's account ID to a technician.
+- Eight older unit tests failed, all because they stated the old rule.
+  The AI rewrote each to state the new rule and kept in each a case that
+  must still be refused. It changed two more for the new name of the tab
+  and for the way names are looked up.
+- It went through the older server tests line by line and changed 25
+  places in nine files where a technician who is not assigned read a
+  report or was refused. It wrote a new server test file. **None of these
+  was run.**
+- The AI made mistakes in its own new tests and found them: five in the
+  unit test file when it first ran it (wrong names of helpers and too
+  broad patterns, none in the code of the system), and one line of the
+  new server test that asserted the opposite of the rule, which it saw on
+  reading the file again before any run.
+- While writing the test for the messages it noticed that a student
+  would lose the technician's name on an old message once the job went to
+  another technician. It changed the look-up so that the name stays, and
+  checked that the student still gets no name of the office.
+- The work stopped once in the middle, when the usage limit of the AI
+  tool was reached. The AI committed the code and tests to the branch as
+  "work in progress", said plainly that the documents and part of the
+  browser check were missing, and finished them when the author said
+  "Yes, finish B1".
+- It looked at the page with made-up jobs in the browser, at desktop
+  width and 360 px, in both languages. No real job was used.
+
+**What the author must be able to say**
+
+- A technician sees only their own jobs, and how the server makes sure of
+  that (the first question at the end of `docs/technician-jobs.md`).
+- Why the answer is "not found" and not "refused".
+- Why older tests changed, and that none was deleted or made to check
+  less.
+- The first part of Step B is written and unit-tested. Its server tests
+  are written and **not run**; it is not on the live site; "Need parts",
+  the student's switch and "Call student" are not built.

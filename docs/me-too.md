@@ -240,8 +240,9 @@ other refusal of the server. Not tried at all: a screen reader.
   The form says who can see it; nothing checks what is typed.
 - Staff see how many joined and not who. Whether staff should see the
   names is a question for Phase 5.
-- The technician's page does not show the number yet (Phase 5); the
-  address already answers a technician.
+- The technician's page does not show the number yet; the address
+  answers a technician. Since Phase 5, Step B it answers only the
+  technician the report is assigned to (`docs/technician-jobs.md`).
 - A student who moves to another dormitory keeps the reports they joined
   in their list.
 - Merging two reports that were both sent is not built (Phase 5).

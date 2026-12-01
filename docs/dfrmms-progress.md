@@ -357,8 +357,42 @@ Plan: see "Plan for Phase 5" below. **Accepted by the owner on 2026-12-01
   were changed for the warden were not run.
 - [ ] The owner looked at the pages.
 
-Steps B (the technician on a phone, the student who is not at home), C
-(the administrator's queue) and D (duplicates): not started.
+**Step B, the technician, first part (B1): written on 2026-12-01.** Step B
+is built in two parts; the owner was told when it started. Module document
+`docs/technician-jobs.md`; choices D74; requirements FR-TEC-01 to 07.
+
+- [x] Rules as pure functions with unit tests (`lib/jobs.ts`; the
+  technician in `lib/access.ts`, `lib/visit-time.ts`,
+  `lib/report-messages.ts` and `lib/report-notifications.ts`; 23 tests in
+  `tests/unit/technician-jobs.test.ts`).
+- [x] Server: a technician's list and counts are limited to their own
+  jobs; a report of somebody else is "not found" for every read and every
+  change; the best time for a visit is sent to the technician of the job;
+  the student's account ID is not sent to a technician; the technician of
+  a report plans its visit and reads and writes its messages.
+- [x] Page "My jobs" rebuilt for a phone in both languages; the tab "All
+  reports" is gone; the technician's tab is called "My jobs".
+- [x] Ten older unit tests changed on purpose (eight failed after the new
+  rule; two more for the name of the tab and the look-up of names).
+- [x] Looked at in a browser at desktop width and 360 px, in English and
+  Lithuanian, **with made-up jobs put into the page by a script**. Nothing
+  was sent to the server.
+- [x] `tests/api/technician-jobs.test.ts` written (19 tests), and nine
+  older server test files changed in 25 places for the new rule. **Not
+  run.**
+- [x] `docs/technician-jobs.md`, `docs/requirements.md`,
+  `docs/data-inventory.md`, `docs/ai-use-log.md`, D74.
+- [x] Database: no addition needed.
+- [ ] Server tests of this step and of the nine changed files run.
+- [ ] On the live site.
+- [ ] The owner looked at the page.
+
+**Step B, second part (B2): not started.** "Need parts" with a reason and
+the next visit time, and "Parts arrived"; the student's switch "The
+technician may enter without me" (D72); "Call student" (D73). It needs
+additions to the database.
+
+Steps C (the administrator's queue) and D (duplicates): not started.
 
 Exists: the administrator's page "Fault reports"; the technician's work
 queue; the history of a report.

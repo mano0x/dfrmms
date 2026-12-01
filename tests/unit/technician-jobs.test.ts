@@ -5,7 +5,7 @@ import { JOB_VIEWS, jobCounts, jobIsOverdue, jobViewFilter, nextStep } from "../
 import { STATUS_VALUES, TARGET_HOURS } from "../../lib/maintenance";
 import { en, type MessageKey } from "../../lib/messages/en";
 import { lt } from "../../lib/messages/lt";
-import { filterProblem, reportFilterSchema } from "../../lib/report-list";
+import { URGENCY_ORDER, filterProblem, reportFilterSchema } from "../../lib/report-list";
 import { canReadMessages, messageLimitFor, messageView, sideOf, writeProblem, type StoredMessage } from "../../lib/report-messages";
 import { messageNotifications, notificationsForChanges, type ReportParties } from "../../lib/report-notifications";
 import { mayOpen, tabsFor } from "../../lib/roles";
@@ -104,8 +104,11 @@ describe("the counts and the views of \"My jobs\"", () => {
   });
   it("FR-TEC-02: two views, the jobs that are not closed first, and both are filters the server accepts from a technician", () => {
     expect(JOB_VIEWS).toEqual(["active", "all"]);
-    expect(jobViewFilter("active")).toEqual({ active: "1" });
+    // The jobs that are not closed are asked for most urgent first (FR-UX-14); the server reads them one priority after the other.
+    expect(jobViewFilter("active")).toEqual({ active: "1", sort: "urgent" });
     expect(jobViewFilter("all")).toEqual({});
+    expect(URGENCY_ORDER).toEqual(["critical", "high", "medium", "low"]);
+    expect(between(server, "async function rowsByUrgency", "\n}\n")).toContain("queries: [...base, Query.equal(\"priority\", priority), Query.orderAsc(\"createdAt\")");
     for (const view of JOB_VIEWS) {
       const parsed = reportFilterSchema.safeParse(jobViewFilter(view));
       expect(parsed.success, view).toBe(true);

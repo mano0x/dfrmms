@@ -31,8 +31,13 @@ export function jobCounts(mine: MineCounts | null | undefined): JobCounts {
 export const JOB_VIEWS = ["active", "all"] as const;
 export type JobView = (typeof JOB_VIEWS)[number];
 
-/** The filter the server applies for a view. No technician is named in it: the server knows whose jobs to list. */
-export const jobViewFilter = (view: JobView): { active?: "1" } => (view === "active" ? { active: "1" } : {});
+/**
+ * The filter the server applies for a view. No technician is named in it:
+ * the server knows whose jobs to list. The jobs that are not closed come
+ * most urgent first, and the oldest first among equally urgent ones
+ * (FR-UX-14); "all" is the server's usual order, the newest first.
+ */
+export const jobViewFilter = (view: JobView): { active?: "1"; sort?: "urgent" } => (view === "active" ? { active: "1", sort: "urgent" } : {});
 
 /**
  * What the technician does next with a job:

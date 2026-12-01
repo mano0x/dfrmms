@@ -110,8 +110,9 @@ assigning reads the mark. Checking is advice, not a gate.
 ## 6. Messages (FR-WAR-05)
 
 The warden reads and writes the messages of reports of their dormitory
-(`docs/report-tracking.md`). A technician is still not part of the
-conversation.
+(`docs/report-tracking.md`). When this step was written a technician was
+not part of the conversation; since Step B the technician a report is
+assigned to is (`docs/technician-jobs.md`).
 
 - To the student, every message of staff reads "Dormitory office", also
   the warden's. The student gets no name and no account ID.

@@ -82,7 +82,7 @@ afterAll(async () => {
 
 describe("which reports a technician sees", () => {
   it("FR-TEC-01: a technician's list holds the reports assigned to them and no other, whatever is asked for", async () => {
-    for (const query of ["", "active=1", `q=${WORD}`, "limit=50", "status=assigned", "assigned=none", "dormitory=Dormitory%20A"]) {
+    for (const query of ["", "active=1", "active=1&sort=urgent", `q=${WORD}`, "limit=50", "status=assigned", "assigned=none", "dormitory=Dormitory%20A"]) {
       const reports = await listed(tech1, query);
       const ids = reports.map((r) => r.id);
       expect(ids, query).not.toContain(other);
