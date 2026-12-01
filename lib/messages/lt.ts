@@ -1237,8 +1237,8 @@ export const lt: Messages = {
   "rooms.close.warning.many": "Šiame kambaryje šiandien gyvena gyventojų: {count}. Uždarius kambarį jie neperkeliami; tik nebegalima apgyvendinti naujų gyventojų.",
   // Greitas režimas, 4 skyrius: darbuotojai. Juodraštis, nepatikrintas.
   "staff.title": "Darbuotojai",
-  "staff.summary": "Žmonių: {total}; meistrų: {technicians}, prižiūrėtojų: {wardens}",
-  "staff.summary.leave": "atostogauja: {count}",
+  "staff.summary": "Darbuotojų: {total}. Meistrų: {technicians}. Prižiūrėtojų: {wardens}.",
+  "staff.summary.leave": "Atostogauja: {count}.",
   "staff.add": "Pridėti darbuotoją",
   "staff.loading": "Įkeliami darbuotojai…",
   "staff.loadError": "Darbuotojų įkelti nepavyko. Atnaujinkite puslapį.",

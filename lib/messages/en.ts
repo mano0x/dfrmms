@@ -1242,8 +1242,8 @@ export const en = {
   "rooms.close.warning.many": "{count} residents live in this room today. Closing the room does not move them; it only stops new residents from being placed here.",
   // Fast mode, section 4: Staff (docs/staff.md).
   "staff.title": "Staff",
-  "staff.summary": "{total} people: {technicians} technicians, {wardens} wardens",
-  "staff.summary.leave": "{count} on leave",
+  "staff.summary": "Staff: {total}. Technicians: {technicians}. Wardens: {wardens}.",
+  "staff.summary.leave": "On leave: {count}.",
   "staff.add": "Add staff member",
   "staff.loading": "Loading the staff…",
   "staff.loadError": "The staff could not be loaded. Please refresh the page.",

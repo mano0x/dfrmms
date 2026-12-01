@@ -168,7 +168,7 @@ export default function StaffScreen() {
     <AppShell role="admin" name={user.name || user.email || t("role.badge.admin")} onSignOut={() => signOut().then(() => router.push("/"))}>
       <PageHeader
         title={t("staff.title")}
-        subtitle={staff ? `${t("staff.summary", { total: summary.total, technicians: summary.technicians, wardens: summary.wardens })}${summary.onLeave > 0 ? ` · ${t("staff.summary.leave", { count: summary.onLeave })}` : ""}` : undefined}
+        subtitle={staff ? `${t("staff.summary", { total: summary.total, technicians: summary.technicians, wardens: summary.wardens })}${summary.onLeave > 0 ? ` ${t("staff.summary.leave", { count: summary.onLeave })}` : ""}` : undefined}
         action={<Link href="/admin/users" className={btn.primary}>+ {t("staff.add")}</Link>}
       />
 
