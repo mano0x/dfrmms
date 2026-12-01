@@ -11,8 +11,10 @@ No addition to the database was needed. **The server tests of this step
 passed on 2026-12-01** (19 of 19), and so did the nine older server test
 files that were changed for the new rule: 216 tests in all, in two runs
 (section 9). The page was looked at in a browser with made-up jobs that a
-script put into the page; nothing was sent to the server. No technician
-has used the page with a real job yet.
+script put into the page; nothing was sent to the server. Merged into
+`main` and deployed on 2026-12-01 with the owner's word ("Try, then
+update"). No technician has used the page with a real job yet, and nobody
+has signed in to the live site as a technician since the change.
 
 ## 1. What the owner asked for
 
