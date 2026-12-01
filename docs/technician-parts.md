@@ -8,8 +8,9 @@ Requirements FR-TEC-08 to FR-TEC-12. Decisions D72, D73 (owner) and D75
 (two columns, three values) were made the same day with the owner's word
 ("Yes, add them") and read back. The server tests were run the same day
 with the owner's word ("Try, then update"): 17 of 17 in the second run
-(section 8). Seen in a browser only with made-up reports put into the
-page by a script.
+(section 8). Merged into `main` and deployed the same day (`main` at
+`b02a51a`). Seen in a browser only with made-up reports put into the
+page by a script; on the live site nobody has signed in and tried it.
 
 ## 1. What the owner asked for
 
@@ -263,7 +264,8 @@ scrolling. Not seen: Lithuanian, the administrator's panel, a real report.
 ## 9. Limitations and not implemented
 
 - No report has waited for parts yet: the two new columns are empty on
-  every report. No real technician or student has used any of it.
+  every report. No real technician or student has used any of it. The
+  live site was checked from outside only, without signing in.
 - The three server test files passed in two runs, not in one; the other
   server test files were not run for this step.
 - When the database cannot be read, a report is answered as "not found"

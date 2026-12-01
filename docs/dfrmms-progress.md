@@ -427,7 +427,9 @@ D75; requirements FR-TEC-08 to 12.
   it, three failed connections). With them `technician-jobs.test.ts`, 19
   of 19, and `visits.test.ts`, 43 of 44 and then 42 of 44: each of its 44
   tests passed in one of the two runs, never all in one.
-- [ ] On the live site.
+- [x] On the live site since 2026-12-01 (`main` at `b02a51a`), with the
+  owner's word ("Try, then update"). Checked from outside without signing
+  in; not tried there as a technician or a student.
 - [ ] The owner looked at the pages.
 
 Steps C (the administrator's queue) and D (duplicates): not started.
@@ -867,3 +869,5 @@ is its own step.
 | 2026-12-01 | The one line of the new test corrected (no code of the system). Second run: the two files that had failed | **59 of 61, 614 s.** `technician-parts` **17 of 17**. `visits` 42 of 44: two other tests failed on a reset connection (the server log shows the one behind the 500); the test that failed in the first run passed. So each of the 80 tests passed in one of the two runs; `visits.test.ts` did not pass completely in a single run. Nothing left behind |
 | 2026-12-01 | Read back after the two runs, compared with the reading before | The same: 6 reports with the same fingerprints, 7 history lines, 0 messages, 0 joins, 0 visit codes, 2 notifications, 60 security events (32 by test accounts), no limit lock. The test student's profile is as before (no telephone, no choice); only its "last changed" time is newer |
 | 2026-12-01 | A finding of the try, written down and not changed | When the server cannot read a report it answers "Report not found." (`getReportFor` treats every failure of that read as "not found"). It was so before this step. Proposed as the first thing of the next step, with a unit test |
+| 2026-12-01 | With the owner's word ("Try, then update"), merged into `main`: `main` on GitHub moved forward from `12bce84` to `b02a51a`, the tip of `dfrmms-upgrade`; a fast-forward, nothing overwritten. The push needed three tries: the connection to GitHub failed twice, and `main` was read back unchanged after each failure. Vercel built and published it | The live site's first page changed at the watcher's fourth try (about a minute); GitHub shows the Vercel deployment "dfrmms" of `b02a51a` as completed. **Went live with this:** Phase 5, Step B, second part ("Need parts" and "Parts arrived"; the student's switch; "Call student") |
+| 2026-12-01 | The live site `https://www.dfrmms.space` checked from outside, without signing in, with plain reads; nothing was changed | Health page: ok, backend ok, both settings and all four secrets "set". The first page 200; `/technician`, `/student`, `/admin`, `/warden/reports` redirect (307). The lists and one report, its history, messages and visit code, the notifications, "Access to your data" and the profile answer 401 without a sign-in. The new address for "Call student" answers 405 to a read (it exists and takes only a POST), which shows that the new build is served. **Not tried on the live site:** signing in, "Need parts", the switch, "Call student" |
