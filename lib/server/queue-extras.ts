@@ -36,7 +36,7 @@ function requireAdmin(actor: Actor) {
 }
 
 /** Every report that matches, read page by page, up to a cap that is far above what a dormitory has. */
-async function everyReport(queries: string[], cap = 5000): Promise<ReportDTO[]> {
+export async function everyReport(queries: string[], cap = 5000): Promise<ReportDTO[]> {
   const found: ReportDTO[] = [];
   for (let cursor: string | null = null; found.length < cap; ) {
     const { rows }: { rows: Record<string, any>[] } = await adminServices().tablesDB.listRows({ ...reportTable, queries: [...queries, Query.orderAsc("$id"), ...(cursor ? [Query.cursorAfter(cursor)] : []), Query.limit(100)] }); // eslint-disable-line @typescript-eslint/no-explicit-any

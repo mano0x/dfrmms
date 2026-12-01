@@ -125,6 +125,11 @@ export const SETTINGS = {
   /** How many notices one administrator can publish in any 60 minutes. */
   officeNoticesPerHour: 20,
 
+  /* ---------------- Statistics (fast mode, section 6, D83) ---------------- */
+
+  /** How many repeat faults the Statistics page lists: the places with the most reports. The number of days is `repeatFaultDays` above, the same as on the Rooms page. */
+  repeatFaultsShown: 10,
+
   /* ---------------- Students and profiles (Phase 3, D63) ---------------- */
 
   /** Students all administrators together can add in any 60 minutes. Far above normal use; it stops a runaway script or a stolen session. */

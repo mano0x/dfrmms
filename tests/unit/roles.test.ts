@@ -329,13 +329,13 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
     // The unread number is asked once: the tab row does not ask again for a role that has the bell.
     expect(nav).toContain("const unread = useUnread(!hasBell(role));");
   });
-  it("FR-ADM-04: three sections are planned and not built; each names its phase and whether that phase is parked", () => {
-    // There were five. Staff and Notices were built in fast mode, sections 4 and 5 (tests/unit/staff.test.ts,
-    // tests/unit/office-notices-pages.test.ts), and are tabs like any built one.
+  it("FR-ADM-04: two sections are planned and not built; each names its phase and whether that phase is parked", () => {
+    // There were five. Staff, Notices and Statistics were built in fast mode, sections 4 to 6 (tests/unit/staff.test.ts,
+    // tests/unit/office-notices-pages.test.ts, tests/unit/statistics-pages.test.ts), and are tabs like any built one.
     expect(PLANNED_SECTIONS.map((section) => [section.slug, section.phase, section.parked])).toEqual([
-      ["cleaning", 8, true], ["payments", 10, true], ["statistics", 7, false],
+      ["cleaning", 8, true], ["payments", 10, true],
     ]);
-    for (const built of ["/admin/staff", "/admin/notices"]) {
+    for (const built of ["/admin/staff", "/admin/notices", "/admin/statistics"]) {
       expect(PLANNED_SECTIONS.some((section) => section.href === built), built).toBe(false);
       expect(tabsOf("admin").map((tab) => tab.href), built).toContain(built);
     }
@@ -374,7 +374,8 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
   });
   it("FR-ADM-04: one setting hides the tabs of the sections that are not built; the built ones stay, and the pages stay guarded", () => {
     expect(SETTINGS.showPlannedSections).toBe(true);
-    expect(tabsOf("admin", false).map((tab) => tab.href)).toEqual(["/admin", "/admin/students", "/admin/staff", "/admin/accommodation", "/admin/notices"]);
+    // Changed on purpose in fast mode, section 6: Statistics is built, so its tab stays.
+    expect(tabsOf("admin", false).map((tab) => tab.href)).toEqual(["/admin", "/admin/students", "/admin/staff", "/admin/accommodation", "/admin/notices", "/admin/statistics"]);
     expect(tabsOf("admin", true)).toHaveLength(8);
   });
   it("FR-ADM-05: only the administrator's header changes: a black badge, no initials, and Sign out in words", () => {
