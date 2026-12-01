@@ -1522,3 +1522,49 @@ the declaration as well.
   not be enough.
 - Why no reason for leave is stored.
 - That no real person was marked as on leave in the checks.
+
+## 2026-12-02: fast mode, section 5: Notices, and a fault the AI caused
+
+**Module:** notices of the office, sign-in and roles.
+
+**What happened**
+
+- The AI read the picture of the prototype and built the simple version
+  the author asked for: title, message, who sees it, start and end, and
+  the banner for students.
+- It left out what the picture shows beyond the order (edit, draft, "also
+  send as a notification") and listed it in `docs/later.md`.
+- It made a notice something that is published and never changed, and
+  "remove" a mark with a reason, by the project's rule that no user
+  action deletes.
+- It put the question "which dormitory does this student live in" on the
+  server, read from the allocation, so that a student cannot ask for the
+  notices of another dormitory.
+- It showed the one database addition with the project ID and waited for
+  the author's word before adding it.
+- `tests/api/office-notices.test.ts`, 8 tests, run on 2026-12-02 at the end of the section, local development server, live project, test accounts only. **8 of 8 in one run, 45 s.** Every notice the tests published was removed from the database afterwards (with the server key; the application itself cannot delete a notice). Read back after the run: 0 notices, and 17 profiles, 6 reports, 7 history lines and 2 notifications, as before.
+- **Its own mistake, and a serious one:** to look at the student's
+  banner, the AI signed in as the test student in a second tab of the
+  browser in which the author's tab was open as the test administrator.
+  The two tabs share one session. The author's tab went round between
+  three pages without end for 80 seconds and wrote 185 "access refused"
+  lines by the test student into the security event log of the live
+  project. The AI saw it in its read-back of the log, stopped it by
+  reloading the tab, found the cause in the first screen, corrected it
+  with two unit tests, and repeated the situation in a browser to see
+  that it now ends. It did not remove the 185 lines: that is the
+  author's decision.
+- **What it changed in its own way of working:** a look as another test
+  account is done only when the author's tab is not open on the
+  application, or that tab is reloaded afterwards.
+- The browser look used made-up notices put into the page by a script,
+  and said so. No real notice was published in a browser.
+
+**What the author must be able to say**
+
+- Why a published notice cannot be edited.
+- How the server knows which notices a student may see.
+- Why the banner does not name the administrator.
+- What the circle between the pages was, why it could happen to a real
+  user with two tabs, and how the first screen now ends it.
+- That 185 log lines came from this fault and not from an attack.

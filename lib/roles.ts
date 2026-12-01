@@ -12,6 +12,7 @@
  */
 import type { MessageKey } from "./messages/en";
 import { SETTINGS } from "./settings";
+import { CHANGE_PASSWORD_PAGE } from "./students";
 
 export const ROLES = ["student", "technician", "admin", "warden"] as const;
 export type Role = (typeof ROLES)[number];
@@ -61,6 +62,17 @@ export function mayOpen(role: Role | null, path: string): boolean {
 
 /** Where a visitor who may not open a page is sent: to the sign-in box, or to their own first page. */
 export const sendAwayTo = (role: Role | null): string => (role ? homeOf(role) : "/");
+
+/**
+ * Where the first screen sends somebody who is signed in: to the page for a
+ * new password while they still have a starting one, otherwise to the first
+ * page of their role. Nowhere (null) for nobody, and for a role this
+ * application does not know.
+ */
+export const firstPageFor = (user: { role: unknown; mustChangePassword?: boolean } | null | undefined): string | null => {
+  if (!user || !isRole(user.role)) return null;
+  return user.mustChangePassword ? CHANGE_PASSWORD_PAGE : homeOf(user.role);
+};
 
 /* ------------------------------------------------------------------ */
 /* Tabs                                                                */

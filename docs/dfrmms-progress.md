@@ -637,7 +637,27 @@ decision D80; `docs/staff.md`; left out: `docs/later.md`.
 - [x] Seen in a browser with the real staff, read only.
 - [ ] On the live site (waits for the owner's word).
 
-Sections 5 to 8 (Notices, Statistics, Cleaning, Payments): not started.
+**Section 5, Notices: built on 2026-12-02.** Requirements FR-NOT-01 to 06;
+decision D81; `docs/office-notices.md`; left out: `docs/later.md`.
+
+- [x] The page "Notices": the form (title, type, who sees it, start, end,
+  message) and the published notices with their state.
+- [x] Publishing asks first; a published notice cannot be changed.
+- [x] The banner on the student's fault report page: for all dormitories
+  or the student's own, at most three, urgent first.
+- [x] "Remove" with a reason; the row is kept.
+- [x] English and a Lithuanian draft; administrators only, on the server.
+- [x] Unit tests (21 new; 924 of 924 in 38 files).
+- [x] Database: one addition (the table `office_notices`), shown to the
+  owner and made on 2026-12-02 with the owner's word ("Yes, add it");
+  read back (313 present, 0 missing; 0 rows).
+- [x] Server tests at the end of the section (8 of 8, see the log below).
+- [x] Seen in a browser, with made-up notices; both questions cancelled.
+- [x] Found and corrected on the way: the first screen and a tab that
+  remembers another account (D82).
+- [ ] On the live site (waits for the owner's word).
+
+Sections 6 to 8 (Statistics, Cleaning, Payments): not started.
 
 ## Plan for Phase 5
 
@@ -961,3 +981,9 @@ is its own step.
 | 2026-12-02 | Section 4, Staff, built without stopping (D80; FR-STF-01 to 05) | The page, "on leave", and the rule that a technician on leave gets no new work. Unit tests: **901 of 901 in 36 files** (16 new; two older tests updated: Staff is no longer a planned section); lint, types and build pass. Seen in a browser with the real staff (4 people), read only; the question for "Mark as on leave" was answered with "Cancel" |
 | 2026-12-02 | `npm run appwrite:check` (reads only), shown to the owner with the project ID `6afa1cbf000cec97cead`: 299 present, 1 missing (column `users.onLeaveAt`) | **The owner: "Yes, add it".** The profiles read before; `npm run appwrite:setup` created the one column; check afterwards: 300 present, 0 missing. All 17 profiles carry the column, empty on each; the fingerprints of their other values and of their last-changed times are the same before and after |
 | 2026-12-02 | Server tests at the end of the section: `tests/api/staff.test.ts` (9 new tests) and the older `reports.test.ts`, local development server, live project, test accounts only; the project read before and after | **Staff: 9 of 9.** `reports.test.ts`: its 24 tests passed, then the test program crashed while ending (Windows error 0xC0000409) before the file's clean-up, so the file does not count as passed in that run. Run again alone: **24 of 24, 88 s**, nothing left behind. The crashed run had left 9 security-log entries and 4 notifications, all by test accounts in those three minutes: listed, then removed. The project then read back the same as before the runs (6 reports, 7 history lines, 2 notifications, 66 security events); the test staff are "available" again |
+| 2026-12-02 | Section 5, Notices, built without stopping (D81; FR-NOT-01 to 06) | The administrator's page (form and published notices), the banner on the student's fault report page, "Remove" with a reason. Unit tests: **922 of 922 in 38 files** (21 new in two files; one older test updated: three planned sections are left); lint, types and build pass |
+| 2026-12-02 | `npm run appwrite:check` (reads only), shown to the owner with the project ID `6afa1cbf000cec97cead`: 300 present, 2 missing lines (the table `office_notices`; its 11 columns and 1 index) | **The owner: "Yes, add it".** The numbers of the project read before; `npm run appwrite:setup` created the table, the 11 columns and the index, and nothing else; check afterwards: 313 present, 0 missing. The table grants no permission and has 0 rows. Before and after: 17 profiles, 17 sign-in accounts, 6 reports, 7 history lines, 2 notifications. Security events 66 before and 67 after: the one more is an export of the reports list by the test administrator's session, which was open in the browser pane at that minute; the set-up writes no events |
+| 2026-12-02 | Looked at in a browser, local server, signed in as the test administrator and the test student | The real (empty) list and the form; the form filled with SAMPLE text and the question for "Publish notice" cancelled (a script in the page stopped every request that would change something; none was sent). **With made-up notices put into the page by a script:** the list with four notices in three states, the question for "Remove" with its reason field (cancelled), 360 px without sideways scrolling, and two banners on the student's page. With the real data the student's page shows no banner. Not seen: a real notice, 1440 px, Lithuanian |
+| 2026-12-02 | Server tests at the end of the section: `tests/api/office-notices.test.ts` (8 new tests), local development server, live project, test accounts only | **8 of 8 in one run, 45 s.** Every test notice was removed from the database afterwards. Read back: 0 notices; profiles, reports, history lines and notifications as before |
+| 2026-12-02 | **A fault caused by the assistant's browser look, found right after the tests.** The look signed in as the test student in a second tab, while the owner's tab in the same browser was open as the test administrator. The owner's tab then went round between the first screen, the administrator's page and the student's page without end, from 01:23:11 to 01:24:29 (Vilnius time) | Each round wrote "access refused" lines to the security event log of the live project: **185 lines by the test student** (184 for `/admin`, 1 for `/admin/notices`). Stopped by reloading the tab as the test administrator. No other data was written or changed. **The 185 lines are still in the log; the owner is asked whether to remove them** |
+| 2026-12-02 | The cause corrected (D82): the first screen sent a signed-in visitor on by the role the page remembered | Now it asks the server again first; a tab asks again when it is shown again; a server that cannot be asked signs nobody out. Two new unit tests (FR-UX-01). `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build`: lint 0 errors, types pass, **924 of 924 in 38 files**, build pass. Repeated in a browser after the correction: a tab that remembered the administrator, with the student's session, went `/admin/staff`, `/student`, `/`, `/student` and rested (no request in the next 5 s); one "access refused" line. The look wrote 6 sign-ins of test accounts to the security log in all |

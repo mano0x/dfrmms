@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_LOCALE, DRAFT_LOCALES, LANGUAGE_KEY, LOCALES, dateLocaleOf, isLocale, localeFrom, messagesFor } from "../../lib/locale";
 import { en, message, type MessageKey } from "../../lib/messages/en";
 import { lt } from "../../lib/messages/lt";
+import { firstPageFor } from "../../lib/roles";
 import { SETTINGS } from "../../lib/settings";
 
 describe("the two languages", () => {
@@ -89,6 +90,33 @@ describe("the first screen", () => {
     // A role the page does not know opens nothing.
     // Changed on purpose in Phase 3: somebody with a starting password goes to the page where it is replaced.
     expect(readFileSync("app/page.tsx", "utf8")).toContain("router.push(signedIn.mustChangePassword ? \"/change-password\" : isRole(signedIn.role) ? homeOf(signedIn.role) : \"/\")");
+  });
+  it("FR-UX-01: somebody already signed in is sent on by the role the server answers now, not by a role the page remembers", () => {
+    expect(firstPageFor({ role: "student" })).toBe("/student");
+    expect(firstPageFor({ role: "admin", mustChangePassword: false })).toBe("/admin");
+    expect(firstPageFor({ role: "technician", mustChangePassword: true })).toBe("/change-password");
+    // Nobody signed in, or a role this application does not know: the first screen stays.
+    for (const nobody of [null, undefined, { role: "owner" }, { role: null }, { role: "" }]) expect(firstPageFor(nobody)).toBeNull();
+    // Found on 2026-12-02: a tab that remembered an administrator, with a student's session, went from the first
+    // screen to the administrator's page, to the student's page and back to the first screen, without end.
+    const page = readFileSync("app/page.tsx", "utf8").replace(/\r\n/g, "\n");
+    const effect = page.slice(page.indexOf("// Already signed in"), page.indexOf("const signIn = async"));
+    expect(effect).toMatch(/recheck\(\)\.then\(\(current\) => \{[\s\S]*firstPageFor\([\s\S]*router\.push\(next\)/);
+    expect(effect.match(/router\.push\(/g)).toHaveLength(1);
+    expect(effect).not.toContain("homeOf(role)");
+    // The effect does not start again each time the same account is read again.
+    expect(effect).toContain("}, [uid, role, mustChange, loading, router, recheck]);");
+  });
+  it("FR-UX-01: a tab that is shown again asks who is signed in, and a server that cannot be asked signs nobody out", () => {
+    const auth = readFileSync("lib/AuthContext.tsx", "utf8").replace(/\r\n/g, "\n");
+    expect(auth).toMatch(/document\.addEventListener\("visibilitychange", onShown\)/);
+    expect(auth).toMatch(/document\.removeEventListener\("visibilitychange", onShown\)/);
+    expect(auth).toContain("if (document.visibilityState === \"visible\") void recheck();");
+    const recheck = auth.slice(auth.indexOf("const recheck = useCallback"), auth.indexOf("const signOut = useCallback"));
+    // The same account again changes nothing on the page; a failed question keeps what the page knows.
+    expect(recheck).toContain("setUser((before) => (sameUser(before, current) ? before : current));");
+    expect(recheck).toContain("return undefined;");
+    expect(recheck).not.toContain("setUser(null)");
   });
   it("FR-UX-01: a wrong address and a wrong password get the same words, in both languages", () => {
     // One key for both cases: the page cannot tell them apart, and neither can the reader.

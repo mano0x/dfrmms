@@ -23,6 +23,12 @@ interface AuthContextType {
   loading: boolean;
   /** Ask the server again who is signed in (after sign-in, for example). */
   refresh: () => Promise<AuthUser | null>;
+  /**
+   * Ask the server again, quietly: the answer replaces what the page knows
+   * only when it differs. When the server cannot be asked, the page keeps
+   * what it knows and this answers `undefined`.
+   */
+  recheck: () => Promise<AuthUser | null | undefined>;
   signOut: () => Promise<void>;
 }
 
@@ -31,8 +37,12 @@ const AuthContext = createContext<AuthContextType>({
   role: null,
   loading: true,
   refresh: async () => null,
+  recheck: async () => undefined,
   signOut: async () => {},
 });
+
+/** The same account with the same role and the same details: nothing a page shows would change. */
+const sameUser = (a: AuthUser | null, b: AuthUser | null): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * Who is signed in. The answer always comes from the server (/api/auth/me),
@@ -71,6 +81,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const recheck = useCallback(async () => {
+    try {
+      const current = await whoIsSignedIn();
+      setUser((before) => (sameUser(before, current) ? before : current));
+      return current;
+    } catch {
+      // The server could not be asked. Nobody is signed out because of that: every action is checked on the server anyway.
+      return undefined;
+    }
+  }, []);
+
   const signOut = useCallback(async () => {
     await api("/api/auth/logout", { method: "POST" }).catch(() => {});
     setUser(null);
@@ -88,8 +109,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  // Ask again when the tab is shown again. The account can change while a tab is in the background (signed out, or
+  // somebody else signed in, in another tab); the page must not go on with the name and the role of the account before.
+  useEffect(() => {
+    const onShown = () => {
+      if (document.visibilityState === "visible") void recheck();
+    };
+    document.addEventListener("visibilitychange", onShown);
+    return () => document.removeEventListener("visibilitychange", onShown);
+  }, [recheck]);
+
   return (
-    <AuthContext.Provider value={{ user, role: user?.role ?? null, loading, refresh, signOut }}>
+    <AuthContext.Provider value={{ user, role: user?.role ?? null, loading, refresh, recheck, signOut }}>
       {children}
     </AuthContext.Provider>
   );

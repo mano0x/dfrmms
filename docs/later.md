@@ -73,3 +73,26 @@ this page was asked about.
 - Trades: offering only technicians of the right kind of work for a
   report.
 - A search and filters on the Staff page.
+
+## 5. Notices
+
+- "Edit" of a published notice and "Save as draft". A notice is removed
+  and published again.
+- "Also send as a notification", and an e-mail.
+- The ticks "Show as a banner on the fault report page" and "Hide
+  automatically when it ends": every notice is a banner, and a notice
+  with an end stops at its end.
+- Banners for wardens, technicians and cleaners.
+- Banners on the student's other pages, and a way for a student to close
+  one.
+- A notice for one floor, one wing or one room, or for some dormitories
+  and not all.
+- The removed notices and their reasons on the page.
+- Publishing and removing in the security event log.
+- Telling the administrator that more than three notices are active for
+  one dormitory (a student sees three).
+- A hint on the form not to name a person in a notice.
+- A link between a notice and the fault reports about the same thing.
+- Found with the correction of the first screen (D82): a limit on how
+  many "access refused" lines one account can write to the security event
+  log in a minute.

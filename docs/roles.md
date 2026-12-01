@@ -84,6 +84,22 @@ changed for this, and say so in a comment.
 
 The old address `/login` forwards to the first screen.
 
+**Somebody who is already signed in (changed on 2026-12-02, D82).** Every
+page of a role sends a visitor it does not expect to the first screen, and
+the first screen sends a signed-in visitor on to the first page of their
+role. Before, it used the role the page remembered. A tab that remembered
+an administrator while the session belonged to a student (another account
+had signed in in another tab of the same browser) then went from the first
+screen to the administrator's page, was sent by the server to the
+student's page, and from there back to the first screen, without end. Each
+round wrote "access refused" lines to the security event log. Now the
+first screen asks the server again who is signed in (`recheck` in
+`lib/AuthContext.tsx`) and goes by that answer (`firstPageFor` in
+`lib/roles.ts`). A tab also asks again when it is shown again. When the
+server cannot be asked, the page keeps what it knows and nobody is signed
+out. Two unit tests in `tests/unit/locale.test.ts`; seen in a browser on
+2026-12-02: the tab went to the student's page and rested there.
+
 ## 4. Two languages (FR-UX-04)
 
 `lib/locale.ts` (pure) names the two languages; `lib/LanguageContext.tsx`

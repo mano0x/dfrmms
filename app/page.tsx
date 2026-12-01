@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { useAuth, type AuthUser } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
-import { homeOf, isRole } from "@/lib/roles";
+import { firstPageFor, homeOf, isRole } from "@/lib/roles";
 import { SETTINGS } from "@/lib/settings";
 import type { MessageKey } from "@/lib/messages/en";
 import { DraftNote, LanguageSwitch } from "@/components/LanguageSwitch";
@@ -33,18 +33,31 @@ const refusalKey = (status: number): MessageKey => {
  */
 export default function SignInPage() {
   const router = useRouter();
-  const { user, role, loading, refresh } = useAuth();
+  const { user, role, loading, refresh, recheck } = useAuth();
   const { t, locale } = useWords();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // Already signed in: go straight to the first page of the role.
+  // Already signed in: go on to the first page of the role. The server is asked again first, and its answer decides.
+  // Every page sends a visitor whose role it does not expect to this screen. With a role remembered from before
+  // (another account signed in in another tab) this screen would send them back, and the two would go on for ever.
+  const uid = user?.uid;
+  const mustChange = !!user?.mustChangePassword;
   useEffect(() => {
-    if (loading || !user || !role) return;
-    router.push(user.mustChangePassword ? "/change-password" : homeOf(role));
-  }, [user, role, loading, router]);
+    if (loading || !uid || !role) return;
+    let active = true;
+    recheck().then((current) => {
+      if (!active) return;
+      // `undefined`: the server could not be asked just now, so go by what this page knows.
+      const next = firstPageFor(current === undefined ? { role, mustChangePassword: mustChange } : current);
+      if (next) router.push(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, [uid, role, mustChange, loading, router, recheck]);
 
   const signIn = async () => {
     setError("");
