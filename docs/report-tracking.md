@@ -11,7 +11,9 @@ owner's word (section 9). **The server tests are written and not run:**
 asked how to update the live site, the owner chose "Database and merge, no
 tests" (section 10). The pages were looked at in a browser with made-up
 reports that a script put into the page, and once, reading only, with the
-real database. Steps C and D of Phase 4 are not built.
+real database. Merged into `main` and deployed on 2026-12-01 with the
+owner's word, **without the server tests having been run**. Steps C and D
+of Phase 4 are not built.
 
 ## 1. What the owner asked for
 

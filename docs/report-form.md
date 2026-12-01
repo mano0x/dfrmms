@@ -9,8 +9,7 @@ Status on 2026-12-01: written; unit tests, lint, type-check and build pass;
 the form was looked at in a browser with a test student at 1440 px and 360
 px, in English and Lithuanian, and no report was sent. The three additions to the database were made on 2026-12-01 with the
 owner's word (section 8). The server tests passed on 2026-12-01 (section
-9). Not
-merged into `main`, not deployed. Step B is written (`docs/report-tracking.md`); Steps C and D of Phase 4
+9). Merged into `main` and deployed on 2026-12-01 with the owner's word. Step B is written (`docs/report-tracking.md`); Steps C and D of Phase 4
 are not built.
 
 ## 1. What the owner asked for
