@@ -261,15 +261,16 @@ one.
 
 ## 10. Limitations and not implemented
 
-- The other tabs of the page (who lives where, dormitories, room types) are
-  as they were and are English only. Only the Rooms tab is in both
-  languages. The kinds of fault and the names of shared areas are shown in
-  English also when Lithuanian is chosen.
+- Since fast mode (section 11) the whole page is in both languages. Still
+  English: the names the administrator typed (dormitories, room types),
+  and one text the server writes: the present room of a resident in the
+  list "Give a resident a room" ("Dormitory A, room 204").
 - A resident is moved between beds of one room here. Moving a resident to
   another room is ending one stay and starting another, as before; a
   one-step "change room or bed" belongs to Phase 3.
-- A room can be closed while residents still live in it; the page does not
-  stop that. No new resident can be placed there.
+- A room can be closed while residents still live in it. Since fast mode
+  the form warns before saving; it still does not stop it. No new resident
+  can be placed there.
 - A bed promised to a resident who moves in later is shown as free today,
   because it is free today. Giving it to somebody whose stay overlaps is
   refused with "taken in that period".
@@ -282,6 +283,48 @@ one.
   without beds; saving the room once, or running `npm run beds:create`
   again, gives it its beds.
 - No new package was added.
+
+## 11. Checked against the prototype again (fast mode; FR-BED-12 to 14)
+
+Written on 2026-12-02 (`docs/fast-mode.md`, section 3: "Rooms - check it
+against the prototype and fix what is missing"). Decision D79. No
+addition to the database, and no change to the server.
+
+**The check.** The page was opened at 1440 px beside the picture
+`phase2-rooms-and-beds`. It has every part of the picture in the same
+order: the title with "+ Add room", the five numbers, "Occupancy", "By
+room type", the search with the five choices, the table with its seven
+columns, the line about the letters of the beds, and "Common areas". Two
+things of the picture are not on the page, both by an earlier decision
+(section 0): "Print room QR codes" and the column "Last inspection". They
+are in `docs/later.md`.
+
+**What was missing was not a part of the picture.** It was this:
+
+- **The second language (FR-BED-12).** The three older parts of the page
+  (who lives where, dormitories, room types) and the notice about rooms
+  made from old room numbers were written in English in the page itself.
+  All their words are now in the two language files (70 texts), and the
+  page reads none of them directly. The kinds of fault and the names of
+  shared areas are now said in the reader's language too.
+- **A question on the page (FR-BED-13).** Cancelling a coming stay used
+  the browser's own box, in English. It now asks on the page, like every
+  other change: the button opens the question, and only "Yes, cancel it"
+  sends the request.
+- **A warning (FR-BED-14).** When the status of a room is changed to
+  "closed" and somebody lives there today, the form says before saving:
+  closing the room does not move them; it only stops new residents from
+  being placed there. The rule itself did not change.
+
+**Tests.** `tests/unit/rooms-words.test.ts`, 5 tests. `npm test` on
+2026-12-02: **885 of 885 in 35 files**; lint, types and build pass. No
+server code changed in this section, so no server tests were run.
+
+**Seen in a browser** on 2026-12-02, signed in as the test administrator:
+the three older parts in Lithuanian, and the warning for the room with two
+residents (the box was closed without saving). **Not seen:** the question
+for cancelling a coming stay, because the live project has no coming stay;
+it is unit-tested only.
 
 ## How it works in ten lines
 

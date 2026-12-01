@@ -1464,3 +1464,28 @@ the declaration as well.
   be changed or lost.
 - That the buttons were pressed with made-up answers, and what shows that
   the server does the right thing (the server tests).
+
+## 2026-12-02: fast mode, section 3: Rooms (checked against the prototype)
+
+**Module:** rooms and beds.
+
+**What happened**
+
+- The AI opened the page beside the prototype's picture. Every part of the
+  picture was already there; the two things left out had been decided
+  earlier. It did not invent work: it said so, and looked in the page's
+  own list of limits for what was really missing.
+- It moved 70 English texts of the page into the two language files with
+  a script that refuses to write when a text is not found exactly as
+  expected, replaced the browser's own question by one on the page, and
+  added a warning before a room with residents is closed.
+- It ran no server tests, because no server code changed, and wrote that
+  down instead of running tests that would prove nothing.
+- **Its own mistake:** a count in a new unit test was wrong by one.
+
+**What the author must be able to say**
+
+- That the section changed how the page speaks and asks, not what the
+  server does.
+- That the question for cancelling a coming stay was not seen in a
+  browser, and why.

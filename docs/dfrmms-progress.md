@@ -604,8 +604,23 @@ Requirements FR-STU-16 and 17; decision D78;
 - [x] Server tests at the end of the section (see the log below).
 - [ ] On the live site (waits for the owner's word).
 
-Sections 3 to 8 (Rooms, Staff, Notices, Statistics, Cleaning, Payments):
-not started.
+**Section 3, Rooms (checked against the prototype): done on 2026-12-02.**
+Requirements FR-BED-12 to 14; decision D79; `docs/rooms-and-beds.md`,
+section 11; left out: `docs/later.md`.
+
+- [x] Compared with the picture at 1440 px: every part is there; "Print
+  room QR codes" and "Last inspection" stay out by an earlier decision.
+- [x] The three older parts of the page in both languages (70 texts).
+- [x] Cancelling a coming stay asks on the page.
+- [x] A warning before a room with residents is closed.
+- [x] Unit tests (5 new; 885 of 885 in 35 files).
+- [x] Database: no addition. Server: no change, so no server tests.
+- [x] Seen in a browser in Lithuanian. Not seen: the cancelling question
+  (no coming stay in the live project).
+- [ ] On the live site (waits for the owner's word).
+
+Sections 4 to 8 (Staff, Notices, Statistics, Cleaning, Payments): not
+started.
 
 ## Plan for Phase 5
 
@@ -924,3 +939,5 @@ is its own step.
 | 2026-12-02 | Section 2, Students, built without stopping (D78; FR-STU-16, FR-STU-17) | "Message student"; the student is told about a correction. No database addition. Unit tests: **880 of 880 in 34 files** (8 new; one older test updated: two places write a note now, both only add); lint, types and build pass |
 | 2026-12-02 | The saving buttons of the Students pages pressed in a browser, local server, signed in as the test administrator; **every request that would change something was answered inside the page by a script** | Seven buttons ("Send message", "Save changes", "Set password", "Suspend account", "Save note", "Move", "Add student"): each sent the request the server expects and said what happened. Nothing reached the server. The list of students has the six columns of the prototype. One sign-in of the test administrator was written to the security log by the look |
 | 2026-12-02 | Server tests at the end of the section: `tests/api/students.test.ts` (70 tests, 5 new), local development server, live project, test accounts and made-up students; the numbers of the project read before and after | **70 of 70 in one run, 191 s.** Nothing left behind: 17 profiles, 17 sign-in accounts, 0 staff notes, 2 notifications, 7 allocations, 6 rooms, 12 beds, 65 security events, as before |
+| 2026-12-02 | Section 3, Rooms: the page opened beside the prototype's picture at 1440 px, signed in as the test administrator | Every part of the picture is on the page in the same order. Not on the page, by the decisions of 2026-11-29: "Print room QR codes", "Last inspection". Missing was the second language on the three older parts, a question on the page, and a warning (D79) |
+| 2026-12-02 | Section 3 built (FR-BED-12 to 14): 70 texts moved into the two language files; cancelling a coming stay asks on the page; a warning before a room with residents is closed | Unit tests: **885 of 885 in 35 files** (5 new); lint, types and build pass. No server code changed, so no server tests were run. Seen in a browser in Lithuanian; the warning seen for the room with two residents and the box closed without saving. Not seen: the cancelling question |

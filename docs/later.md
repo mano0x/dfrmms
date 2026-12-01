@@ -43,3 +43,15 @@ this page was asked about.
   today's pages).
 - Two requests at the same instant can pass an hourly limit by one.
 - A rule for how long notes and contact details are kept.
+
+## 3. Rooms
+
+- "Print room QR codes" (the upgrade document: "only if I ask later").
+- "Last inspection" of a common area: no inspections are stored.
+- Common areas without a fault are not listed.
+- Setting up a whole building from a spreadsheet.
+- Closing a room that still has residents is warned about, not stopped.
+- The present room of a resident in the list "Give a resident a room" is
+  written by the server in English.
+- The messages the server sends (for example a refusal) are English only.
+- Paging of the rooms list for thousands of rooms.

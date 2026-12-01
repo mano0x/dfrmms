@@ -1,11 +1,10 @@
 "use client";
-import { message as words } from "@/lib/messages/en";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useWords } from "@/lib/LanguageContext";
 import { useAuth } from "@/lib/AuthContext";
-import type { AllocationState, AllocationView, Dormitory, RoomType } from "@/lib/accommodation";
+import type { AllocationView, Dormitory, RoomType } from "@/lib/accommodation";
 import {
   allocateRoom, cancelAllocation, endAllocation, fetchAccommodation, saveDormitory, saveRoomType, type Accommodation,
 } from "@/lib/rooms";
@@ -15,8 +14,6 @@ import { RoomsBoard } from "@/components/RoomsBoard";
 import { Alert, AppShell, Card, EmptyState, Field, LoadingScreen, PageHeader, Tag, btn, inputCls, selectCls } from "@/components/ui";
 
 type Tab = "allocations" | "rooms" | "dormitories" | "types";
-
-const STATE_LABEL: Record<AllocationState, string> = { current: "Living there now", upcoming: "Not started yet", past: "Ended", cancelled: "Cancelled" };
 
 const th = "px-3 py-3 font-medium first:pl-5 last:pr-5";
 const td = "px-3 py-3 text-ink-2 first:pl-5 last:pr-5 [&_button]:whitespace-nowrap [&_span]:whitespace-nowrap";
@@ -45,6 +42,8 @@ export default function AdminAccommodationPage() {
   const [showAll, setShowAll] = useState(false);
   const [endingId, setEndingId] = useState<string | null>(null);
   const [lastDay, setLastDay] = useState("");
+  // The coming stay whose cancelling waits for "yes".
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   // Dormitory form
   const [dormEditId, setDormEditId] = useState<string | null>(null);
@@ -70,8 +69,8 @@ export default function AdminAccommodationPage() {
           setData(res);
           setLoadError("");
         })
-        .catch(() => setLoadError("The rooms could not be loaded. Please refresh the page.")),
-    [],
+        .catch(() => setLoadError(t("rooms.loadError"))),
+    [t],
   );
 
   useEffect(() => {
@@ -106,14 +105,14 @@ export default function AdminAccommodationPage() {
     return (
       <AppShell role="admin" name={user.name || user.email} onSignOut={() => signOut().then(() => router.push("/"))}>
         <PageHeader title={t("rooms.title")} />
-        {loadError ? <Alert tone="error">{loadError}</Alert> : <p className="text-sm text-muted">Loading…</p>}
+        {loadError ? <Alert tone="error">{loadError}</Alert> : <p className="text-sm text-muted">{t("rooms.loading")}</p>}
       </AppShell>
     );
   }
 
   const { dormitories, roomTypes, rooms, allocations, residents, today } = data;
   const activeDormitories = dormitories.filter((d) => d.active);
-  const activeTypes = roomTypes.filter((t) => t.active);
+  const activeTypes = roomTypes.filter((type) => type.active);
   const roomsToReview = rooms.filter((r) => r.needsReview).length;
 
   /* ---- Allocations ---- */
@@ -122,7 +121,7 @@ export default function AdminAccommodationPage() {
   const submitAllocation = () =>
     run(
       () => allocateRoom({ residentId, roomId: allocRoomId, startDate: startDate || today, endDate: endDate || null }),
-      "The room was allocated. The resident has been notified.",
+      t("alloc.done"),
       () => {
         setResidentId("");
         setAllocRoomId("");
@@ -156,7 +155,7 @@ export default function AdminAccommodationPage() {
   const submitDorm = () =>
     run(
       () => saveDormitory(dormEditId, { name: dormName, address: dormAddress.trim() || null, latitude: numberOrNull(dormLat), longitude: numberOrNull(dormLng), active: dormActive }),
-      dormEditId ? "The dormitory was saved." : "The dormitory was added.",
+      dormEditId ? t("dorm.done.saved") : t("dorm.done.added"),
       resetDorm,
     );
 
@@ -172,7 +171,7 @@ export default function AdminAccommodationPage() {
     setTypeActive(t.active);
     setMessage(null);
   };
-  const submitType = () => run(() => saveRoomType(typeEditId, { name: typeName, active: typeActive }), typeEditId ? "The room type was saved." : "The room type was added.", resetType);
+  const submitType = () => run(() => saveRoomType(typeEditId, { name: typeName, active: typeActive }), typeEditId ? t("roomtype.done.saved") : t("roomtype.done.added"), resetType);
 
   const activeBox = (id: string, checked: boolean, onChange: (v: boolean) => void, label: string) => (
     <label htmlFor={id} className="flex items-center gap-2 text-sm text-ink-2">
@@ -202,7 +201,7 @@ export default function AdminAccommodationPage() {
       {roomsToReview > 0 && (
         <div className="mb-6">
           <Alert tone="info">
-            {roomsToReview} room{roomsToReview > 1 ? "s were" : " was"} created from the old free-text room numbers, with a placeholder type and capacity. Open each room, check its type and its number of beds, and save it.
+            {t(roomsToReview === 1 ? "rooms.review.one" : "rooms.review.many", { count: roomsToReview })}
           </Alert>
         </div>
       )}
@@ -212,7 +211,7 @@ export default function AdminAccommodationPage() {
       {tab === "allocations" && (
         <div className="grid gap-6 lg:grid-cols-3">
           <Card className="min-w-0 p-5 lg:col-span-1">
-            <h2 className="mb-4 text-base font-semibold text-ink">Give a resident a room</h2>
+            <h2 className="mb-4 text-base font-semibold text-ink">{t("alloc.give")}</h2>
             <form
               className="grid gap-4"
               onSubmit={(e) => {
@@ -220,15 +219,15 @@ export default function AdminAccommodationPage() {
                 submitAllocation();
               }}
             >
-              <Field label="Resident" required htmlFor="alloc-resident">
+              <Field label={t("alloc.resident")} required htmlFor="alloc-resident">
                 <select id="alloc-resident" required value={residentId} onChange={(e) => setResidentId(e.target.value)} className={selectCls}>
-                  <option value="">Choose a resident</option>
+                  <option value="">{t("alloc.resident.choose")}</option>
                   {residents.map((r) => (
-                    <option key={r.id} value={r.id}>{r.name}{r.room ? ` (now: ${r.room})` : " (no room)"}</option>
+                    <option key={r.id} value={r.id}>{r.room ? t("alloc.resident.now", { name: r.name, room: r.room }) : t("alloc.resident.noRoom", { name: r.name })}</option>
                   ))}
                 </select>
               </Field>
-              <Field label="Dormitory" required htmlFor="alloc-dorm">
+              <Field label={t("alloc.dormitory")} required htmlFor="alloc-dorm">
                 <select
                   id="alloc-dorm"
                   required
@@ -239,86 +238,90 @@ export default function AdminAccommodationPage() {
                   }}
                   className={selectCls}
                 >
-                  <option value="">Choose a dormitory</option>
+                  <option value="">{t("alloc.dormitory.choose")}</option>
                   {activeDormitories.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </select>
               </Field>
-              <Field label="Room" required htmlFor="alloc-room" hint="The number of places taken today is shown for each room.">
+              <Field label={t("alloc.room")} required htmlFor="alloc-room" hint={t("alloc.room.hint")}>
                 <select id="alloc-room" required value={allocRoomId} onChange={(e) => setAllocRoomId(e.target.value)} className={selectCls} disabled={!allocDormId}>
-                  <option value="">Choose a room</option>
+                  <option value="">{t("alloc.room.choose")}</option>
                   {roomChoices.map((r) => (
-                    <option key={r.id} value={r.id}>Room {r.number} ({r.occupiedToday} of {r.capacity} taken)</option>
+                    <option key={r.id} value={r.id}>{t("alloc.room.option", { number: r.number, taken: r.occupiedToday, places: r.capacity })}</option>
                   ))}
                 </select>
               </Field>
-              <Field label="First day" required htmlFor="alloc-start" hint="Today or a later day.">
+              <Field label={t("alloc.first")} required htmlFor="alloc-start" hint={t("alloc.first.hint")}>
                 <input id="alloc-start" type="date" required min={today} value={startDate || today} onChange={(e) => setStartDate(e.target.value)} className={inputCls} />
               </Field>
-              <Field label="Last day" htmlFor="alloc-end" hint="Leave empty when the stay has no agreed end.">
+              <Field label={t("alloc.last")} htmlFor="alloc-end" hint={t("alloc.last.hint")}>
                 <input id="alloc-end" type="date" min={startDate || today} value={endDate} onChange={(e) => setEndDate(e.target.value)} className={inputCls} />
               </Field>
-              <button type="submit" className={btn.primary} disabled={busy}>Allocate room</button>
+              <button type="submit" className={btn.primary} disabled={busy}>{t("alloc.button")}</button>
             </form>
           </Card>
 
           <div className="min-w-0 lg:col-span-2">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-ink">Allocations</h2>
+              <h2 className="text-base font-semibold text-ink">{t("alloc.list")}</h2>
               <label htmlFor="alloc-all" className="flex items-center gap-2 text-sm text-ink-2">
                 <input id="alloc-all" type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} className="h-4 w-4 accent-black" />
-                Also show ended and cancelled
+                {t("alloc.showAll")}
               </label>
             </div>
             {shownAllocations.length === 0 ? (
-              <EmptyState title={words("empty.accommodation.allocations.title")} body={words("empty.accommodation.allocations.body")} />
+              <EmptyState title={t("empty.accommodation.allocations.title")} body={t("empty.accommodation.allocations.body")} />
             ) : (
               <Card className="overflow-x-auto">
                 <table className={`${tableCls} min-w-[620px]`}>
                   <thead className={headCls}>
                     <tr>
-                      <th className={th}>Resident</th>
-                      <th className={th}>Room</th>
-                      <th className={th}>First day</th>
-                      <th className={th}>Last day</th>
-                      <th className={th}>State</th>
-                      <th className={th} aria-label="Actions" />
+                      <th className={th}>{t("alloc.resident")}</th>
+                      <th className={th}>{t("alloc.room")}</th>
+                      <th className={th}>{t("alloc.first")}</th>
+                      <th className={th}>{t("alloc.last")}</th>
+                      <th className={th}>{t("alloc.col.state")}</th>
+                      <th className={th} aria-label={t("alloc.col.actions")} />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {shownAllocations.map((a) => (
                       <tr key={a.id}>
                         <td className={`${td} font-medium text-ink`}>{a.residentName}</td>
-                        <td className={td}>{a.dormitoryName}, room {a.roomNumber}</td>
+                        <td className={td}>{t("alloc.place", { dormitory: a.dormitoryName, room: a.roomNumber })}</td>
                         <td className={`${td} whitespace-nowrap`}>{a.startDate}</td>
                         <td className={`${td} whitespace-nowrap`}>{a.endDate ?? "—"}</td>
-                        <td className={td}><Tag>{STATE_LABEL[a.state]}</Tag></td>
+                        <td className={td}><Tag>{t(`alloc.state.${a.state}`)}</Tag></td>
                         <td className={`${td} text-right`}>
                           {a.state === "current" && endingId !== a.id && (
-                            <button type="button" className={btn.secondary} disabled={busy} onClick={() => startEnding(a)}>End stay</button>
+                            <button type="button" className={btn.secondary} disabled={busy} onClick={() => startEnding(a)}>{t("alloc.end")}</button>
                           )}
                           {a.state === "current" && endingId === a.id && (
                             <form
                               className="flex flex-wrap items-center justify-end gap-2"
                               onSubmit={(e) => {
                                 e.preventDefault();
-                                run(() => endAllocation(a.id, lastDay), "The last day was saved. The resident has been notified.", () => setEndingId(null));
+                                run(() => endAllocation(a.id, lastDay), t("alloc.end.done"), () => setEndingId(null));
                               }}
                             >
-                              <label htmlFor={`end-${a.id}`} className="text-xs text-muted">Last day</label>
+                              <label htmlFor={`end-${a.id}`} className="text-xs text-muted">{t("alloc.last")}</label>
                               <input id={`end-${a.id}`} type="date" required min={today} max={a.endDate ?? undefined} value={lastDay} onChange={(e) => setLastDay(e.target.value)} className={`${inputCls} w-auto`} />
-                              <button type="submit" className={btn.primary} disabled={busy}>Save</button>
-                              <button type="button" className={btn.ghost} onClick={() => setEndingId(null)}>Back</button>
+                              <button type="submit" className={btn.primary} disabled={busy}>{t("alloc.end.save")}</button>
+                              <button type="button" className={btn.ghost} onClick={() => setEndingId(null)}>{t("alloc.end.back")}</button>
                             </form>
                           )}
-                          {a.state === "upcoming" && (
-                            <button
-                              type="button"
-                              className={btn.secondary}
-                              disabled={busy}
-                              onClick={() => window.confirm(`Cancel the allocation of ${a.residentName} from ${a.startDate}?`) && run(() => cancelAllocation(a.id), "The allocation was cancelled. The resident has been notified.")}
-                            >
-                              Cancel
-                            </button>
+                          {a.state === "upcoming" && cancellingId !== a.id && (
+                            <button type="button" className={btn.secondary} disabled={busy} onClick={() => { setCancellingId(a.id); setMessage(null); }}>{t("alloc.cancel")}</button>
+                          )}
+                          {/* The question is asked on the page. Nothing is sent before "yes". */}
+                          {a.state === "upcoming" && cancellingId === a.id && (
+                            <div role="alertdialog" aria-labelledby={`cancel-${a.id}`} className="ml-auto max-w-xs whitespace-normal rounded-lg border-2 border-ink p-3 text-left">
+                              <p id={`cancel-${a.id}`} className="text-sm font-semibold text-ink">{t("alloc.cancel.confirm", { name: a.residentName, date: a.startDate })}</p>
+                              <p className="mt-1 text-xs text-ink-2">{t("alloc.cancel.note")}</p>
+                              <div className="mt-3 flex flex-wrap gap-2">
+                                <button type="button" autoFocus className={btn.primary} disabled={busy} onClick={() => run(() => cancelAllocation(a.id), t("alloc.cancel.done"), () => setCancellingId(null))}>{t("alloc.cancel.yes")}</button>
+                                <button type="button" className={btn.ghost} disabled={busy} onClick={() => setCancellingId(null)}>{t("alloc.cancel.no")}</button>
+                              </div>
+                            </div>
                           )}
                         </td>
                       </tr>
@@ -327,7 +330,7 @@ export default function AdminAccommodationPage() {
                 </table>
               </Card>
             )}
-            <p className="mt-3 text-xs text-muted">Allocations are never deleted: an ended or cancelled allocation stays as the record of who lived where.</p>
+            <p className="mt-3 text-xs text-muted">{t("alloc.rule")}</p>
           </div>
         </div>
       )}
@@ -355,7 +358,7 @@ export default function AdminAccommodationPage() {
       {tab === "dormitories" && (
         <div className="grid gap-6 lg:grid-cols-3">
           <Card className="min-w-0 p-5 lg:col-span-1">
-            <h2 className="mb-4 text-base font-semibold text-ink">{dormEditId ? "Change dormitory" : "Add a dormitory"}</h2>
+            <h2 className="mb-4 text-base font-semibold text-ink">{dormEditId ? t("dorm.change") : t("dorm.add")}</h2>
             <form
               className="grid gap-4"
               onSubmit={(e) => {
@@ -363,56 +366,56 @@ export default function AdminAccommodationPage() {
                 submitDorm();
               }}
             >
-              <Field label="Name" required htmlFor="dorm-name">
+              <Field label={t("dorm.name")} required htmlFor="dorm-name">
                 <input id="dorm-name" required minLength={2} maxLength={80} value={dormName} onChange={(e) => setDormName(e.target.value)} className={inputCls} />
               </Field>
-              <Field label="Address" htmlFor="dorm-address">
+              <Field label={t("dorm.address")} htmlFor="dorm-address">
                 <input id="dorm-address" maxLength={200} value={dormAddress} onChange={(e) => setDormAddress(e.target.value)} className={inputCls} />
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Latitude" htmlFor="dorm-lat" hint="Optional. For the map.">
+                <Field label={t("dorm.latitude")} htmlFor="dorm-lat" hint={t("dorm.latitude.hint")}>
                   <input id="dorm-lat" type="number" min={-90} max={90} step="any" value={dormLat} onChange={(e) => setDormLat(e.target.value)} className={inputCls} />
                 </Field>
-                <Field label="Longitude" htmlFor="dorm-lng">
+                <Field label={t("dorm.longitude")} htmlFor="dorm-lng">
                   <input id="dorm-lng" type="number" min={-180} max={180} step="any" value={dormLng} onChange={(e) => setDormLng(e.target.value)} className={inputCls} />
                 </Field>
               </div>
-              {activeBox("dorm-active", dormActive, setDormActive, "In use (rooms can be added and allocated)")}
+              {activeBox("dorm-active", dormActive, setDormActive, t("dorm.active"))}
               <div className="flex flex-wrap gap-2">
-                <button type="submit" className={btn.primary} disabled={busy}>{dormEditId ? "Save dormitory" : "Add dormitory"}</button>
-                {dormEditId && <button type="button" className={btn.ghost} onClick={resetDorm}>Stop changing</button>}
+                <button type="submit" className={btn.primary} disabled={busy}>{dormEditId ? t("dorm.save") : t("dorm.addButton")}</button>
+                {dormEditId && <button type="button" className={btn.ghost} onClick={resetDorm}>{t("dorm.stop")}</button>}
               </div>
             </form>
           </Card>
 
           <div className="min-w-0 lg:col-span-2">
             {dormitories.length === 0 ? (
-              <EmptyState title={words("empty.accommodation.dormitories.title")} body={words("empty.accommodation.dormitories.body")} />
+              <EmptyState title={t("empty.accommodation.dormitories.title")} body={t("empty.accommodation.dormitories.body")} />
             ) : (
               <Card className="overflow-x-auto">
                 <table className={`${tableCls} min-w-[520px]`}>
                   <thead className={headCls}>
                     <tr>
-                      <th className={th}>Dormitory</th>
-                      <th className={th}>Address</th>
-                      <th className={th}>Rooms</th>
-                      <th className={th} aria-label="Actions" />
+                      <th className={th}>{t("dorm.col.name")}</th>
+                      <th className={th}>{t("dorm.address")}</th>
+                      <th className={th}>{t("dorm.col.rooms")}</th>
+                      <th className={th} aria-label={t("alloc.col.actions")} />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {dormitories.map((d) => (
                       <tr key={d.id}>
-                        <td className={`${td} font-medium text-ink`}>{d.name} {!d.active && <Tag>Not in use</Tag>}</td>
+                        <td className={`${td} font-medium text-ink`}>{d.name} {!d.active && <Tag>{t("dorm.notInUse")}</Tag>}</td>
                         <td className={td}>{d.address || "—"}</td>
                         <td className={`${td} tabular-nums`}>{rooms.filter((r) => r.dormitoryId === d.id).length}</td>
-                        <td className={`${td} text-right`}><button type="button" className={btn.secondary} onClick={() => editDorm(d)}>Change</button></td>
+                        <td className={`${td} text-right`}><button type="button" className={btn.secondary} onClick={() => editDorm(d)}>{t("dorm.changeButton")}</button></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </Card>
             )}
-            <p className="mt-3 text-xs text-muted">A dormitory is never deleted. One that is no longer used is marked as not in use.</p>
+            <p className="mt-3 text-xs text-muted">{t("dorm.rule")}</p>
           </div>
         </div>
       )}
@@ -420,7 +423,7 @@ export default function AdminAccommodationPage() {
       {tab === "types" && (
         <div className="grid gap-6 lg:grid-cols-3">
           <Card className="min-w-0 p-5 lg:col-span-1">
-            <h2 className="mb-4 text-base font-semibold text-ink">{typeEditId ? "Change room type" : "Add a room type"}</h2>
+            <h2 className="mb-4 text-base font-semibold text-ink">{typeEditId ? t("roomtype.change") : t("roomtype.add")}</h2>
             <form
               className="grid gap-4"
               onSubmit={(e) => {
@@ -428,43 +431,43 @@ export default function AdminAccommodationPage() {
                 submitType();
               }}
             >
-              <Field label="Name" required htmlFor="type-name" hint="For example: Single, Double, Triple.">
+              <Field label={t("dorm.name")} required htmlFor="type-name" hint={t("roomtype.name.hint")}>
                 <input id="type-name" required minLength={2} maxLength={40} value={typeName} onChange={(e) => setTypeName(e.target.value)} className={inputCls} />
               </Field>
-              {activeBox("type-active", typeActive, setTypeActive, "In use (can be chosen for a room)")}
+              {activeBox("type-active", typeActive, setTypeActive, t("roomtype.active"))}
               <div className="flex flex-wrap gap-2">
-                <button type="submit" className={btn.primary} disabled={busy}>{typeEditId ? "Save room type" : "Add room type"}</button>
-                {typeEditId && <button type="button" className={btn.ghost} onClick={resetType}>Stop changing</button>}
+                <button type="submit" className={btn.primary} disabled={busy}>{typeEditId ? t("roomtype.save") : t("roomtype.addButton")}</button>
+                {typeEditId && <button type="button" className={btn.ghost} onClick={resetType}>{t("dorm.stop")}</button>}
               </div>
             </form>
           </Card>
 
           <div className="min-w-0 lg:col-span-2">
             {roomTypes.length === 0 ? (
-              <EmptyState title={words("empty.accommodation.roomTypes.title")} body={words("empty.accommodation.roomTypes.body")} />
+              <EmptyState title={t("empty.accommodation.roomTypes.title")} body={t("empty.accommodation.roomTypes.body")} />
             ) : (
               <Card className="overflow-x-auto">
                 <table className={`${tableCls} min-w-[420px]`}>
                   <thead className={headCls}>
                     <tr>
-                      <th className={th}>Room type</th>
-                      <th className={th}>Rooms of this type</th>
-                      <th className={th} aria-label="Actions" />
+                      <th className={th}>{t("roomtype.col.name")}</th>
+                      <th className={th}>{t("roomtype.col.rooms")}</th>
+                      <th className={th} aria-label={t("alloc.col.actions")} />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
-                    {roomTypes.map((t) => (
-                      <tr key={t.id}>
-                        <td className={`${td} font-medium text-ink`}>{t.name} {!t.active && <Tag>Not in use</Tag>}</td>
-                        <td className={`${td} tabular-nums`}>{rooms.filter((r) => r.roomTypeId === t.id).length}</td>
-                        <td className={`${td} text-right`}><button type="button" className={btn.secondary} onClick={() => editType(t)}>Change</button></td>
+                    {roomTypes.map((type) => (
+                      <tr key={type.id}>
+                        <td className={`${td} font-medium text-ink`}>{type.name} {!type.active && <Tag>{t("dorm.notInUse")}</Tag>}</td>
+                        <td className={`${td} tabular-nums`}>{rooms.filter((r) => r.roomTypeId === type.id).length}</td>
+                        <td className={`${td} text-right`}><button type="button" className={btn.secondary} onClick={() => editType(type)}>{t("dorm.changeButton")}</button></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </Card>
             )}
-            {activeTypes.length === 0 && roomTypes.length > 0 && <p className="mt-3 text-xs text-muted">No room type is in use, so no room can be added.</p>}
+            {activeTypes.length === 0 && roomTypes.length > 0 && <p className="mt-3 text-xs text-muted">{t("roomtype.noneInUse")}</p>}
           </div>
         </div>
       )}

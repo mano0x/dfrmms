@@ -3,11 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { MAX_ROOM_CAPACITY, ROOM_STATUS_VALUES, type RoomStatus } from "@/lib/accommodation";
 import { bedLetters } from "@/lib/bed-plan";
 import { byUsualPlaces, freeBedsOf, occupancyByType, occupancyOf, roomMatches, usualPlaces, type Occupancy, type RoomBeds } from "@/lib/beds";
-import { areaLabel } from "@/lib/fault-location";
 import { useWords } from "@/lib/LanguageContext";
+import { valueWord } from "@/lib/queue-words";
 import { errorMessage } from "@/lib/reports";
 import { blockBed, chooseBed, saveRoom, type Accommodation } from "@/lib/rooms";
-import { Alert, Card, EmptyState, Field, Icon, Spinner, btn, categoryLabel, cx, inputCls, selectCls } from "./ui";
+import { Alert, Card, EmptyState, Field, Icon, Spinner, btn, cx, inputCls, selectCls } from "./ui";
 
 type Room = Accommodation["rooms"][number];
 type Note = { tone: "success" | "error"; text: string } | null;
@@ -42,7 +42,7 @@ const residentsOf = (room: Room): string[] => [...room.beds.map((bed) => bed.res
  * stand out by a grey band, bold text, a thick border and an icon instead.
  */
 export function RoomsBoard({ data, reload }: { data: Accommodation; reload: () => Promise<unknown> }) {
-  const { t } = useWords();
+  const { t, messages } = useWords();
   const { dormitories, roomTypes, rooms, sharedAreas } = data;
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
@@ -154,7 +154,7 @@ export function RoomsBoard({ data, reload }: { data: Accommodation; reload: () =
       return (
         <span className="inline-flex items-start gap-1.5 font-bold text-ink">
           <Icon.Alert width={14} height={14} className="mt-0.5 shrink-0" />
-          {t("rooms.mark.repeat", { kinds: room.repeatFaults.map(categoryLabel).join(", ").toLowerCase() })}
+          {t("rooms.mark.repeat", { kinds: room.repeatFaults.map((kind) => valueWord(messages, "category", kind)).join(", ").toLowerCase() })}
         </span>
       );
     }
@@ -323,14 +323,14 @@ export function RoomsBoard({ data, reload }: { data: Accommodation; reload: () =
               <tbody className="divide-y divide-line">
                 {sharedAreas.map((row) => (
                   <tr key={`${row.dormitoryId}-${row.area}`} className={cx(row.repeat.length > 0 && "bg-surface-2")}>
-                    <td className={cx(td, "font-bold text-ink")}>{row.dormitoryName || "—"} · {areaLabel(row.area)}</td>
+                    <td className={cx(td, "font-bold text-ink")}>{row.dormitoryName || "—"} · {valueWord(messages, "area", row.area)}</td>
                     <td className={cx(td, num)}>{row.open}</td>
                     <td className={cx(td, num)}>{row.recent}</td>
                     <td className={td}>
                       {row.repeat.length > 0 ? (
                         <span className="inline-flex items-start gap-1.5 font-bold text-ink">
                           <Icon.Alert width={14} height={14} className="mt-0.5 shrink-0" />
-                          {t("rooms.mark.repeat", { kinds: row.repeat.map(categoryLabel).join(", ").toLowerCase() })}
+                          {t("rooms.mark.repeat", { kinds: row.repeat.map((kind) => valueWord(messages, "category", kind)).join(", ").toLowerCase() })}
                         </span>
                       ) : (
                         t("rooms.shared.noIssues")
@@ -520,6 +520,12 @@ function RoomDialog({
             <select id="room-status" value={status} onChange={(e) => setStatus(e.target.value as RoomStatus)} className={selectCls}>
               {ROOM_STATUS_VALUES.map((value) => <option key={value} value={value}>{t(`rooms.status.${value}`)}</option>)}
             </select>
+            {/* Closing a room does not move the people who live in it. The administrator reads that before saving. */}
+            {status === "closed" && room.status !== "closed" && room.occupiedToday > 0 && (
+              <p role="alert" className="mt-2 rounded-lg border-2 border-ink p-2.5 text-sm font-medium text-ink">
+                {t(room.occupiedToday === 1 ? "rooms.close.warning.one" : "rooms.close.warning.many", { count: room.occupiedToday })}
+              </p>
+            )}
           </Field>
           <div className="flex flex-col justify-end gap-1">
             <label htmlFor="room-bathroom" className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-ink-2">
