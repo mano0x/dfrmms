@@ -10,8 +10,8 @@ the form was looked at in a browser with a test student at 1440 px and 360
 px, in English and Lithuanian, and no report was sent. The three additions to the database were made on 2026-12-01 with the
 owner's word (section 8). The server tests passed on 2026-12-01 (section
 9). Not
-merged into `main`, not deployed. Steps B, C and D of Phase 4 are not
-built.
+merged into `main`, not deployed. Step B is written (`docs/report-tracking.md`); Steps C and D of Phase 4
+are not built.
 
 ## 1. What the owner asked for
 
@@ -127,10 +127,10 @@ schema and answers in English, as on the rest of the site.
 Every field has a visible name, every choice is at least 44 px tall, and
 the form works at 360 px without sideways scrolling.
 
-**Still English on this page:** the tab "My reports", the details of one
-report and the form for changing an open report (only the three shared
-pieces in it, urgency, place and entry, are translated). They are rebuilt
-in Step B.
+**Since Step B** the tab "My reports", the details of one report and the
+form for changing an open report also take their words from the language
+files (`docs/report-tracking.md`). The edit form checks with the same rule
+as this form.
 
 ## 8. The database
 
@@ -209,9 +209,10 @@ the "Call" button was not pressed.
   later changes the student's bed, older reports still show the old
   letter, which is the intention.
 - The server's refusals are English, also for a reader of Lithuanian.
-- "My reports" and the details of a report are still English (Step B).
-- "Me too", messages, the visit time, "Rejected" and closing with a reason
-  are Steps B to D and are not built.
+- "My reports", messages and the visit time are Step B
+  (`docs/report-tracking.md`).
+- "Me too", "Rejected" and closing with a reason are Steps C and D and are
+  not built.
 - The Lithuanian text is an unchecked draft (D44).
 
 ## How it works in ten lines

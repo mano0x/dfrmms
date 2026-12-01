@@ -53,11 +53,14 @@ export async function signIn(name: string, _role?: "student" | "technician" | "a
   return (res.headers.get("set-cookie") ?? "").split(";")[0];
 }
 
-/** Remove a report created by a test, with its history and photo. */
+/** Remove a report created by a test, with its history, its messages and its photo. */
 export async function removeReport(reportId: string) {
   const report = await tablesDB.getRow({ databaseId: "dfrmms", tableId: "fault_reports", rowId: reportId }).catch(() => null);
   const { rows } = await tablesDB.listRows({ databaseId: "dfrmms", tableId: "status_log", queries: [Query.equal("reportId", reportId), Query.limit(200)] });
   for (const row of rows) await tablesDB.deleteRow({ databaseId: "dfrmms", tableId: "status_log", rowId: row.$id }).catch(() => {});
+  // The messages about the report (Phase 4, Step B). A project without that table yet has none.
+  const messages = await tablesDB.listRows({ databaseId: "dfrmms", tableId: "report_messages", queries: [Query.equal("reportId", reportId), Query.limit(500)] }).catch(() => ({ rows: [] }));
+  for (const row of messages.rows) await tablesDB.deleteRow({ databaseId: "dfrmms", tableId: "report_messages", rowId: row.$id }).catch(() => {});
   if (report?.photoFileId) await removePhoto(report.photoFileId);
   await tablesDB.deleteRow({ databaseId: "dfrmms", tableId: "fault_reports", rowId: reportId }).catch(() => {});
 }

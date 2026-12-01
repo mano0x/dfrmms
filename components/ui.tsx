@@ -7,6 +7,7 @@ import { DraftNote, LanguageSwitch } from "./LanguageSwitch";
 import { statusWord } from "@/lib/plain-words";
 import { hasBell, type Role } from "@/lib/roles";
 import { useWords } from "@/lib/LanguageContext";
+import type { MessageKey, Messages } from "@/lib/messages/en";
 
 /* ------------------------------------------------------------------ */
 /* Shared option lists and labels                                      */
@@ -218,19 +219,22 @@ const PRIORITY_TONE: Record<string, string> = {
 const pill = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset";
 
 /** The status of a report. With `reader="student"` the resident's plain words are shown (lib/plain-words.ts). */
-export function StatusBadge({ status, reader = "admin" }: { status: string; reader?: Role }) {
+/** The status as a small label. Give `messages` to say it in the reader's language; without it the word is English. */
+export function StatusBadge({ status, reader = "admin", messages }: { status: string; reader?: Role; messages?: Messages }) {
   return (
     <span className={cx(pill, STATUS_TONE[status] ?? STATUS_TONE.closed)}>
       <StatusMarker status={status} />
-      {statusWord(status, reader)}
+      {statusWord(status, reader, messages)}
     </span>
   );
 }
 
-export function PriorityBadge({ priority }: { priority: string }) {
+/** The priority as a small label. Give `messages` to say it in the reader's language; without it the stored word is shown. */
+export function PriorityBadge({ priority, messages }: { priority: string; messages?: Messages }) {
+  const known = `priority.${priority}`;
   return (
     <span className={cx(pill, "capitalize", PRIORITY_TONE[priority] ?? PRIORITY_TONE.low)}>
-      {priority || "—"}
+      {messages && known in messages ? messages[known as MessageKey] : priority || "—"}
     </span>
   );
 }

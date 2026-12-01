@@ -39,7 +39,7 @@ export async function cleanUpAfterTests() {
   const db = new TablesDB(client);
   const storage = new Storage(client);
   const accounts = new Users(client);
-  const removed = { reports: 0, history: 0, visitCodes: 0, notifications: 0, photos: 0, students: 0 };
+  const removed = { reports: 0, history: 0, messages: 0, visitCodes: 0, notifications: 0, photos: 0, students: 0 };
   const drop = (tableId, rowId) => db.deleteRow({ databaseId: DB, tableId, rowId }).then(() => true, () => false);
 
   // At most ten rounds of a hundred per kind; a healthy run leaves nothing.
@@ -49,6 +49,9 @@ export async function cleanUpAfterTests() {
     for (const report of rows) {
       const history = await db.listRows({ databaseId: DB, tableId: "status_log", queries: [Query.equal("reportId", report.$id), Query.limit(500)] });
       for (const entry of history.rows) if (await drop("status_log", entry.$id)) removed.history++;
+      // The messages about a test report (Phase 4, Step B). A project without that table yet has none.
+      const messages = await db.listRows({ databaseId: DB, tableId: "report_messages", queries: [Query.equal("reportId", report.$id), Query.limit(500)] }).catch(() => ({ rows: [] }));
+      for (const entry of messages.rows) if (await drop("report_messages", entry.$id)) removed.messages++;
       if (await drop("visit_codes", report.$id)) removed.visitCodes++;
       if (report.photoFileId) await storage.deleteFile({ bucketId: BUCKETS[0], fileId: report.photoFileId }).then(() => removed.photos++, () => {});
       if (await drop("fault_reports", report.$id)) removed.reports++;
@@ -86,7 +89,7 @@ export async function cleanUpAfterTests() {
 export function describeCleanUp(removed) {
   const total = Object.values(removed).reduce((sum, n) => sum + n, 0);
   if (!total) return "Test clean-up: nothing was left behind.";
-  return `Test clean-up: removed what the tests left behind: ${removed.reports} reports, ${removed.history} history rows, ${removed.visitCodes} visit codes, ${removed.notifications} notifications, ${removed.photos} photos, ${removed.students} made-up students (test accounts only).`;
+  return `Test clean-up: removed what the tests left behind: ${removed.reports} reports, ${removed.history} history rows, ${removed.messages} messages, ${removed.visitCodes} visit codes, ${removed.notifications} notifications, ${removed.photos} photos, ${removed.students} made-up students (test accounts only).`;
 }
 
 // Run directly:  node --env-file=.env.local scripts/test-cleanup.mjs

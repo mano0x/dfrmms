@@ -16,6 +16,7 @@ export const TABLES = {
   users: "users",
   reports: "fault_reports",
   history: "status_log",
+  reportMessages: "report_messages",
   loginAttempts: "auth_attempts",
   notices: "neighbour_notices",
   moderation: "neighbour_moderation_actions",

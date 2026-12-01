@@ -225,8 +225,33 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
   set-up failed on the connection passed when those files were run again.
 - [ ] The owner looked at the form.
 
-Step B (my reports, messages, visit time), Step C ("Me too") and Step D
-("Rejected", closing with a reason): not started.
+**Step B, my reports: written on 2026-12-01.** Module document
+`docs/report-tracking.md`; choices D69; requirements FR-REP-09 to 16.
+
+- [x] Rules as pure functions with unit tests (`lib/report-steps.ts`,
+  `lib/visit-time.ts`, `lib/report-messages.ts`, `lib/history-words.ts`;
+  43 tests in `tests/unit/report-tracking.test.ts`).
+- [x] Server: messages (`lib/server/report-messages.ts`, route
+  `/api/reports/[id]/messages`); the visit time (`planVisit`, action
+  "visit-time"); a plan ends with the status or the technician.
+- [x] Pages in both languages: "My reports" and one report (steps,
+  technician, planned visit, messages, "Is it fixed?", history); the
+  queue's panel ("Planned visit", "Message to student"); the mark "Student
+  wrote, no answer yet"; the planned time on the technician's card.
+- [x] Looked at in a browser at desktop width and 360 px, in English and
+  Lithuanian, **with made-up reports put into the page by a script**.
+  Nothing was sent to the server.
+- [x] `tests/api/report-tracking.test.ts` written (22 tests). Not run.
+- [x] `docs/report-tracking.md`, `docs/requirements.md`,
+  `docs/data-inventory.md`, `docs/ai-use-log.md`, D69.
+- [ ] Database: 5 additions, shown by `npm run appwrite:check` on
+  2026-12-01 (log below). **Not made.** Waits for the owner's word.
+- [ ] Server tests run (after the database step).
+- [ ] The pages tried with a real test report (after the database step).
+- [ ] The owner looked at the pages.
+
+Step C ("Me too") and Step D ("Rejected", closing with a reason): not
+started.
 
 Built inside this phase from the earlier plan: "Me too" covers the linking
 of duplicate reports (FR-UX-12); the visit time (FR-UX-08).
@@ -524,3 +549,7 @@ is its own step.
 | 2026-12-01 | The two files run again by themselves (the same word of the owner) | `npm run test:api -- tests/api/reports.test.ts tests/api/confirmation.test.ts`: **2 files, 46 of 46** (162 s). All 490 server tests passed on this day, in two runs and not in one |
 | 2026-12-01 | Read back after the runs, numbers only | As before: 17 accounts (none made up, none blocked, none marked), 17 profiles, 2 dormitories, 3 room types, 6 rooms, 12 beds, 7 stays, 0 staff notes, 6 reports (the same categories; none changed since 2026-11-30). **Left behind:** one entry of the security event log, `room-entered` by the test technician at 03:49 UTC, from the set-up that failed; its test report is removed. Not deleted by hand. Two more new entries are true records: a sign-in of the test student from the browser check, and a sign-out of a real account |
 | 2026-12-01 | The nightly job on the live site (read from its own log entry) | It ran for the first time at 02:45 UTC: 0 locks, **0 reports closed**, 0 visit codes, 0 photos. **Correction of what the assistant told the owner the day before** ("three resolved reports will be closed"): the three resolved reports are from before module B2 and have no time of resolving stored, so the seven days never start for them. They stay "resolved" until the student answers or an administrator closes them |
+| 2026-12-01 | The owner: "OK, start Step B". Step B of Phase 4 written (`docs/report-tracking.md`, D69, FR-REP-09 to 16) | The steps of a report, the planned visit, the messages with the office, "My reports" in both languages. Nothing of it is in the database yet |
+| 2026-12-01 | Step B: `npm run appwrite:check` on `6afa1cbf000cec97cead` (reads only) | 272 present, 5 additions missing, printed on 6 lines: columns `fault_reports.visitAt`, `fault_reports.lastMessageAt`, `fault_reports.lastMessageFrom`; value "visit-planned" in `status_log.type` (the thirteen existing values are kept); table `report_messages` with 6 columns and 2 indexes. **Nothing changed.** `npm run appwrite:setup` not run: it waits for the owner's word |
+| 2026-12-01 | Step B: `npm test`, lint, type-check, build | First run after the change: 679 of 681. Two older tests noticed it: a new text was the same in both languages (the code was changed), and the panel's "ask first" buttons went from 3 to 5 on purpose (the test `FR-UX-31` in `reports-queue.test.ts` now names the two new buttons; D69). One later full run: 723 of 724, an older test (`platform.test.ts`, SEC-04) hit its 5-second limit while loading a module; alone 49 of 49, and the next full run **724 of 724** over 27 files (43 new tests). Lint 0 errors, 2 older warnings; type-check and build pass. `npm run test:api` **not run** (the table and the columns do not exist) |
+| 2026-12-01 | Step B: browser check, local development server, signed in as the test student and the test administrator | The pages were shown **made-up reports by a script in the page; no request for a report, a message or a visit time reached the server, and nothing was written**. Seen: the list with the step line and the two marks; one report with steps, technician, planned visit, messages, history; 360 px and Lithuanian without sideways scrolling; the queue's mark "Student wrote, no answer yet"; "Planned visit" refusing a day in the past and asking before a day to come; "Message to student" asking before sending. Each sign-in of a test account wrote its usual entry to the security event log. An older browser tab had stopped answering after an hour of live reloads; a new tab loaded the page at once |

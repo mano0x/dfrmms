@@ -5,41 +5,55 @@ import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
 import { canEditReport as mayEdit } from "@/lib/access";
-import { CATEGORY_VALUES, firstError, priorityForClassification, reportInputSchema, validatePhoto, type Status } from "@/lib/maintenance";
+import { CATEGORY_VALUES, CLASSIFICATION_VALUES, STATUS_VALUES, type Status } from "@/lib/maintenance";
 import { useReportList } from "@/lib/useReportList";
-import {
-  createReport, editReport, errorMessage, formatDate, formatDateTime, photoUrl, toDate, uploadPhoto,
-  type Report,
-} from "@/lib/reports";
-import { TargetBadge, Timeline } from "@/components/Timeline";
+import { createReport, editReport, errorMessage, photoUrl, uploadPhoto, type Report } from "@/lib/reports";
+import { Timeline } from "@/components/Timeline";
 import { RepairAnswer } from "@/components/RepairAnswer";
 import { EntryChoice, VisitCode } from "@/components/VisitCode";
 import { LocationChoice } from "@/components/LocationChoice";
 import { UrgencyCards } from "@/components/UrgencyCards";
-import { placeLabel, type FaultArea, type LocationType } from "@/lib/fault-location";
+import { ReportSteps, StepsLine } from "@/components/ReportSteps";
+import { ReportMessages } from "@/components/ReportMessages";
+import type { FaultArea } from "@/lib/fault-location";
 import { statusWord, whatHappensNext } from "@/lib/plain-words";
-import { message, type MessageKey } from "@/lib/messages/en";
-import { momentLabel } from "@/lib/queue-words";
+import type { MessageKey } from "@/lib/messages/en";
+import { momentLabel, placeLine, valueWord } from "@/lib/queue-words";
 import { asksAboutEntry, emptyReportForm, reportFormProblem, reportRequest, studentCounts, type ReportFormValues } from "@/lib/report-form";
+import { awaitsAnswerFrom } from "@/lib/report-messages";
+import { visitState } from "@/lib/visit-time";
 import { fetchProfile } from "@/lib/students-client";
 import {
-  Alert, AppShell, CATEGORIES, Card, Detail, EmptyState, Field, FilePicker, Icon,
-  LoadingScreen, PageHeader, PriorityBadge, STATUSES, STATUS_BAR, Spinner,
-  StatusBadge, Tabs, Tag, btn, categoryLabel, cx, inputCls, selectCls,
+  Alert, AppShell, Card, Detail, EmptyState, Field, FilePicker, Icon,
+  LoadingScreen, PageHeader, PriorityBadge, STATUS_BAR, Spinner,
+  StatusBadge, Tabs, Tag, btn, cx, inputCls, selectCls,
 } from "@/components/ui";
-
-// Priority rule shared with the rest of the system (see lib/maintenance.ts).
-const calcPriority = priorityForClassification;
 
 type Notice = { tone: "success" | "error"; text: string } | null;
 
+/** The fields of the edit form, filled from a report. */
+const formOf = (report: Report): ReportFormValues => ({
+  title: report.title,
+  category: report.category,
+  urgency: report.urgency || "normal",
+  location: report.locationType === "shared" ? "shared" : report.locationType === "bed" ? "bed" : "room",
+  area: report.area ?? "",
+  entryAllowed: report.entryAllowed,
+  description: report.description,
+  photo: null,
+});
+
 /**
- * The student's main page. The tab "Report a fault" is the form of Phase 4,
- * Step A (docs/report-form.md): its words come from the language files, the
- * counts are one small row, nothing is chosen for the student in "category"
- * and "how urgent", and the place (dormitory, room, bed) comes from the
- * account. The tab "My reports" and the details of one report are still as
- * before, in English; they are rebuilt in Step B.
+ * The student's main page (Phase 4 of the upgrade). Every word comes from
+ * the language files.
+ *
+ * "Report a fault" is the form of Step A (docs/report-form.md). "My reports"
+ * is Step B (docs/report-tracking.md): the list, and for one report its
+ * steps with the present one marked, the technician and the planned visit,
+ * the messages with the dormitory office, "Is it fixed?" and the history.
+ *
+ * The page decides nothing about access: the server returns only this
+ * student's own reports and checks every change again.
  */
 export default function StudentDashboard() {
   const { user, role, loading, signOut } = useAuth();
@@ -60,13 +74,7 @@ export default function StudentDashboard() {
   const [editing, setEditing] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState("");
-  const [editTitle, setEditTitle] = useState("");
-  const [editCategory, setEditCategory] = useState("electrical");
-  const [editUrgency, setEditUrgency] = useState("normal");
-  const [editEntryAllowed, setEditEntryAllowed] = useState<boolean | null>(null);
-  const [editLocation, setEditLocation] = useState<LocationType>("room");
-  const [editArea, setEditArea] = useState<FaultArea | "">("");
-  const [editDescription, setEditDescription] = useState("");
+  const [editForm, setEditForm] = useState<ReportFormValues>(emptyReportForm);
   const [editPhoto, setEditPhoto] = useState<File | null>(null);
 
   // Name, dormitory and room come from the signed-in user's profile.
@@ -130,55 +138,43 @@ export default function StudentDashboard() {
     setSelectedReport(report);
     setEditing(false);
     setEditError("");
-    setEditTitle(report.title);
-    setEditCategory(report.category);
-    setEditUrgency(report.urgency || "normal");
-    setEditEntryAllowed(report.entryAllowed);
-    setEditLocation(report.locationType === "shared" ? "shared" : report.locationType === "bed" ? "bed" : "room");
-    setEditArea((report.area as FaultArea | null) ?? "");
-    setEditDescription(report.description);
+    setEditForm(formOf(report));
     setEditPhoto(null);
+  };
+
+  /** The page's own copy of a report after the server returned it changed. */
+  const showChanged = (updated: Report) => {
+    list.replace(updated);
+    setSelectedReport(updated);
   };
 
   const handleEditSave = async () => {
     if (!selectedReport || !user || !canEditReport(selectedReport)) {
-      setEditError("This report can no longer be edited.");
+      setEditError(t("mine.edit.gone"));
       return;
     }
-    const parsed = reportInputSchema.safeParse({
-      title: editTitle, category: editCategory, urgency: editUrgency, description: editDescription, entryAllowed: asksAboutEntry(editLocation) && editEntryAllowed === true,
-      location: editLocation, area: editLocation === "shared" ? editArea || null : null,
-    });
-    if (!parsed.success) { setEditError(firstError(parsed)); return; }
-    const photoError = validatePhoto(editPhoto);
-    if (photoError) { setEditError(photoError); return; }
+    // The same checks as on the form for a new report, in the reader's language. The server checks everything again.
+    const problem = reportFormProblem({ ...editForm, photo: editPhoto }, !!bedLetter);
+    if (problem) { setEditError(t(problem)); return; }
 
     setSavingEdit(true);
     setEditError("");
     try {
       const newPhotoId = editPhoto ? await uploadPhoto(editPhoto) : null;
-      const updatedReport = await editReport(selectedReport.id, {
-        ...parsed.data,
-        ...(newPhotoId ? { photoFileId: newPhotoId } : {}),
-      });
-      list.replace(updatedReport);
-      setSelectedReport(updatedReport);
+      const updatedReport = await editReport(selectedReport.id, { ...reportRequest(editForm), ...(newPhotoId ? { photoFileId: newPhotoId } : {}) });
+      showChanged(updatedReport);
       setEditing(false);
       setEditPhoto(null);
     } catch (err) {
       console.error("Report update failed:", err);
-      setEditError(errorMessage(err, "Could not save your changes. Please try again."));
+      setEditError(errorMessage(err, t("mine.edit.failed")));
     } finally {
       setSavingEdit(false);
     }
   };
 
-  // The server has already applied the status filter.
-  const filtered = reports;
-
   // Counts over all of the resident's reports, from the server, whatever filter is set. The four groups add up to the total.
   const counts = studentCounts(list.summary);
-  const stats = { total: counts.total };
   const countByStatus: Record<string, number> = { all: list.summary.total, open: list.summary.open, assigned: list.summary.assigned, "in-progress": list.summary.inProgress, resolved: list.summary.resolved, closed: list.summary.closed };
 
   // Close the details dialog with Escape
@@ -205,6 +201,14 @@ export default function StudentDashboard() {
   // The newest of the student's reports. The list is newest first; while a filter of "My reports" is still being cleared, nothing is shown.
   const latest = filterStatus === "all" && !list.refreshing ? reports[0] ?? null : null;
   const set = <K extends keyof ReportFormValues>(key: K, value: ReportFormValues[K]) => setForm((current) => ({ ...current, [key]: value }));
+  const setEdit = <K extends keyof ReportFormValues>(key: K, value: ReportFormValues[K]) => setEditForm((current) => ({ ...current, [key]: value }));
+
+  const now = new Date();
+  const word = (group: Parameters<typeof valueWord>[1], value: string | null | undefined) => valueWord(messages, group, value);
+  /** What the student chose on the form, in the words of the form's cards. */
+  const choiceWord = (urgency: string) => ((CLASSIFICATION_VALUES as readonly string[]).includes(urgency) ? t(`report.urgency.${urgency}` as MessageKey) : "—");
+  const visit = selectedReport ? visitState(selectedReport, now) : "none";
+  const awaitsVisit = !!selectedReport && (selectedReport.status === "assigned" || selectedReport.status === "in-progress");
 
   return (
     <AppShell
@@ -251,7 +255,7 @@ export default function StudentDashboard() {
           onChange={showTab}
           tabs={[
             { value: "submit", label: t("report.tab.submit"), icon: <Icon.Plus width={16} height={16} /> },
-            { value: "history", label: t("report.tab.mine"), icon: <Icon.Clipboard width={16} height={16} />, count: stats.total },
+            { value: "history", label: t("report.tab.mine"), icon: <Icon.Clipboard width={16} height={16} />, count: counts.total },
           ]}
         />
       </div>
@@ -339,86 +343,94 @@ export default function StudentDashboard() {
       {/* History */}
       {activeTab === "history" && (
         <div className="ui-fade-up">
-          <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter by status">
-            {[{ value: "all", label: "All" }, ...STATUSES.map((s) => ({ value: s.value, label: statusWord(s.value, "student") }))].map((s) => {
+          <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={t("mine.filter.label")}>
+            {[{ value: "all", label: t("mine.filter.all") }, ...STATUS_VALUES.map((value) => ({ value: value as string, label: statusWord(value, "student", messages) }))].map((s) => {
               const on = filterStatus === s.value;
-              const n = countByStatus[s.value] ?? 0;
               return (
                 <button
                   key={s.value}
+                  type="button"
                   onClick={() => setFilterStatus(s.value)}
                   aria-pressed={on}
                   className={cx(
-                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition",
-                    on ? "border-brand bg-brand-soft text-brand-ink" : "border-line bg-surface text-muted hover:text-ink"
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm transition focus:outline-none focus-visible:ring-4 focus-visible:ring-ring",
+                    on ? "border-2 border-ink bg-surface font-semibold text-ink" : "border-line bg-surface font-medium text-ink-2 hover:border-line-strong hover:text-ink"
                   )}
                 >
                   {s.label}
-                  <span className="tabular-nums opacity-70">{n}</span>
+                  <span className="tabular-nums">{countByStatus[s.value] ?? 0}</span>
                 </button>
               );
             })}
           </div>
 
-          {filtered.length === 0 ? (
+          {reports.length === 0 ? (
             <EmptyState
-              title={message(stats.total === 0 ? "empty.reports.mine.title" : "empty.reports.filter.title")}
-              body={message(stats.total === 0 ? "empty.reports.mine.body" : "empty.reports.filter.body")}
+              title={t(counts.total === 0 ? "empty.reports.mine.title" : "empty.reports.filter.title")}
+              body={t(counts.total === 0 ? "empty.reports.mine.body" : "empty.reports.filter.body")}
               action={
-                stats.total === 0 && (
-                  <button onClick={() => setActiveTab("submit")} className={btn.primary}>
-                    <Icon.Plus width={16} height={16} /> Submit your first report
+                counts.total === 0 && (
+                  <button type="button" onClick={() => showTab("submit")} className={btn.primary}>
+                    <Icon.Plus width={16} height={16} /> {t("mine.first")}
                   </button>
                 )
               }
             />
           ) : (
             <ul className="space-y-3">
-              {filtered.map((r) => (
-                <li key={r.id}>
-                  <button
-                    type="button"
-                    onClick={() => openReport(r)}
-                    className={cx(
-                      "group relative flex w-full gap-4 overflow-hidden rounded-xl border border-line bg-surface p-4 pl-5 text-left shadow-card transition hover:border-line-strong hover:shadow-pop focus:outline-none focus-visible:ring-4 focus-visible:ring-ring sm:p-5 sm:pl-6",
-                      "before:absolute before:inset-y-0 before:left-0 before:w-1",
-                      STATUS_BAR[r.status]
-                    )}
-                    aria-label={`View details for ${r.title}`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-semibold text-ink group-hover:text-brand">{r.title}</h3>
-                        <StatusBadge status={r.status} reader="student" />
+              {reports.map((r) => {
+                const planned = visitState(r, now) === "planned";
+                const fromOffice = awaitsAnswerFrom(r, "student");
+                return (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      onClick={() => openReport(r)}
+                      className={cx(
+                        "group relative flex w-full gap-4 overflow-hidden rounded-xl border border-line bg-surface p-4 pl-5 text-left shadow-card transition hover:border-line-strong hover:shadow-pop focus:outline-none focus-visible:ring-4 focus-visible:ring-ring sm:p-5 sm:pl-6",
+                        "before:absolute before:inset-y-0 before:left-0 before:w-1",
+                        STATUS_BAR[r.status]
+                      )}
+                      aria-label={t("mine.open", { title: r.title })}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="break-words font-semibold text-ink">{r.title}</h3>
+                          <StatusBadge status={r.status} reader="student" messages={messages} />
+                        </div>
+                        <p className="mt-1 line-clamp-2 break-words text-sm text-ink-2">{r.description}</p>
+                        <div className="mt-3"><StepsLine report={r} /></div>
+                        {(planned || fromOffice) && (
+                          <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold text-ink">
+                            {planned && <span className="inline-flex items-center gap-1 rounded-md border border-ink px-2 py-0.5"><Icon.Clock width={12} height={12} aria-hidden /> {t("mine.visit.planned", { date: momentLabel(r.visitAt, dates) })}</span>}
+                            {fromOffice && <span className="inline-flex items-center gap-1 rounded-md border border-ink px-2 py-0.5"><Icon.Mail width={12} height={12} aria-hidden /> {t("mine.message.office")}</span>}
+                          </div>
+                        )}
+                        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-2">
+                          <Tag>{word("category", r.category)}</Tag>
+                          <PriorityBadge priority={r.priority} messages={messages} />
+                          <span className="ml-auto">{momentLabel(r.createdAt, dates)}</span>
+                        </div>
                       </div>
-                      <p className="mt-1 line-clamp-2 text-sm text-muted">{r.description}</p>
-                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
-                        <Tag>{categoryLabel(r.category)}</Tag>
-                        <PriorityBadge priority={r.priority} />
-                        <span className="ml-auto">{formatDate(r.createdAt)}</span>
-                      </div>
-                    </div>
-                    {r.photoFileId && (
-                      <img
-                        src={photoUrl(r.photoFileId)}
-                        alt=""
-                        className="hidden h-20 w-20 shrink-0 rounded-lg border border-line object-cover sm:block"
-                      />
-                    )}
-                  </button>
-                </li>
-              ))}
+                      {r.photoFileId && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={photoUrl(r.photoFileId)} alt="" className="hidden h-20 w-20 shrink-0 rounded-lg border border-line object-cover sm:block" />
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
           {list.nextCursor && (
             <div className="mt-4 text-center">
-              <button type="button" className={btn.secondary} disabled={list.loadingMore} onClick={list.loadMore}>Show older reports</button>
+              <button type="button" className={btn.secondary} disabled={list.loadingMore} onClick={list.loadMore}>{t("mine.older")}</button>
             </div>
           )}
         </div>
       )}
 
-      {/* Details dialog */}
+      {/* One report */}
       {selectedReport && (
         <div
           className="fixed inset-0 z-30 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
@@ -434,25 +446,16 @@ export default function StudentDashboard() {
           >
             <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-surface px-5 py-4 sm:px-6">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                  {editing ? "Edit report" : "Report details"}
-                </p>
-                <h2 id="report-details-title" className="mt-1 truncate text-lg font-bold text-ink">
-                  {selectedReport.title}
-                </h2>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">{editing ? t("mine.edit.title") : t("mine.details")}</p>
+                <h2 id="report-details-title" className="mt-1 break-words text-lg font-bold text-ink">{selectedReport.title}</h2>
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 {canEditReport(selectedReport) && !editing && (
                   <button type="button" onClick={() => setEditing(true)} className={btn.secondary}>
-                    <Icon.Edit width={16} height={16} /> Edit
+                    <Icon.Edit width={16} height={16} /> {t("mine.edit")}
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setSelectedReport(null)}
-                  className={btn.ghost}
-                  aria-label="Close report details"
-                >
+                <button type="button" onClick={() => setSelectedReport(null)} className={btn.ghost} aria-label={t("mine.close")}>
                   <Icon.X />
                 </button>
               </div>
@@ -462,132 +465,121 @@ export default function StudentDashboard() {
               {editing ? (
                 <form
                   className="space-y-5"
+                  noValidate
                   onSubmit={(e) => {
                     e.preventDefault();
                     handleEditSave();
                   }}
                 >
-                  <Field label="Title" required htmlFor="edit-title">
-                    <input id="edit-title" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className={inputCls} />
+                  <Field label={t("report.field.title")} required htmlFor="edit-title">
+                    <input id="edit-title" value={editForm.title} onChange={(e) => setEdit("title", e.target.value)} maxLength={120} className={inputCls} />
                   </Field>
-                  <Field label="Category" htmlFor="edit-category">
-                    <select id="edit-category" value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className={selectCls}>
-                      {CATEGORIES.map((c) => (
-                        <option key={c.value} value={c.value}>{c.label}</option>
+                  <Field label={t("report.field.category")} required htmlFor="edit-category">
+                    <select id="edit-category" value={editForm.category} onChange={(e) => setEdit("category", e.target.value)} className={selectCls}>
+                      {CATEGORY_VALUES.map((value) => (
+                        <option key={value} value={value}>{t(`category.${value}` as MessageKey)}</option>
                       ))}
                     </select>
                   </Field>
-                  <UrgencyCards name="edit-urgency" value={editUrgency} onChange={setEditUrgency} />
-                  <LocationChoice name="edit-fault-location" location={editLocation} area={editArea} bedLetter={bedLetter} onLocation={setEditLocation} onArea={setEditArea} />
-                  {asksAboutEntry(editLocation) && <EntryChoice name="edit-entry-allowed" value={editEntryAllowed} onChange={setEditEntryAllowed} />}
-                  <div className="flex items-center gap-2 text-sm text-muted">
-                    New priority: <PriorityBadge priority={calcPriority(editUrgency)} />
-                  </div>
-                  <Field label="Description" required htmlFor="edit-description">
-                    <textarea
-                      id="edit-description"
-                      value={editDescription}
-                      onChange={(e) => setEditDescription(e.target.value)}
-                      rows={5}
-                      className={cx(inputCls, "resize-y")}
-                    />
+                  <UrgencyCards name="edit-urgency" value={editForm.urgency} onChange={(value) => setEdit("urgency", value)} />
+                  <LocationChoice name="edit-fault-location" location={editForm.location} area={editForm.area as FaultArea | ""} bedLetter={bedLetter} onLocation={(value) => setEdit("location", value)} onArea={(value) => setEdit("area", value)} />
+                  {asksAboutEntry(editForm.location) && <EntryChoice name="edit-entry-allowed" value={editForm.entryAllowed} onChange={(value) => setEdit("entryAllowed", value)} />}
+                  <Field label={t("report.field.description")} required htmlFor="edit-description">
+                    <textarea id="edit-description" value={editForm.description} onChange={(e) => setEdit("description", e.target.value)} rows={5} maxLength={2000} className={cx(inputCls, "resize-y")} />
                   </Field>
-                  <Field label="Replace photo">
-                    <FilePicker file={editPhoto} onChange={setEditPhoto} label="Choose a new photo" />
+                  <Field label={t("mine.edit.photo")}>
+                    <FilePicker file={editPhoto} onChange={setEditPhoto} label={t("mine.edit.photo.choose")} />
                   </Field>
                   {editError && <Alert tone="error">{editError}</Alert>}
                   <div className="flex justify-end gap-3 border-t border-line pt-5">
-                    <button
-                      type="button"
-                      onClick={() => { setEditing(false); setEditError(""); }}
-                      className={btn.secondary}
-                      disabled={savingEdit}
-                    >
-                      Cancel
+                    <button type="button" onClick={() => { setEditing(false); setEditError(""); }} className={btn.secondary} disabled={savingEdit}>
+                      {t("mine.edit.cancel")}
                     </button>
                     <button type="submit" disabled={savingEdit} className={btn.primary}>
-                      {savingEdit ? (<><Spinner /> Saving…</>) : "Save changes"}
+                      {savingEdit ? (<><Spinner /> {t("mine.edit.saving")}</>) : t("mine.edit.save")}
                     </button>
                   </div>
                 </form>
               ) : (
                 <>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <StatusBadge status={selectedReport.status} reader="student" />
-                    <PriorityBadge priority={selectedReport.priority} />
-                    <TargetBadge createdAt={toDate(selectedReport.createdAt)} priority={selectedReport.priority} status={selectedReport.status} />
-                    <Tag>{categoryLabel(selectedReport.category)}</Tag>
+                  {/* The steps of the report, with the present one marked (lib/report-steps.ts). */}
+                  <ReportSteps report={selectedReport} />
+
+                  <div className="mt-5 rounded-xl border border-line bg-surface-2/60 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("mine.progress")}</p>
+                    <p className="mt-2 text-sm font-semibold text-ink">{statusWord(selectedReport.status, "student", messages)}</p>
+                    <p className="mt-1 text-sm text-ink-2">
+                      <span className="font-medium text-ink">{t("mine.next")}</span> {whatHappensNext(selectedReport, now, messages, dates)}
+                    </p>
                   </div>
 
-                  {!canEditReport(selectedReport) && (
-                    <p className="mt-3 text-xs text-muted">
-                      Reports can only be edited while they are open and not yet assigned to a technician.
-                    </p>
-                  )}
+                  {!canEditReport(selectedReport) && selectedReport.status === "open" && <p className="mt-3 text-xs text-ink-2">{t("mine.edit.rule")}</p>}
 
                   <dl className="mt-6 grid gap-5 sm:grid-cols-2">
-                    <Detail label="Submitted">{formatDateTime(selectedReport.createdAt)}</Detail>
-                    <Detail label="Location">
-                      {placeLabel(selectedReport)}
-                    </Detail>
-                    <Detail label="Assigned technician">{selectedReport.assignedTo || "Not assigned yet"}</Detail>
-                    <Detail label="Report ID">
-                      <span className="break-all font-mono text-xs text-ink-2">{selectedReport.id}</span>
+                    <Detail label={t("mine.technician")}>{selectedReport.assignedTo || t("mine.technician.none")}</Detail>
+                    {awaitsVisit && (
+                      <Detail label={t("mine.visit")}>
+                        {visit === "planned" && <span className="font-semibold">{momentLabel(selectedReport.visitAt, dates)}</span>}
+                        {visit === "passed" && t("mine.visit.passed", { date: momentLabel(selectedReport.visitAt, dates) })}
+                        {visit === "none" && t("mine.visit.none")}
+                      </Detail>
+                    )}
+                    <Detail label={t("mine.sent")}>{momentLabel(selectedReport.createdAt, dates)}</Detail>
+                    <Detail label={t("mine.place")}>{placeLine(messages, selectedReport)}</Detail>
+                    <Detail label={t("mine.category")}>{word("category", selectedReport.category)}</Detail>
+                    <Detail label={t("mine.urgency")}>
+                      {selectedReport.priorityOverridden
+                        ? t("mine.urgency.changed", { priority: word("priority", selectedReport.priority), choice: choiceWord(selectedReport.urgency) })
+                        : choiceWord(selectedReport.urgency)}
                     </Detail>
                   </dl>
 
                   <div className="mt-6">
-                    <p className="text-xs font-medium uppercase tracking-wide text-muted">Description</p>
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink">{selectedReport.description}</p>
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted">{t("mine.description")}</p>
+                    <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-ink">{selectedReport.description}</p>
                   </div>
 
-                  <div className="mt-6 rounded-xl border border-line bg-surface-2/60 p-4">
-                    <div className="flex items-center gap-2">
-                      <Icon.Wrench width={16} height={16} className="text-muted" />
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted">Maintenance progress</p>
+                  {selectedReport.resolutionNote && (
+                    <div className="mt-6">
+                      <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted"><Icon.Wrench width={14} height={14} aria-hidden /> {t("mine.note")}</p>
+                      <p className="mt-2 whitespace-pre-wrap break-words rounded-lg border border-line-strong bg-surface-2 px-3.5 py-3 text-sm text-ink">{selectedReport.resolutionNote}</p>
                     </div>
-                    <p className="mt-2 text-sm text-ink">
-                      Current status: <span className="font-medium">{statusWord(selectedReport.status, "student")}</span>
-                    </p>
-                    <p className="mt-1.5 text-sm text-ink-2">
-                      <span className="font-medium text-ink">What happens next:</span> {whatHappensNext(selectedReport)}
-                    </p>
-                    <p className="mt-1.5 text-sm text-muted">
-                      {selectedReport.resolutionNote || "No technician notes have been added yet."}
-                    </p>
+                  )}
+
+                  <VisitCode report={selectedReport} onChanged={showChanged} />
+
+                  <RepairAnswer report={selectedReport} onAnswered={showChanged} />
+
+                  {/* Messages with the dormitory office about this report (lib/report-messages.ts). */}
+                  <div className="mt-6 rounded-xl border border-line p-4">
+                    <ReportMessages
+                      key={selectedReport.id}
+                      reportId={selectedReport.id}
+                      reader="student"
+                      closed={selectedReport.status === "closed"}
+                      idPrefix="my-report"
+                      onSent={(at) => showChanged({ ...selectedReport, lastMessageAt: at, lastMessageFrom: "student" })}
+                    />
                   </div>
-
-                  <VisitCode
-                    report={selectedReport}
-                    onChanged={(updated) => {
-                      list.replace(updated);
-                      setSelectedReport(updated);
-                    }}
-                  />
-
-                  <RepairAnswer
-                    report={selectedReport}
-                    onAnswered={(updated) => {
-                      list.replace(updated);
-                      setSelectedReport(updated);
-                    }}
-                  />
 
                   <div className="mt-6">
-                    <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted">History</p>
+                    <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted">{t("mine.history")}</p>
                     <Timeline reportId={selectedReport.id} refreshKey={new Date(selectedReport.updatedAt).getTime()} reader="student" />
                   </div>
 
                   {selectedReport.photoFileId && (
                     <div className="mt-6">
-                      <p className="text-xs font-medium uppercase tracking-wide text-muted">Photo</p>
+                      <p className="text-xs font-medium uppercase tracking-wide text-muted">{t("mine.photo")}</p>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={photoUrl(selectedReport.photoFileId)}
-                        alt={`Photograph for ${selectedReport.title}`}
+                        alt={t("mine.photo.alt", { title: selectedReport.title })}
                         className="mt-2 max-h-80 w-full rounded-xl border border-line bg-surface-2 object-contain"
                       />
                     </div>
                   )}
+
+                  <p className="mt-6 text-xs text-muted">{t("mine.reportId")}: <span className="break-all font-mono">{selectedReport.id}</span></p>
                 </>
               )}
             </div>

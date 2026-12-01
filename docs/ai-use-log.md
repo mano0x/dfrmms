@@ -964,3 +964,44 @@ the declaration as well.
 - The tests run against the live project, and the connection to it from
   the development computer is not reliable. A separate test project is
   still not created.
+
+## 2026-12-01: Phase 4, Step B (my reports, visit time, messages)
+
+**Module:** fault reports, the student's and the administrator's pages.
+
+**What happened**
+
+- The author said "OK, start Step B". The AI read the accepted plan, the
+  upgrade document and the picture of the reports queue in the author's
+  prototype, and wrote the rules first: the steps of a report, the visit
+  time, the messages, the words of the history.
+- The AI chose the details the plan left open and wrote them down as D69:
+  who may write, the limits, what a student sees of the office, when a
+  planned visit ends, what a closed report's steps may claim.
+- It ran the read-only database check, which lists 5 additions. It did not
+  run the set-up: that needs the author's word.
+- Two older unit tests failed after the change. The AI did not delete or
+  weaken them. One showed a real fault of the new text (the same in both
+  languages), and the code was changed. The other counted buttons that had
+  grown from 3 to 5 on purpose; the AI updated that test to name the new
+  buttons and wrote the reason into the module document and D69.
+- One full run of the unit tests ended 723 of 724 on a time limit of an
+  older test. The AI ran that file alone and the whole set again (724 of
+  724) and wrote all three results down.
+- For a look at the pages the AI did not create a report in the live
+  project. It put made-up reports into the page with a script in the
+  browser and says so wherever the check is mentioned.
+- A browser tab stopped answering. Before blaming the new page, the AI
+  loaded the page in a second tab, where it worked at once.
+
+**What the author must be able to say**
+
+- Step B is written and unit-tested. Its server tests are written and not
+  run. No message and no visit time can be stored until the five database
+  additions are made.
+- The browser check used made-up data inside the page. It shows the layout
+  and the words, not that the server stores and returns the right things.
+- Why a message cannot be edited, why its text is not in the notification,
+  and why the student does not see the administrator's name (the three
+  first questions at the end of `docs/report-tracking.md`).
+- The Lithuanian text is a draft nobody has checked.

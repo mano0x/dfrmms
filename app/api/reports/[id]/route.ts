@@ -1,7 +1,7 @@
 import { HttpError, handle, ok, readJson } from "@/lib/server/http";
 import { requireCaller } from "@/lib/server/session";
 import {
-  assignTechnician, confirmRepair, editReport, forDisplay, getReportFor, overridePriority, reportNotFixed, saveNote, setStatus,
+  assignTechnician, confirmRepair, editReport, forDisplay, getReportFor, overridePriority, planVisit, reportNotFixed, saveNote, setStatus,
 } from "@/lib/server/reports";
 import { authoriseEntry, recordNoAccess, startWithoutCode, verifyVisit } from "@/lib/server/visits";
 
@@ -30,6 +30,7 @@ export async function GET(request: Request, { params }: Context) {
  *   { action: "start", mode: "absence" | "emergency" | "shared" }            assigned technician, when that way is open
  *   { action: "no-access", note? }                                           assigned technician, on an assigned report
  *   { action: "authorise-entry", reason }                                    administrator, on an assigned report
+ *   { action: "visit-time", date, time } or { action: "visit-time", clear }  administrator, while a technician is named and the repair is not finished
  */
 export async function PATCH(request: Request, { params }: Context) {
   return handle(async () => {
@@ -63,6 +64,8 @@ export async function PATCH(request: Request, { params }: Context) {
         return ok({ report: await forDisplay(caller, await recordNoAccess(caller, id, body, request)) });
       case "authorise-entry":
         return ok({ report: await forDisplay(caller, await authoriseEntry(caller, id, body, request)) });
+      case "visit-time":
+        return ok({ report: await forDisplay(caller, await planVisit(caller, id, body)) });
       default:
         throw new HttpError(400, "Unknown action.");
     }

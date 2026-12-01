@@ -14,6 +14,7 @@ import { fetchAccommodation } from "@/lib/rooms";
 import { useReportList } from "@/lib/useReportList";
 import { useWide } from "@/lib/useWide";
 import { QueueReport, type QueueTechnician } from "@/components/QueueReport";
+import { awaitsAnswerFrom } from "@/lib/report-messages";
 import { Alert, AppShell, Card, Icon, LoadingScreen, PageHeader, btn, cx, inputCls, selectCls } from "@/components/ui";
 
 /** The order the queue opens in: the most urgent report on top, as in the owner's prototype. */
@@ -233,6 +234,9 @@ export default function ReportsQueueScreen() {
                           <span className="min-w-0 break-words">{r.title}</span>
                         </span>
                         <span className="mt-1 block text-sm text-ink-2">{d.place}</span>
+                        {awaitsAnswerFrom(r, "office") && (
+                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-ink px-1.5 py-0.5 text-xs font-semibold text-ink"><Icon.Mail width={12} height={12} aria-hidden /> {t("queue.unanswered")}</span>
+                        )}
                         <span className="mt-2 block text-sm text-ink">{word("category", r.category)} · {word("priority", r.priority)} · {word("status.staff", r.status)}</span>
                         <span className="mt-0.5 block text-xs text-muted">{d.chose}</span>
                         <span className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -279,6 +283,9 @@ export default function ReportsQueueScreen() {
                               {d.marks.standsOut && <span className="sr-only"> ({t("queue.attention")})</span>}
                             </button>
                             <p className="pb-1 text-xs text-ink-2">{d.place}</p>
+                            {awaitsAnswerFrom(r, "office") && (
+                              <p className="mb-1 inline-flex items-center gap-1 rounded-md border border-ink px-1.5 py-0.5 text-xs font-semibold text-ink"><Icon.Mail width={12} height={12} aria-hidden /> {t("queue.unanswered")}</p>
+                            )}
                           </td>
                           <td className="px-2.5 py-3.5 text-ink">{word("category", r.category)}</td>
                           <td className="px-2.5 py-3.5">

@@ -11,6 +11,8 @@ import {
 import { TargetBadge, Timeline } from "@/components/Timeline";
 import { VisitStart } from "@/components/VisitStart";
 import { isSharedArea, placeShort } from "@/lib/fault-location";
+import { momentLabel } from "@/lib/queue-words";
+import { visitState } from "@/lib/visit-time";
 import {
   Alert, AppShell, EmptyState, Icon, LoadingScreen, PageHeader, PriorityBadge, STATUSES, STATUS_BAR,
   Spinner, StatGrid, StatusBadge, Tabs, Tag, btn, categoryLabel, cx, inputCls, selectCls, selectInlineCls, statusLabel,
@@ -185,6 +187,12 @@ export default function TechnicianDashboard() {
                       {r.assignedTo && (
                         <span className="inline-flex items-center gap-1 rounded-md bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-ink">
                           <Icon.Wrench width={12} height={12} /> {r.assignedTo}
+                        </span>
+                      )}
+                      {/* The time the dormitory office planned for the visit (Phase 4, Step B). The technician sets it in Phase 5. */}
+                      {visitState(r) !== "none" && (
+                        <span className="inline-flex items-center gap-1 rounded-md border border-ink px-2 py-0.5 text-xs font-semibold text-ink">
+                          <Icon.Clock width={12} height={12} aria-hidden /> Planned visit: {momentLabel(r.visitAt)}
                         </span>
                       )}
                     </div>

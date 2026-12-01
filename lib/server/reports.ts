@@ -33,6 +33,8 @@ import { oneAtATime } from "./limiter";
 import { bedProblem, storedBed, storedLocation } from "../fault-location";
 import { NEW_HOURS } from "../admin-today";
 import { recordEvent } from "./events";
+import { canReadMessages } from "../report-messages";
+import { clockToUtc, planEnds, planProblem, timeProblem, visitTimeSchema } from "../visit-time";
 
 
 export type ReportDTO = {
@@ -77,6 +79,11 @@ export type ReportDTO = {
   area: string | null;
   /** The letter of the resident's bed, when the fault is at it. */
   bedLetter: string | null;
+  /** The planned time of the technician's visit (UTC), or null. */
+  visitAt: string | null;
+  /** When the last message about the report was written, and by which side. Sent only to those who may read the messages. */
+  lastMessageAt: string | null;
+  lastMessageFrom: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -94,7 +101,7 @@ export type HistoryDTO = {
 };
 
 export type LogInput = {
-  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access";
+  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned";
   from?: string | null; to?: string | null; note?: string;
 };
 /** Who made a change: a signed-in person, or the system itself (the daily job), which has no role. */
@@ -134,6 +141,9 @@ const toReport = (row: any): ReportDTO => ({
   locationType: row.locationType ?? "room",
   area: row.area ?? null,
   bedLetter: row.bedLetter ?? null,
+  visitAt: row.visitAt ?? null,
+  lastMessageAt: row.lastMessageAt ?? null,
+  lastMessageFrom: row.lastMessageFrom ?? null,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });
@@ -182,8 +192,11 @@ function logRow(transactionId: string, report: { id: string; studentId: string }
 /** Update a report and record what happened, atomically. Returns the updated report. */
 export async function change(report: ReportDTO, actor: Author, changes: Record<string, unknown>, entries: LogInput[], administrators: readonly string[] = [], alongside?: Alongside): Promise<ReportDTO> {
   const now = new Date().toISOString();
+  // A planned visit holds only for the status and the technician it was made for (lib/visit-time.ts). Nothing is written when no time was planned.
+  const next = { status: typeof changes.status === "string" ? changes.status : report.status, assignedToId: "assignedToId" in changes ? (changes.assignedToId as string | null) : report.assignedToId };
+  const kept = !("visitAt" in changes) && planEnds(report, next) ? { ...changes, visitAt: null } : changes;
   // The seven days for the resident's answer start whenever the report is marked as resolved.
-  const data = changes.status === "resolved" ? { ...changes, resolvedAt: now } : changes;
+  const data = kept.status === "resolved" ? { ...kept, resolvedAt: now } : kept;
   const after = { ...report, ...data, autoClosed: false, updatedAt: now } as ReportDTO;
   // The people concerned are told in the same transaction: the change, its history and its messages are saved together.
   const messages = notificationsForChanges(entries, report, after, actor.id, administrators);
@@ -357,8 +370,16 @@ export async function listReports(actor: Actor, filterInput: unknown, page: Page
   return { reports: cut.items.map((r) => forViewer(actor, withCurrentNames(r, names))), nextCursor: cut.nextCursor, summary };
 }
 
-/** The report as this viewer may see it: the rating only for the resident who gave it, the assigned technician and administrators. */
-const forViewer = (viewer: Actor, report: ReportDTO): ReportDTO => (canSeeRating(viewer, report) ? report : { ...report, rating: null });
+/**
+ * The report as this viewer may see it: the rating only for the resident who
+ * gave it, the assigned technician and administrators; the trace of the last
+ * message only for those who may read the messages.
+ */
+const forViewer = (viewer: Actor, report: ReportDTO): ReportDTO => ({
+  ...report,
+  ...(canSeeRating(viewer, report) ? {} : { rating: null }),
+  ...(canReadMessages(viewer, report) ? {} : { lastMessageAt: null, lastMessageFrom: null }),
+});
 
 /** A single report as sent to the pages: with the people's current names, shaped for the viewer. */
 export async function forDisplay(viewer: Actor, report: ReportDTO): Promise<ReportDTO> {
@@ -594,6 +615,30 @@ export async function overridePriority(actor: Actor, reportId: string, body: unk
     priorityOverridden: true,
     priorityReason: parsed.data.reason,
   }, [{ type: "priority", from: report.priority, to: parsed.data.priority, note: parsed.data.reason }]);
+}
+
+/**
+ * Set, move or remove the planned time of the technician's visit. The day
+ * and the time arrive as the dormitory's clock shows them and are stored in
+ * UTC. The student and the technician are told, and the history keeps the
+ * change. Body: { date, time }, or { clear: true } to remove the plan.
+ */
+export async function planVisit(actor: Actor, reportId: string, body: unknown): Promise<ReportDTO> {
+  const report = await getReportFor(actor, reportId);
+  const problem = planProblem(actor, report);
+  if (problem) throw new HttpError(403, problem);
+  if ((body as { clear?: unknown })?.clear === true) {
+    if (!report.visitAt) return report;
+    return change(report, actor, { visitAt: null }, [{ type: "visit-planned", from: report.visitAt, to: null }]);
+  }
+  const parsed = visitTimeSchema.safeParse(body);
+  if (!parsed.success) throw new HttpError(400, firstError(parsed));
+  const at = clockToUtc(parsed.data.date, parsed.data.time);
+  const wrong = timeProblem(at);
+  if (wrong || !at) throw new HttpError(400, wrong ?? "Choose a day and a time.");
+  const visitAt = at.toISOString();
+  if (report.visitAt && new Date(report.visitAt).getTime() === at.getTime()) return report;
+  return change(report, actor, { visitAt }, [{ type: "visit-planned", from: report.visitAt, to: visitAt }]);
 }
 
 export async function saveNote(actor: Actor, reportId: string, note: unknown): Promise<ReportDTO> {

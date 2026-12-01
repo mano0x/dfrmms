@@ -8,6 +8,7 @@ import { prepareImage } from "./image-client";
 import type { HistoryDTO, ReportDTO, ReportPage } from "./server/reports"; // types only - no server code is bundled
 import type { ReportFilter, ReportSummary } from "./report-list";
 import type { CodeView, EntryMode } from "./visit";
+import type { MessageView } from "./report-messages";
 
 export type Report = ReportDTO;
 export type LogEntry = HistoryDTO;
@@ -60,6 +61,20 @@ export const verifyVisit = (reportId: string, code: string) => patch(reportId, {
 export const startWithoutCode = (reportId: string, mode: EntryMode) => patch(reportId, { action: "start", mode });
 export const recordNoAccess = (reportId: string, note: string) => patch(reportId, { action: "no-access", ...(note.trim() ? { note } : {}) });
 export const authoriseEntry = (reportId: string, reason: string) => patch(reportId, { action: "authorise-entry", reason });
+/** The planned time of the visit, typed as the dormitory's clock shows it. */
+export const planVisit = (reportId: string, date: string, time: string) => patch(reportId, { action: "visit-time", date, time });
+export const removeVisitPlan = (reportId: string) => patch(reportId, { action: "visit-time", clear: true });
+
+/* ---------- messages about a report ---------- */
+
+export type ReportMessage = MessageView;
+export type MessageThread = { messages: ReportMessage[]; closed: boolean; more: boolean };
+const messagesUrl = (reportId: string) => `/api/reports/${encodeURIComponent(reportId)}/messages`;
+/** The messages of one report, oldest first, as the server shows them to this user. */
+export const fetchMessages = (reportId: string) => api<MessageThread>(messagesUrl(reportId));
+/** Add a message. It cannot be changed or removed afterwards. */
+export const sendMessage = async (reportId: string, text: string) =>
+  (await api<{ message: ReportMessage }>(messagesUrl(reportId), { method: "POST", body: { text } })).message;
 
 export const fetchTimeline = async (reportId: string) =>
   (await api<{ history: LogEntry[] }>(`/api/reports/${encodeURIComponent(reportId)}/history`)).history;

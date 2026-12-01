@@ -61,7 +61,10 @@ const ROOM_STATUSES = ["available", "under-repair", "closed"];
 const LANGUAGES = ["en", "lt"];
 const VISIT_NOTIFY = ["app", "phone"];
 // "confirmed" and "not-fixed" were added for module B2 (the resident's answer after a repair).
-const LOG_TYPES = ["created", "edited", "status", "assignment", "priority", "note", "confirmed", "not-fixed", "visit-verified", "entered-in-absence", "emergency-entry", "entry-authorised", "no-access"];
+// "visit-planned" was added in Phase 4 of the upgrade (Step B): a visit time was set, moved or removed.
+const LOG_TYPES = ["created", "edited", "status", "assignment", "priority", "note", "confirmed", "not-fixed", "visit-verified", "entered-in-absence", "emergency-entry", "entry-authorised", "no-access", "visit-planned"];
+// Who wrote the last message about a report: the student, or the dormitory office (lib/report-messages.ts).
+const MESSAGE_SIDES = ["student", "office"];
 
 const text = (key, size, required = false) => ({ kind: "varchar", key, size, required });
 const choice = (key, elements, required = false) => ({ kind: "enum", key, elements, required });
@@ -148,6 +151,11 @@ const TABLES = [
       choice("area", NOTICE_AREAS),
       // Phase 4 of the upgrade: the letter of the resident's bed, for a fault "at my bed". Empty for every other report.
       text("bedLetter", 4),
+      // Phase 4, Step B: the planned time of the technician's visit (UTC). Empty when none is planned.
+      date("visitAt"),
+      // Phase 4, Step B: when the last message about this report was written, and by which side. The text is in report_messages.
+      date("lastMessageAt"),
+      choice("lastMessageFrom", MESSAGE_SIDES),
       text("assignedTo", 80),
       text("assignedToId", 36),
       text("resolutionNote", 1000),
@@ -180,6 +188,26 @@ const TABLES = [
     ],
     indexes: [
       { key: "reportId", type: TablesDBIndexType.Key, columns: ["reportId"] },
+    ],
+  },
+  {
+    // Messages about one report between the student who sent it and the
+    // dormitory office (Phase 4, Step B). Added, never changed or removed:
+    // the application has no route that updates or deletes a row.
+    id: "report_messages",
+    name: "Report messages",
+    columns: [
+      text("reportId", 36, true),
+      text("reportOwnerId", 36, true),
+      text("authorId", 36, true),
+      choice("authorRole", ROLES, true),
+      text("text", 1000, true),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "reportId", type: TablesDBIndexType.Key, columns: ["reportId"] },
+      // For the hourly limit: how many messages did this person write in the last hour?
+      { key: "authorId", type: TablesDBIndexType.Key, columns: ["authorId"] },
     ],
   },
   {

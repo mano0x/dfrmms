@@ -118,6 +118,12 @@ and the report's ID.
 | Assign to | A technician from the list, or nobody |
 | Status | One of the statuses the rules allow from the present one |
 
+Since Phase 4, Step B the panel has two more parts
+(`docs/report-tracking.md`): "Planned visit" between "Assign to" and
+"Status" (a day and a time, set or removed after the same question), and
+"Messages" under "Status" (the conversation with the student and the box
+"Message to student", which asks "Yes, send it" before sending).
+
 **Nothing changes with one click.** Each button only puts a question on the
 page ("Change the status from "In progress" to "Resolved"?") with "Yes,
 change it" and "Cancel". Only "Yes, change it" sends the request. The
@@ -132,7 +138,7 @@ page does not:
 | In the prototype | Why not now | Phase |
 |---|---|---|
 | "Resolved this week", "Average time to fix" | Not counted yet | 5 |
-| "Message to student" | Messages are not built | 4, then this box in 5 |
+| "Message to student" | Written in Phase 4, Step B (`docs/report-tracking.md`): the box is in the panel under "Status". It stores nothing until the database additions of that step are made | 4 |
 | "Room history", "See history" | Not built | 5 |
 | "Merge duplicate" | Not built | 5 |
 | "Export list" | Not built | 5 |

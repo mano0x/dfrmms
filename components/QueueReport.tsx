@@ -6,24 +6,28 @@ import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
 import { PRIORITY_VALUES, allowedNextStatuses, priorityForClassification, type Priority, type Status } from "@/lib/maintenance";
 import { momentLabel, placeLine, valueWord } from "@/lib/queue-words";
-import { assignTechnician, changeStatus, errorMessage, overridePriority, photoUrl, type Report } from "@/lib/reports";
+import { assignTechnician, changeStatus, errorMessage, overridePriority, photoUrl, planVisit, removeVisitPlan, type Report } from "@/lib/reports";
+import { VISIT_MAX_DAYS, clockParts, clockToUtc, planObstacle, timeFault, visitState } from "@/lib/visit-time";
+import type { MessageKey } from "@/lib/messages/en";
 import { EntryAuthorise } from "@/components/EntryAuthorise";
+import { ReportMessages } from "@/components/ReportMessages";
 import { Timeline } from "@/components/Timeline";
 import { Alert, Icon, Spinner, btn, cx, inputCls, selectCls } from "@/components/ui";
 
 export type QueueTechnician = { id: string; name: string };
 
 /** A change that waits for the administrator's "yes": what it is, in words, and what it does. */
-type Pending = { where: "status" | "technician" | "urgency"; text: string; apply: () => Promise<Report> };
+type Pending = { where: "status" | "technician" | "urgency" | "visit"; text: string; apply: () => Promise<Report> };
 
 const labelCls = "mb-1.5 block text-sm font-medium text-ink";
 const blockCls = "rounded-xl border border-line p-4";
 
 /**
  * One report of the reports queue, with everything an administrator can
- * change about it today: the urgency (with a reason), the technician and
- * the status. It is shown in the panel beside the list on a wide screen
- * and over the page on a narrow one; the content is the same.
+ * change about it today: the urgency (with a reason), the technician, the
+ * planned time of the visit and the status, and the messages with the
+ * student. It is shown in the panel beside the list on a wide screen and
+ * over the page on a narrow one; the content is the same.
  *
  * Nothing changes with one click. Each change first shows a question
  * ("Yes, change it"); only the answer sends it. The server checks the role
@@ -50,6 +54,10 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
   const [nextTechnician, setNextTechnician] = useState(report.assignedToId ?? "");
   const [nextPriority, setNextPriority] = useState<Priority>((PRIORITY_VALUES as readonly string[]).includes(report.priority) ? (report.priority as Priority) : "low");
   const [reason, setReason] = useState("");
+  // The planned visit: the day and the time as the dormitory's clock shows them. They start at the present plan, if there is one.
+  const planned = report.visitAt ? clockParts(new Date(report.visitAt)) : null;
+  const [visitDay, setVisitDay] = useState(planned?.date ?? "");
+  const [visitTime, setVisitTime] = useState(planned?.time ?? "");
 
   // Run one change; show a message if it fails. The page reads the list and the counts again afterwards.
   const run = async (action: () => Promise<Report>) => {
@@ -60,6 +68,10 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
       setNextStatus("");
       setNextTechnician(updated.assignedToId ?? "");
       if ((PRIORITY_VALUES as readonly string[]).includes(updated.priority)) setNextPriority(updated.priority as Priority);
+      // The fields of the visit follow what the server stored: a change of status or technician removes the plan.
+      const plan = updated.visitAt ? clockParts(new Date(updated.visitAt)) : null;
+      setVisitDay(plan?.date ?? "");
+      setVisitTime(plan?.time ?? "");
       setHistoryVersion((v) => v + 1);
       onChanged(updated);
       return true;
@@ -93,6 +105,13 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
   const waiting = waitingMessage(report);
   const dateLocale = dateLocaleOf(locale);
   const fact = "flex flex-wrap justify-between gap-x-3 gap-y-0.5 py-1.5 text-sm";
+  // The planned visit: what stands in its way, what is planned now, and whether the typed day and time can be sent.
+  const now = new Date();
+  const obstacle = planObstacle(report);
+  const visit = visitState(report, now);
+  const typedVisit = visitDay && visitTime ? clockToUtc(visitDay, visitTime) : null;
+  const visitFault = visitDay && visitTime ? timeFault(typedVisit, now) : null;
+  const sameVisit = !!typedVisit && !!report.visitAt && typedVisit.getTime() === new Date(report.visitAt).getTime();
 
   return (
     <div>
@@ -211,6 +230,60 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
           {confirmation("technician")}
         </div>
 
+        {/* The planned time of the visit. Typed as the dormitory's clock shows it; the server stores it in UTC and tells the student and the technician. */}
+        <div className={blockCls}>
+          <p id={`${titleId}-visit`} className={labelCls}>{t("queue.visit")}</p>
+          <p className="mb-3 text-xs text-muted">
+            {visit === "none" ? t("queue.visit.now.none") : t(visit === "passed" ? "queue.visit.now.passed" : "queue.visit.now", { date: momentLabel(report.visitAt, dateLocale) })}
+          </p>
+          {obstacle ? (
+            <p className="text-sm text-muted">{t(obstacle === "technician" ? "queue.visit.needsTechnician" : "queue.visit.finished")}</p>
+          ) : (
+            <div role="group" aria-labelledby={`${titleId}-visit`}>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label htmlFor={`${titleId}-visit-day`} className="mb-1 block text-xs font-medium text-ink">{t("queue.visit.day")}</label>
+                  <input id={`${titleId}-visit-day`} type="date" value={visitDay} min={clockParts(now).date} onChange={(e) => setVisitDay(e.target.value)} className={inputCls} aria-describedby={`${titleId}-visit-hint`} />
+                </div>
+                <div>
+                  <label htmlFor={`${titleId}-visit-time`} className="mb-1 block text-xs font-medium text-ink">{t("queue.visit.time")}</label>
+                  <input id={`${titleId}-visit-time`} type="time" value={visitTime} onChange={(e) => setVisitTime(e.target.value)} className={inputCls} aria-describedby={`${titleId}-visit-hint`} />
+                </div>
+              </div>
+              <p id={`${titleId}-visit-hint`} className="mt-1 text-xs text-muted">{t("queue.visit.hint")}</p>
+              {visitFault && <p role="alert" className="mt-2 text-sm font-medium text-ink">{t(`queue.visit.wrong.${visitFault}` as MessageKey, { days: VISIT_MAX_DAYS })}</p>}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={cx(btn.secondary, "flex-1")}
+                  disabled={busy || !typedVisit || !!visitFault || sameVisit}
+                  onClick={() => {
+                    const id = report.id, day = visitDay, time = visitTime;
+                    if (!typedVisit) return;
+                    setPending({ where: "visit", text: t("queue.confirm.visit", { date: momentLabel(typedVisit, dateLocale) }), apply: () => planVisit(id, day, time) });
+                  }}
+                >
+                  {t("queue.visit.set")}
+                </button>
+                {report.visitAt && (
+                  <button
+                    type="button"
+                    className={btn.ghost}
+                    disabled={busy}
+                    onClick={() => {
+                      const id = report.id;
+                      setPending({ where: "visit", text: t("queue.confirm.visit.remove", { date: momentLabel(report.visitAt, dateLocale) }), apply: () => removeVisitPlan(id) });
+                    }}
+                  >
+                    {t("queue.visit.remove")}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          {confirmation("visit")}
+        </div>
+
         <div className={blockCls}>
           <label htmlFor={`${titleId}-status`} className={labelCls}>{t("queue.col.status")}</label>
           <p className="mb-3 text-xs text-muted">{t("queue.status.now", { status: word("status.staff", report.status) })}</p>
@@ -238,6 +311,18 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
           {confirmation("status")}
           {report.status === "assigned" && <p className="mt-2 text-xs text-muted">{t("queue.status.visit")}</p>}
         </div>
+      </div>
+
+      {/* Messages with the student about this report. Sending asks "yes" first, like every change in this panel. */}
+      <div className={cx(blockCls, "mt-4")}>
+        <ReportMessages
+          reportId={report.id}
+          reader="office"
+          closed={report.status === "closed"}
+          confirm
+          idPrefix={titleId}
+          onSent={(at) => onChanged({ ...report, lastMessageAt: at, lastMessageFrom: "office" })}
+        />
       </div>
 
       {/* An emergency authorisation to enter the room; shown only when the rule allows one (lib/visit.ts). */}

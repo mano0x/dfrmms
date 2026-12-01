@@ -200,18 +200,18 @@ describe("the layout", () => {
 describe("one report", () => {
   it("FR-UX-31: nothing changes with one click: every change first asks, and only \"Yes, change it\" sends it", () => {
     expect(en["queue.confirm.yes"]).toBe("Yes, change it");
-    // The three buttons only put a question on the page.
-    for (const where of ["urgency", "technician", "status"]) expect(panel, where).toContain(`where: "${where}",`.replace(",", where === "status" ? "," : ","));
-    expect(panel.match(/setPending\(\{/g)).toHaveLength(3);
+    // The buttons only put a question on the page. Since Phase 4, Step B there are five: the two of the planned visit (set, remove) were added.
+    for (const where of ["urgency", "technician", "status", "visit"]) expect(panel, where).toContain(`where: "${where}",`.replace(",", where === "status" ? "," : ","));
+    expect(panel.match(/setPending\(\{/g)).toHaveLength(5);
     // The request itself is sent from one place: the answer to the question.
     expect(panel.match(/run\(pending\.apply\)/g)).toHaveLength(1);
     expect(panel).toContain("onClick={() => run(pending.apply)}>{busy ? <Spinner /> : t(\"queue.confirm.yes\")}");
-    for (const call of ["changeStatus(id, to)", "assignTechnician(id, to || null)", "overridePriority(id, to, why)"]) {
+    for (const call of ["changeStatus(id, to)", "assignTechnician(id, to || null)", "overridePriority(id, to, why)", "planVisit(id, day, time)", "removeVisitPlan(id)"]) {
       expect(panel, call).toContain(call);
       expect(between(panel, "const confirmation", "const word =")).not.toContain(call);
     }
     // No change is sent by the handler of a button directly.
-    expect(panel).not.toMatch(/onClick=\{\(\) => (changeStatus|assignTechnician|overridePriority)\(/);
+    expect(panel).not.toMatch(/onClick=\{\(\) => (changeStatus|assignTechnician|overridePriority|planVisit|removeVisitPlan)\(/);
   });
   it("FR-ADM-10: a change of urgency needs a reason of at least 5 characters, and the button says what it does", () => {
     expect(panel).toContain("disabled={busy || nextPriority === report.priority || reason.trim().length < 5}");

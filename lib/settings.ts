@@ -66,6 +66,17 @@ export const SETTINGS = {
   /** Photo uploads one resident can make in any 24 hours, per kind of photo. */
   photoUploadsPerDay: 20,
 
+  /* ---------------- Messages and the visit time (Phase 4, D69) ---------------- */
+
+  /** The longest message about a report, in characters. The database column holds 1000, so a larger value also needs a step in scripts/appwrite-setup.mjs. */
+  messageMaxLength: 1000,
+  /** Messages one student can send in any 60 minutes, over all their reports. */
+  messagesPerHour: 10,
+  /** Messages one administrator can send in any 60 minutes. */
+  staffMessagesPerHour: 60,
+  /** A visit can be planned at most this many days ahead. */
+  visitPlanMaxDays: 60,
+
   /* ---------------- Proof of a repair visit (D35, D37) ---------------- */
 
   /** Minutes a visit code is valid. */

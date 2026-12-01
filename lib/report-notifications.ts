@@ -11,11 +11,14 @@
  *     never contains an account ID, an e-mail address, the text of a note or
  *     the reason typed for a priority change: those are read on the report
  *     itself, where access is checked again.
+ *   - a message about a report (lib/report-messages.ts) is announced, and
+ *     its text is never put into the announcement.
  */
 import { placeLabel } from "./fault-location";
+import { inVilnius } from "./plain-words";
 
 export type ReportChange = {
-  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access";
+  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned";
   from?: string | null;
   to?: string | null;
 };
@@ -154,7 +157,42 @@ export function notificationsForChanges(
     if (change.type === "no-access") {
       tell(resident, { type: "fault-no-access", title: "The technician could not enter your room", body: `For ${quoted(after.title)}. When you are in, open the report and ask for a visit code.`, link: PAGE.resident });
     }
+    // The planned time of the visit: set, moved (both have a time in `to`) or removed.
+    if (change.type === "visit-planned") {
+      const at = change.to ? new Date(change.to) : null;
+      if (at && !Number.isNaN(at.getTime())) {
+        const when = inVilnius(at);
+        tell(resident, { type: "fault-visit-time", title: change.from ? "The visit for your report was moved" : "A visit time was set for your report", body: `${quoted(after.title)}: ${when}.`, link: PAGE.resident });
+        tell(technician, { type: "fault-visit-time", title: change.from ? "The visit for a report assigned to you was moved" : "A visit time was set for a report assigned to you", body: `${quoted(after.title)} in ${place(after)}: ${when}.`, link: PAGE.technician });
+      } else {
+        tell(resident, { type: "fault-visit-time", title: "The planned visit for your report was cancelled", body: `For ${quoted(after.title)}. No new time is set yet.`, link: PAGE.resident });
+        tell(technician, { type: "fault-visit-time", title: "The planned visit for a report assigned to you was cancelled", body: `${quoted(after.title)} in ${place(after)}. No new time is set yet.`, link: PAGE.technician });
+      }
+    }
     // "edited": a resident can edit only while nobody is assigned and nothing was triaged, so there is nobody to tell.
+  }
+  return out;
+}
+
+/**
+ * Who is told that a message about a report was written. A student's
+ * message goes to every administrator; an administrator's message goes to
+ * the student. The writer is never told, and the text of the message is
+ * never in the notification: it is read on the report, where access is
+ * checked again.
+ */
+export function messageNotifications(report: ReportParties, author: { id: string; role: string | null }, administratorIds: readonly string[] = []): Outgoing[] {
+  const out: Outgoing[] = [];
+  const tell = (userId: string | null | undefined, message: ReportMessage) => {
+    if (!userId || userId === author.id || out.some((o) => o.userId === userId)) return;
+    out.push({ userId, message });
+  };
+  if (author.role === "student") {
+    for (const adminId of administratorIds) {
+      tell(adminId, { type: "fault-message", title: "A student wrote about a report", body: `${place(report)}: ${quoted(report.title)}. Open the report to read the message.`, link: PAGE.admin });
+    }
+  } else {
+    tell(report.studentId, { type: "fault-message", title: "The dormitory office wrote to you", body: `About ${quoted(report.title)}. Open the report to read the message.`, link: PAGE.resident });
   }
   return out;
 }
