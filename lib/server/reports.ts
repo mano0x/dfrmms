@@ -38,6 +38,8 @@ import { NEW_HOURS } from "../admin-today";
 import { recordEvent } from "./events";
 import { canReadMessages } from "../report-messages";
 import { clockToUtc, planEnds, planProblem, timeProblem, visitTimeSchema } from "../visit-time";
+import { MAX_PARTS_PER_DAY, needPartsProblem, partsArrivedProblem, partsEnd, partsInputSchema } from "../parts";
+import { canCallStudent } from "../call-student";
 
 
 export type ReportDTO = {
@@ -99,6 +101,12 @@ export type ReportDTO = {
   reviewedAt: string | null;
   /** The best time for a visit, as the student wrote it in their profile. Sent only to the technician the report is assigned to; null for everybody else. */
   bestVisitTime: string | null;
+  /** When "Need parts" was pressed, while the report still waits for the parts (lib/parts.ts). Null otherwise. */
+  partsNeededAt: string | null;
+  /** What is missing, as the technician wrote it. The student reads it. Null when the report does not wait for parts. */
+  partsNote: string | null;
+  /** True only for the technician of the job, and only when the student asked to be called and has a number stored (lib/call-student.ts). The number is never part of a report. */
+  canCall: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -116,7 +124,7 @@ export type HistoryDTO = {
 };
 
 export type LogInput = {
-  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed";
+  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed" | "parts-needed" | "parts-arrived" | "entry-permission";
   from?: string | null; to?: string | null; note?: string;
 };
 /** Who made a change: a signed-in person, or the system itself (the daily job), which has no role. */
@@ -168,6 +176,9 @@ const toReport = (row: any): ReportDTO => ({
   closedAt: row.closedAt ?? null,
   reviewedAt: row.reviewedAt ?? null,
   bestVisitTime: null,
+  partsNeededAt: row.partsNeededAt ?? null,
+  partsNote: row.partsNote ?? null,
+  canCall: false,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });
@@ -221,6 +232,8 @@ export async function change(report: ReportDTO, actor: Author, changes: Record<s
   const kept: Record<string, unknown> = {
     ...changes,
     ...(!("visitAt" in changes) && planEnds(report, next) ? { visitAt: null } : {}),
+    // A report waits for parts only while it waits for the technician's visit (lib/parts.ts). Nothing is written when it did not wait for parts.
+    ...(!("partsNeededAt" in changes) && partsEnd(report, next.status) ? { partsNeededAt: null, partsNote: null } : {}),
     // A closed report that is opened again no longer has an ending (lib/closing.ts). Nothing is written for a report closed before endings were stored.
     ...reopeningFields(report, next.status),
   };
@@ -417,9 +430,12 @@ export async function listReports(actor: Actor, filterInput: unknown, page: Page
 }
 
 /**
- * For a technician, each of their jobs with the time the student wrote as
- * the best one for a visit (from the student's own profile). Nobody else
- * gets it here. If the profiles cannot be read, the jobs are shown without it.
+ * For a technician, each of their jobs with two things from the student's
+ * own profile: the time the student wrote as the best one for a visit, and
+ * whether "Call student" is offered (the student asked to be called and has
+ * a number stored; lib/call-student.ts). The number itself is not read
+ * here. Nobody else gets either. If the profiles cannot be read, the jobs
+ * are shown without them.
  */
 async function withBestTimes(viewer: Actor, reports: ReportDTO[]): Promise<ReportDTO[]> {
   if (viewer.role !== "technician" || reports.length === 0) return reports;
@@ -427,8 +443,15 @@ async function withBestTimes(viewer: Actor, reports: ReportDTO[]): Promise<Repor
   if (ids.length === 0) return reports;
   try {
     const { rows } = await adminServices().tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.users, queries: [Query.equal("$id", ids), Query.limit(ids.length)] });
-    const best = new Map(rows.map((row) => [row.$id, typeof row.bestVisitTime === "string" && row.bestVisitTime.trim() ? row.bestVisitTime : null]));
-    return reports.map((r) => (canViewReport(viewer, r) ? { ...r, bestVisitTime: best.get(r.studentId) ?? null } : r));
+    const wishes = new Map(rows.map((row) => [row.$id, {
+      best: typeof row.bestVisitTime === "string" && row.bestVisitTime.trim() ? (row.bestVisitTime as string) : null,
+      call: { visitNotify: (row.visitNotify as string | null) ?? null, hasPhone: typeof row.phoneEnc === "string" && row.phoneEnc.length > 0 },
+    }]));
+    return reports.map((r) => {
+      const wish = wishes.get(r.studentId);
+      if (!wish || !canViewReport(viewer, r)) return r;
+      return { ...r, bestVisitTime: wish.best, canCall: canCallStudent(viewer, r, wish.call) };
+    });
   } catch (err) {
     console.error("The students' best visit times could not be read:", (err as { type?: string })?.type ?? "connection failure");
     return reports;
@@ -745,6 +768,51 @@ export async function planVisit(actor: Actor, reportId: string, body: unknown): 
   const visitAt = at.toISOString();
   if (report.visitAt && new Date(report.visitAt).getTime() === at.getTime()) return report;
   return change(report, actor, { visitAt }, [{ type: "visit-planned", from: report.visitAt, to: visitAt }]);
+}
+
+/**
+ * "Need parts" (lib/parts.ts): the technician of a job in progress records
+ * what is missing and when they come again. The report goes back to waiting
+ * for the visit, with the mark and the reason beside it and the new visit
+ * time; the history keeps both, and the student is told. Body: { reason,
+ * date, time }, the day and the time as the dormitory's clock shows them.
+ */
+export async function needParts(actor: Actor, reportId: string, body: unknown, request?: Request): Promise<ReportDTO> {
+  const report = await getReportFor(actor, reportId);
+  const problem = needPartsProblem(actor, report);
+  if (problem) throw new HttpError(403, problem);
+  const parsed = partsInputSchema.safeParse(body);
+  if (!parsed.success) throw new HttpError(400, firstError(parsed));
+  const at = clockToUtc(parsed.data.date, parsed.data.time);
+  const wrong = timeProblem(at);
+  if (wrong || !at) throw new HttpError(400, wrong ?? "Choose a day and a time.");
+
+  // Counting and writing happen one after the other for one report, so two requests sent together cannot both pass the limit.
+  return oneAtATime("parts", reportId, async () => {
+    const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+    const { total } = await adminServices().tablesDB.listRows({
+      ...historyTable,
+      queries: [Query.equal("reportId", reportId), Query.equal("type", "parts-needed"), Query.greaterThan("timestamp", since), Query.limit(1)],
+    });
+    if (total >= MAX_PARTS_PER_DAY) {
+      await recordEvent({ type: "rate-limited", outcome: "refused", actorId: actor.id, actorRole: actor.role, targetType: "parts", targetId: reportId, detail: `More than ${MAX_PARTS_PER_DAY} "need parts" records in 24 hours.` }, request);
+      throw new HttpError(429, `"Need parts" was already recorded ${MAX_PARTS_PER_DAY} times for this report in 24 hours. Please contact the dormitory office.`);
+    }
+    const now = new Date().toISOString();
+    const visitAt = at.toISOString();
+    return change(report, actor, { status: "assigned", partsNeededAt: now, partsNote: parsed.data.reason, visitAt }, [
+      { type: "parts-needed", from: report.status, to: "assigned", note: parsed.data.reason },
+      { type: "visit-planned", from: report.visitAt, to: visitAt },
+    ]);
+  });
+}
+
+/** "Parts arrived": the technician of a job that waits for parts says so. The mark is removed, the visit time stays, and the student is told. */
+export async function partsArrived(actor: Actor, reportId: string): Promise<ReportDTO> {
+  const report = await getReportFor(actor, reportId);
+  const problem = partsArrivedProblem(actor, report);
+  if (problem) throw new HttpError(403, problem);
+  return change(report, actor, { partsNeededAt: null, partsNote: null }, [{ type: "parts-arrived" }]);
 }
 
 export async function saveNote(actor: Actor, reportId: string, note: unknown): Promise<ReportDTO> {

@@ -165,6 +165,10 @@ export function QueueReport({ report, technicians, onChanged, onClose, titleId }
         {report.reviewedAt && (
           <div className={fact}><dt className="text-ink-2">{t("queue.checked")}</dt><dd className="text-right font-medium text-ink">{momentLabel(report.reviewedAt, dateLocale)}</dd></div>
         )}
+        {/* The technician needs a part: the report waits for the next visit (lib/parts.ts). */}
+        {report.status === "assigned" && report.partsNeededAt && (
+          <div className={fact}><dt className="text-ink-2">{t("queue.parts")}</dt><dd className="min-w-0 break-words text-right font-medium text-ink">{t("queue.parts.value", { date: momentLabel(report.partsNeededAt, dateLocale), reason: report.partsNote || "—" })}</dd></div>
+        )}
         {shared && (
           <div className={fact}>
             <dt className="text-ink-2">{t("queue.joined")}</dt>

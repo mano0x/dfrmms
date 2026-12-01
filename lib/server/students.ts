@@ -126,6 +126,9 @@ function readSecret(stored: string | null | undefined, context: string): string 
     return null;
   }
 }
+/** The telephone number stored for a student's profile row, readable, or null. For the technician's "Call student" (lib/server/call-student.ts), which logs the look before it uses this. */
+export const storedPhoneOf = (row: { $id: string; phoneEnc?: string | null }): string | null => readSecret(row.phoneEnc, phoneContext(row.$id));
+
 const readEmergency = (row: Row): EmergencyContact | null => {
   const text = readSecret(row.emergencyEnc, emergencyContext(row.$id));
   if (!text) return null;

@@ -108,7 +108,13 @@ export const closingKey = (kind: CloseKind | null, reader: "student" | "staff"):
 /**
  * The word for the status of a report as people read it: "rejected" for a
  * rejected one, "checked" for a new report the warden has checked (Phase
- * 5, lib/review.ts), otherwise the stored status.
+ * 5, lib/review.ts), "waiting-parts" for a report that waits for the
+ * technician's visit because a part is missing (lib/parts.ts), otherwise
+ * the stored status.
  */
-export const shownStatus = (report: Ended & { reviewedAt?: string | null }): string =>
-  isRejected(report) ? "rejected" : report.status === "open" && report.reviewedAt ? "checked" : report.status;
+export const shownStatus = (report: Ended & { reviewedAt?: string | null; partsNeededAt?: string | null }): string => {
+  if (isRejected(report)) return "rejected";
+  if (report.status === "open" && report.reviewedAt) return "checked";
+  if (report.status === "assigned" && report.partsNeededAt) return "waiting-parts";
+  return report.status;
+};

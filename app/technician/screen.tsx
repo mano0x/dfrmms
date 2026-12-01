@@ -8,11 +8,14 @@ import { JOB_VIEWS, jobCounts, jobIsOverdue, jobViewFilter, nextStep, type JobVi
 import { dateLocaleOf } from "@/lib/locale";
 import type { MessageKey } from "@/lib/messages/en";
 import { momentLabel, placeLine, valueWord } from "@/lib/queue-words";
+import { isWaitingForParts } from "@/lib/parts";
 import { awaitsAnswerFrom } from "@/lib/report-messages";
 import { changeStatus, errorMessage, photoUrl, saveResolutionNote, type Report } from "@/lib/reports";
 import { useReportList } from "@/lib/useReportList";
 import { planObstacle, visitState } from "@/lib/visit-time";
 import { ReportMessages } from "@/components/ReportMessages";
+import { CallStudent } from "@/components/CallStudent";
+import { JobParts } from "@/components/JobParts";
 import { Timeline } from "@/components/Timeline";
 import { VisitPlan } from "@/components/VisitPlan";
 import { VisitStart } from "@/components/VisitStart";
@@ -39,6 +42,10 @@ const NOTE_MAX = 1000;
  *
  * "Mark as done", "Take back", the visit time and a message first ask
  * "yes". The server checks the person and the rule again for every change.
+ *
+ * Second part of Step B (docs/technician-parts.md): "Need parts" and "Parts
+ * arrived" (components/JobParts.tsx), and "Call student" when the student
+ * asked to be called (components/CallStudent.tsx).
  */
 export default function TechnicianJobs() {
   const { user, role, loading, signOut } = useAuth();
@@ -229,6 +236,20 @@ export default function TechnicianJobs() {
 
               {actionError && <div className="mt-4"><Alert tone="error">{actionError}</Alert></div>}
 
+              {/* "Call student": only when the student asked to be called. The number is asked for, and each look is logged. */}
+              {selected.canCall && (
+                <div className="mt-5 rounded-xl border border-line p-4">
+                  <CallStudent key={selected.id} report={selected} />
+                </div>
+              )}
+
+              {/* Waiting for parts: what is missing, and "Parts arrived". */}
+              {isWaitingForParts(selected) && (
+                <div className="mt-5 rounded-xl border-2 border-ink p-4">
+                  <JobParts key={selected.id} report={selected} busy={busy} run={run} />
+                </div>
+              )}
+
               {/* The planned visit: the technician sets and moves the time of their own job. */}
               {planObstacle(selected) === null && (
                 <div className="mt-5 rounded-xl border border-line p-4">
@@ -301,6 +322,13 @@ export default function TechnicianJobs() {
                           {t("job.back.mark")}
                         </button>
                       </>
+                    )}
+
+                    {/* While the work is in progress: a part is missing. The job then waits for the next visit. */}
+                    {step === "done" && (
+                      <div className="mt-5 border-t border-line pt-4">
+                        <JobParts key={selected.id} report={selected} busy={busy} run={run} />
+                      </div>
                     )}
 
                     {/* The change waits for "yes". Nothing is sent before it. */}

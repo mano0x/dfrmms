@@ -181,7 +181,7 @@ export default function ProfileScreen() {
                 <Field label={t("profile.visit.bestTime")} htmlFor="visit-time" hint={t("profile.visit.bestTime.hint")}>
                   <input id="visit-time" value={bestTime} onChange={(e) => setBestTime(e.target.value)} maxLength={80} className={inputCls} />
                 </Field>
-                <Field label={t("profile.visit.notify")} htmlFor="visit-notify">
+                <Field label={t("profile.visit.notify")} htmlFor="visit-notify" hint={t("profile.visit.notify.hint")}>
                   <select id="visit-notify" value={notify} onChange={(e) => setNotify(e.target.value as VisitNotify)} className={selectCls}>
                     {VISIT_NOTIFY_VALUES.map((value) => <option key={value} value={value}>{t(`student.notify.${value}`)}</option>)}
                   </select>

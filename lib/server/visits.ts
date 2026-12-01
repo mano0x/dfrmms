@@ -15,8 +15,8 @@ import { DATABASE_ID, TABLES } from "../appwrite/config";
 import type { Actor } from "../access";
 import { firstError } from "../maintenance";
 import {
-  INVALID_CODE, MAX_CODES_PER_HOUR, CODE_VOID,
-  authoriseProblem, codeExpiry, codeInputSchema, codeProblem, codeState, codeView, entryReasonSchema, issueProblem, issuesAfter,
+  INVALID_CODE, MAX_CODES_PER_HOUR, MAX_ENTRY_CHOICES_PER_DAY, CODE_VOID,
+  authoriseProblem, codeExpiry, codeInputSchema, codeProblem, codeState, codeView, entryChoiceProblem, entryChoiceSchema, entryReasonSchema, issueProblem, issuesAfter,
   judgeAttempt, noAccessInputSchema, noAccessProblem, recentIssues, startInputSchema, startProblem, verifyProblem,
   type CodeView, type StoredCode, type VisitReport,
 } from "../visit";
@@ -232,6 +232,42 @@ export async function recordNoAccess(actor: Actor, reportId: string, body: unkno
       throw new HttpError(429, `"No access" was already recorded ${MAX_NO_ACCESS_PER_DAY} times for this report in 24 hours. Please contact an administrator.`);
     }
     return change(report, actor, {}, [{ type: "no-access", note: parsed.data.note || undefined }]);
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* The student: may the technician enter without me?                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The student who sent a report about their room says, on that report,
+ * whether the technician may enter without them (decision D72). Only that
+ * student, and only while the report waits for the technician's visit. The
+ * history keeps every change and the technician is told. Sending the value
+ * the report already has changes nothing and writes nothing.
+ * Body: { allowed: true | false }.
+ */
+export async function setEntryChoice(actor: Actor, reportId: string, body: unknown, request?: Request): Promise<ReportDTO> {
+  const report = await getReportFor(actor, reportId);
+  const problem = entryChoiceProblem(actor, visitOf(report));
+  if (problem) throw new HttpError(403, problem);
+  const parsed = entryChoiceSchema.safeParse(body);
+  if (!parsed.success) throw new HttpError(400, firstError(parsed));
+  const { allowed } = parsed.data;
+  if (report.entryAllowed === allowed) return report;
+
+  // Counting and writing happen one after the other for one report, so two requests sent together cannot both pass the limit.
+  return oneAtATime("entry-choice", reportId, async () => {
+    const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+    const { total } = await adminServices().tablesDB.listRows({
+      ...historyTable,
+      queries: [Query.equal("reportId", reportId), Query.equal("type", "entry-permission"), Query.greaterThan("timestamp", since), Query.limit(1)],
+    });
+    if (total >= MAX_ENTRY_CHOICES_PER_DAY) {
+      await recordEvent({ type: "rate-limited", outcome: "refused", actorId: actor.id, actorRole: actor.role, targetType: "entry-choice", targetId: reportId, detail: `More than ${MAX_ENTRY_CHOICES_PER_DAY} changes of the entry permission in 24 hours.` }, request);
+      throw new HttpError(429, `This was already changed ${MAX_ENTRY_CHOICES_PER_DAY} times for this report in 24 hours. Please write to the dormitory office.`);
+    }
+    return change(report, actor, { entryAllowed: allowed }, [{ type: "entry-permission", from: report.entryAllowed ? "allowed" : "not-allowed", to: allowed ? "allowed" : "not-allowed" }]);
   });
 }
 

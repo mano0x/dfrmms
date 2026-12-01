@@ -90,6 +90,15 @@ export const SETTINGS = {
   /** How often "nobody was there" can be recorded for one report in any 24 hours. */
   noAccessPerDay: 3,
 
+  /* ---------------- The technician's job (Phase 5, Step B, D75) ---------------- */
+
+  /** How often "Need parts" can be recorded for one report in any 24 hours. */
+  partsRequestsPerDay: 3,
+  /** How often a student can change "The technician may enter without me" on one report in any 24 hours. Each change tells the technician. */
+  entryChoicesPerDay: 6,
+  /** How often one technician can look at students' telephone numbers ("Call student") in any 60 minutes. Every look is logged. */
+  phoneLooksPerHour: 10,
+
   /* ---------------- Students and profiles (Phase 3, D63) ---------------- */
 
   /** Students all administrators together can add in any 60 minutes. Far above normal use; it stops a runaway script or a stolen session. */

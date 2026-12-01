@@ -1,9 +1,9 @@
 import { HttpError, handle, ok, readJson } from "@/lib/server/http";
 import { requireCaller } from "@/lib/server/session";
 import {
-  assignTechnician, confirmRepair, editReport, forDisplay, getReportFor, overridePriority, planVisit, rejectReport, reportNotFixed, saveNote, setStatus,
+  assignTechnician, confirmRepair, editReport, forDisplay, getReportFor, needParts, overridePriority, partsArrived, planVisit, rejectReport, reportNotFixed, saveNote, setStatus,
 } from "@/lib/server/reports";
-import { authoriseEntry, recordNoAccess, startWithoutCode, verifyVisit } from "@/lib/server/visits";
+import { authoriseEntry, recordNoAccess, setEntryChoice, startWithoutCode, verifyVisit } from "@/lib/server/visits";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -32,6 +32,9 @@ export async function GET(request: Request, { params }: Context) {
  *   { action: "no-access", note? }                                           assigned technician, on an assigned report
  *   { action: "authorise-entry", reason }                                    administrator, on an assigned report
  *   { action: "visit-time", date, time } or { action: "visit-time", clear }  administrator or the technician of the report, while the repair is not finished
+ *   { action: "need-parts", reason, date, time }                             technician of the report, while the work is in progress
+ *   { action: "parts-arrived" }                                              technician of the report, while it waits for parts
+ *   { action: "entry-permission", allowed }                                  resident (owner), for a fault in their room, while it waits for the visit
  */
 export async function PATCH(request: Request, { params }: Context) {
   return handle(async () => {
@@ -69,6 +72,12 @@ export async function PATCH(request: Request, { params }: Context) {
         return ok({ report: await forDisplay(caller, await authoriseEntry(caller, id, body, request)) });
       case "visit-time":
         return ok({ report: await forDisplay(caller, await planVisit(caller, id, body)) });
+      case "need-parts":
+        return ok({ report: await forDisplay(caller, await needParts(caller, id, body, request)) });
+      case "parts-arrived":
+        return ok({ report: await forDisplay(caller, await partsArrived(caller, id)) });
+      case "entry-permission":
+        return ok({ report: await forDisplay(caller, await setEntryChoice(caller, id, body, request)) });
       default:
         throw new HttpError(400, "Unknown action.");
     }

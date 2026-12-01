@@ -229,9 +229,10 @@ describe("one report", () => {
   });
   it("FR-ADM-10: only what works today is on the page; what the prototype shows beyond that is left out", () => {
     // Built since this test was written, and so no longer in the list: "Message to student" (Phase 4, Step B: the box is the
-    // component ReportMessages) and "Rejected" (Phase 4, Step D: rejecting a report with a reason).
+    // component ReportMessages), "Rejected" (Phase 4, Step D: rejecting a report with a reason) and "Waiting for parts"
+    // (Phase 5, Step B, second part: the technician's "Need parts"; the panel shows it, its words are in the language files).
     for (const text of [screen, panel]) {
-      expect(text).not.toMatch(/Export list|Merge duplicate|Save and notify|External contractor|Waiting for parts|Room history|See history|Average time|Resolved this week/i);
+      expect(text).not.toMatch(/Export list|Merge duplicate|Save and notify|External contractor|Room history|See history|Average time|Resolved this week/i);
     }
     // The list page has no text box. The panel has exactly one: the reason for closing or rejecting a report.
     expect(screen).not.toMatch(/<textarea/);
@@ -239,7 +240,7 @@ describe("one report", () => {
     expect(panel).toContain("<textarea id={`${titleId}-close-reason`}");
     expect(panel).toContain("<ReportMessages");
     for (const key of Object.keys(en).filter((k) => k.startsWith("queue."))) {
-      expect(en[key as MessageKey], key).not.toMatch(/\bexport\b|\bmerge\b|contractor|waiting for parts|average time/i); // "Emergencies" contains "merge", so whole words
+      expect(en[key as MessageKey], key).not.toMatch(/\bexport\b|\bmerge\b|contractor|average time/i); // "Emergencies" contains "merge", so whole words
     }
   });
 });

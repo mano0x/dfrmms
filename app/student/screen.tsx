@@ -24,6 +24,7 @@ import { asksAboutEntry, emptyReportForm, reportFormProblem, reportRequest, stud
 import { awaitsAnswerFrom } from "@/lib/report-messages";
 import { closingKey, isRejected, type CloseKind } from "@/lib/closing";
 import { isChecked } from "@/lib/review";
+import { isWaitingForParts } from "@/lib/parts";
 import { AUTO_CLOSE_DAYS } from "@/lib/confirmation";
 import { visitState } from "@/lib/visit-time";
 import { fetchProfile } from "@/lib/students-client";
@@ -228,7 +229,7 @@ export default function StudentDashboard() {
   /** What the student chose on the form, in the words of the form's cards. */
   const choiceWord = (urgency: string) => ((CLASSIFICATION_VALUES as readonly string[]).includes(urgency) ? t(`report.urgency.${urgency}` as MessageKey) : "—");
   /** The status of a report in the student's words; a rejected report reads "Rejected" (lib/closing.ts). */
-  const statusFor = (r: Report) => (isRejected(r) ? t("status.resident.rejected") : statusWord(r.status, "student", messages));
+  const statusFor = (r: Report) => (isRejected(r) ? t("status.resident.rejected") : isWaitingForParts(r) ? t("status.resident.waiting-parts") : statusWord(r.status, "student", messages));
   const visit = selectedReport ? visitState(selectedReport, now) : "none";
   const awaitsVisit = !!selectedReport && (selectedReport.status === "assigned" || selectedReport.status === "in-progress");
 
@@ -422,7 +423,7 @@ export default function StudentDashboard() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="break-words font-semibold text-ink">{r.title}</h3>
-                          <StatusBadge status={r.status} reader="student" messages={messages} label={isRejected(r) ? t("status.resident.rejected") : undefined} />
+                          <StatusBadge status={r.status} reader="student" messages={messages} label={isRejected(r) ? t("status.resident.rejected") : isWaitingForParts(r) ? t("status.resident.waiting-parts") : undefined} />
                         </div>
                         <p className="mt-1 line-clamp-2 break-words text-sm text-ink-2">{r.description}</p>
                         <div className="mt-3"><StepsLine report={r} /></div>
@@ -556,6 +557,13 @@ export default function StudentDashboard() {
                     </p>
                     {/* The warden of the dormitory has looked at the report and found a real fault (lib/review.ts). */}
                     {isChecked(selectedReport) && <p className="mt-1 text-sm text-ink-2">{t("mine.checked")}</p>}
+                    {/* The technician needs a part: since when, and what is missing as the technician wrote it (lib/parts.ts). */}
+                    {isWaitingForParts(selectedReport) && (
+                      <>
+                        <p className="mt-2 text-sm text-ink-2">{t("mine.parts.since", { date: momentLabel(selectedReport.partsNeededAt, dates) })}</p>
+                        {selectedReport.partsNote && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink">{t("mine.parts.reason", { reason: selectedReport.partsNote })}</p>}
+                      </>
+                    )}
                   </div>
 
                   {/* How the report ended, when somebody other than the student ended it: who, and the reason the office gave (lib/closing.ts). */}

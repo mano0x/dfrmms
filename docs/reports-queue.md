@@ -142,7 +142,7 @@ page does not:
 | "Room history", "See history" | Not built | 5 |
 | "Merge duplicate" | Not built | 5 |
 | "Export list" | Not built | 5 |
-| Status "Waiting for parts" | Does not exist yet | 5 |
+| Status "Waiting for parts" | Written in Phase 5, Step B, second part (`docs/technician-parts.md`): the technician's "Need parts". The list and the panel show it, with what is missing. It is stored as assigned with a mark. No filter for it yet | 5 |
 | "Rejected" | Written in Phase 4, Step D (`docs/closing.md`): one more line in the list of statuses, with a reason. It is stored as closed with the kind "rejected" | 4 |
 | Number of jobs beside each technician; only technicians of the right trade, dormitory and not on leave | Not counted; trades and leave belong to Staff | 5, with 6 (parked) |
 | "External contractor" | Staff | 6 (parked) |

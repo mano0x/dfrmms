@@ -54,6 +54,8 @@ export type Progress = {
   assignedTo?: string | null;
   locationType?: string | null;
   area?: string | null;
+  /** Set while the report waits for the technician's visit because a part is missing (lib/parts.ts). */
+  partsNeededAt?: string | null;
 };
 
 /**
@@ -71,7 +73,10 @@ export function whatHappensNext(report: Progress, now: Date = new Date(), messag
       first = say("next.open");
       break;
     case "assigned":
-      first = say(isSharedArea(report) ? "next.assigned.shared" : "next.assigned.room", { technician });
+      // A report that waits for parts says so; otherwise the technician's first visit is still to come.
+      first = report.partsNeededAt
+        ? say(isSharedArea(report) ? "next.waiting-parts.shared" : "next.waiting-parts.room", { technician })
+        : say(isSharedArea(report) ? "next.assigned.shared" : "next.assigned.room", { technician });
       break;
     case "in-progress":
       first = say("next.in-progress");

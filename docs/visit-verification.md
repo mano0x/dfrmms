@@ -54,7 +54,7 @@ Work starts only through one of four ways. All rules are in `lib/visit.ts`.
 | Way | Needs | History entry |
 |-----|-------|---------------|
 | Visit code | The resident's code, typed by the assigned technician | `visit-verified` |
-| Entry in absence | The resident said yes to "may a technician enter in your absence?" when reporting | `entered-in-absence` |
+| Entry in absence | The resident said yes to "may a technician enter in your absence?" when reporting. Since Phase 5, Step B, second part, the resident can also say yes later, on the report, and take it back, while it waits for the visit (FR-TEC-10, `docs/technician-parts.md`) | `entered-in-absence` |
 | Emergency entry | An administrator authorised it for this report, with a reason | `entry-authorised`, then `emergency-entry` |
 | Shared area | The fault is not in a room | `status` |
 

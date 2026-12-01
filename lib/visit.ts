@@ -15,6 +15,11 @@
  *
  * If none of them is open, the technician records "no access" and the report
  * stays assigned.
+ *
+ * The second door is the student's own choice. They make it when they send
+ * the report and, since Phase 5 (Step B, decision D72), they can change it
+ * on the report while it waits for the technician's visit: "The technician
+ * may enter without me". Nobody else can change it.
  */
 import { z } from "zod";
 import type { Actor } from "./access";
@@ -171,6 +176,33 @@ export function noAccessProblem(actor: Actor, report: VisitReport): string | nul
   if (!awaitsVisit(report)) return "This report is not waiting for a visit.";
   return null;
 }
+
+/* ------------------------------------------------------------------ */
+/* The student's choice: may the technician enter without me?          */
+/* ------------------------------------------------------------------ */
+
+/** How often the choice can be changed on one report in any 24 hours. */
+export const MAX_ENTRY_CHOICES_PER_DAY = SETTINGS.entryChoicesPerDay;
+
+export const entryChoiceSchema = z.object({
+  allowed: z.boolean({ message: "Say whether the technician may enter without you." }),
+});
+
+/**
+ * Why this person cannot change whether the technician may enter the room
+ * without them, or null. Only the student who sent the report, for that one
+ * report, about a room, and only while a technician is assigned and work has
+ * not started: once the technician is in, there is nothing left to allow.
+ */
+export function entryChoiceProblem(actor: Actor, report: VisitReport): string | null {
+  if (!isOwner(actor, report)) return "Only the resident who reported the fault can say whether the technician may enter without them.";
+  if (!needsCode(report)) return "This fault is in a shared area, not in your room. There is nothing to allow.";
+  if (!awaitsVisit(report)) return "This can be changed only while a technician is assigned and work has not started.";
+  return null;
+}
+
+/** Whether the report's page offers the switch to this person. The server decides again for every change. */
+export const canChooseEntry = (actor: Actor, report: VisitReport): boolean => entryChoiceProblem(actor, report) === null;
 
 /** Why this person cannot authorise emergency entry, or null. Only an administrator, only while a technician waits to start. */
 export function authoriseProblem(actor: Actor, report: VisitReport): string | null {

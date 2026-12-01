@@ -292,9 +292,10 @@ at all: a screen reader.
   test accounts and reports that were removed afterwards.
 - The ten server test files passed in two runs, not in one. The thirteen
   other server test files were not run.
-- **Not built yet (the second part of Step B):** "Need parts" and "Parts
-  arrived"; the student's switch "The technician may enter without me";
-  "Call student".
+- **The second part of Step B** ("Need parts" and "Parts arrived"; the
+  student's switch "The technician may enter without me"; "Call student")
+  was written later on 2026-12-01: `docs/technician-parts.md`. It is not
+  in the database and not on the live site yet.
 - Not built: a photo before and after the repair (FR-16, part of
   FR-UX-14).
 - The technician's page does not show how many students joined a report

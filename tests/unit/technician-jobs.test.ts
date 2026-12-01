@@ -150,7 +150,9 @@ describe("what a job shows", () => {
     const best = between(server, "async function withBestTimes", "\n}\n");
     expect(best).toContain("if (viewer.role !== \"technician\" || reports.length === 0) return reports;");
     expect(best).toContain("tableId: TABLES.users");
-    expect(best).toContain("canViewReport(viewer, r) ? { ...r, bestVisitTime: best.get(r.studentId) ?? null } : r");
+    // Since the second part of Step B the same look-up also says whether "Call student" is offered (tests/unit/technician-parts.test.ts).
+    expect(best).toContain("if (!wish || !canViewReport(viewer, r)) return r;");
+    expect(best).toContain("return { ...r, bestVisitTime: wish.best, canCall: canCallStudent(viewer, r, wish.call) };");
     // If the profiles cannot be read the jobs are still shown, without the time, and nothing personal is logged.
     expect(best).toContain("return reports;\n  }");
     expect(best).toContain("(err as { type?: string })?.type ?? \"connection failure\");");
@@ -338,7 +340,8 @@ describe("the page on a phone and in both languages", () => {
     expect(visitStart).not.toMatch(/>\s*[A-Z][a-z]+ [a-z]+[^<{]*</);
   });
   it("FR-TEC-07: every word made for the page is used, and the dates follow the reader's language", () => {
-    const all = Object.values(files).join("\n");
+    // The page got two more boxes in the second part of Step B: parts, and "Call student" (tests/unit/technician-parts.test.ts).
+    const all = [...Object.values(files), read("components/JobParts.tsx"), read("components/CallStudent.tsx")].join("\n");
     // The names of the views and of the empty lists are put together from the view ("jobs.view.active").
     const viaTemplate = (key: string) => /^jobs\.(view|empty)\./.test(key);
     const own = (Object.keys(en) as MessageKey[]).filter((key) => key.startsWith("jobs.") || key.startsWith("job."));

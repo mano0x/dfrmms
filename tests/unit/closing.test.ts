@@ -238,8 +238,9 @@ describe("a rejected report is a closed report", () => {
     expect(en["status.resident.rejected"]).toBe("Rejected");
     expect(queue.match(/word\("status\.staff", shownStatus\(r\)\)/g)).toHaveLength(2);
     expect(panel).toContain("t(\"queue.status.now\", { status: word(\"status.staff\", shownStatus(report)) })");
-    expect(minePart).toContain("label={isRejected(r) ? t(\"status.resident.rejected\") : undefined}");
-    expect(page).toContain("const statusFor = (r: Report) => (isRejected(r) ? t(\"status.resident.rejected\") : statusWord(r.status, \"student\", messages));");
+    // Since Phase 5, Step B (second part) the same two places also say "Waiting for parts"; "Rejected" still comes first and only for a rejected report.
+    expect(minePart).toContain("label={isRejected(r) ? t(\"status.resident.rejected\") : isWaitingForParts(r) ? t(\"status.resident.waiting-parts\") : undefined}");
+    expect(page).toContain("const statusFor = (r: Report) => (isRejected(r) ? t(\"status.resident.rejected\") : isWaitingForParts(r) ? t(\"status.resident.waiting-parts\") : statusWord(r.status, \"student\", messages));");
   });
   it("FR-REP-24: the row of steps ends in \"Rejected\" for a rejected report, and shows the steps in between as not done", () => {
     expect(stepLabelKey("closed", rejected)).toBe("steps.rejected");

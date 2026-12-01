@@ -18,7 +18,7 @@ import { placeLabel } from "./fault-location";
 import { inVilnius } from "./plain-words";
 
 export type ReportChange = {
-  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed";
+  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed" | "parts-needed" | "parts-arrived" | "entry-permission";
   from?: string | null;
   to?: string | null;
 };
@@ -35,6 +35,10 @@ export type ReportParties = {
   assignedToId: string | null;
   /** The status, when the caller knows it. Needed only to tell the students who joined a report ("Me too") that it changed. */
   status?: string | null;
+  /** Whether the student allows the technician to enter without them. Needed only for what the student is told after "nobody was there". */
+  entryAllowed?: boolean | null;
+  /** The planned time of the visit (UTC), when the caller knows it. Needed only for what the student is told when the parts arrived. */
+  visitAt?: string | null;
 };
 
 export type ReportMessage = { type: string; title: string; body: string; link: string };
@@ -90,6 +94,8 @@ export function notificationsForChanges(
   const resident = after.studentId;
   const technician = after.assignedToId;
   const newlyAssigned = changes.some((c) => c.type === "assignment") && !!technician && technician !== before.assignedToId;
+  // "Need parts" moves the report back to waiting for the visit. Whoever joined it reads the reason for the wait, not "with a technician".
+  const waitsForParts = changes.some((c) => c.type === "parts-needed");
   const tell = (userId: string | null | undefined, message: ReportMessage) => {
     // Never the person who made the change, and never twice for one request.
     if (!userId || userId === actorId || out.some((o) => o.userId === userId)) return;
@@ -153,7 +159,7 @@ export function notificationsForChanges(
       tell(resident, { type: "fault-visit", title: "The technician's visit was verified", body: `Work on ${quoted(after.title)} has started.`, link: PAGE.resident });
     }
     if (change.type === "entered-in-absence") {
-      tell(resident, { type: "fault-entry", title: "A technician entered your room in your absence", body: `For ${quoted(after.title)}. You allowed this when you reported the fault.`, link: PAGE.resident });
+      tell(resident, { type: "fault-entry", title: "A technician entered your room in your absence", body: `For ${quoted(after.title)}. You allowed this on the report.`, link: PAGE.resident });
     }
     if (change.type === "emergency-entry") {
       tell(resident, { type: "fault-entry", title: "A technician entered your room on an emergency authorisation", body: `For ${quoted(after.title)}. Open the report to read the reason.`, link: PAGE.resident });
@@ -163,7 +169,29 @@ export function notificationsForChanges(
       tell(technician, { type: "fault-entry", title: "Emergency entry was authorised for a report assigned to you", body: `${quoted(after.title)} in ${place(after)}. Open the report to read the reason.`, link: PAGE.technician });
     }
     if (change.type === "no-access") {
-      tell(resident, { type: "fault-no-access", title: "The technician could not enter your room", body: `For ${quoted(after.title)}. When you are in, open the report and ask for a visit code.`, link: PAGE.resident });
+      // The student who has not allowed entry without them is told that they can, on the report (decision D72).
+      const choice = after.entryAllowed === false ? " You can also open the report and allow the technician to enter without you." : "";
+      tell(resident, { type: "fault-no-access", title: "The technician could not enter your room", body: `For ${quoted(after.title)}. When you are in, open the report and ask for a visit code.${choice}`, link: PAGE.resident });
+    }
+    // The student changed whether the technician may enter without them. Only the technician needs to hear it.
+    if (change.type === "entry-permission") {
+      if (change.to === "allowed") {
+        tell(technician, { type: "fault-entry", title: "The student now allows entry without them", body: `${quoted(after.title)} in ${place(after)}. If nobody is in, you can enter; it is recorded and the student is told.`, link: PAGE.technician });
+      } else {
+        tell(technician, { type: "fault-entry", title: "The student no longer allows entry without them", body: `${quoted(after.title)} in ${place(after)}. The work starts with the student's visit code.`, link: PAGE.technician });
+      }
+    }
+    // A part is missing: the report waits for the next visit. The reason is read on the report, never in the message.
+    if (change.type === "parts-needed") {
+      const planned = changes.find((c) => c.type === "visit-planned")?.to;
+      const at = planned ? new Date(planned) : null;
+      const next = at && !Number.isNaN(at.getTime()) ? ` The next visit is planned for ${inVilnius(at)}.` : "";
+      tell(resident, { type: "fault-parts", title: "The repair of your report waits for parts", body: `${quoted(after.title)}: the technician needs a part.${next} Open the report to read what is missing.`, link: PAGE.resident });
+    }
+    if (change.type === "parts-arrived") {
+      const at = after.visitAt ? new Date(after.visitAt) : null;
+      const next = at && !Number.isNaN(at.getTime()) ? ` The visit is planned for ${inVilnius(at)}.` : " The technician will set a visit time.";
+      tell(resident, { type: "fault-parts", title: "The parts for your repair arrived", body: `For ${quoted(after.title)}.${next}`, link: PAGE.resident });
     }
     // The warden checked a new report: the student sees that somebody has looked at it.
     if (change.type === "reviewed") {
@@ -192,7 +220,8 @@ export function notificationsForChanges(
   // message names the report and its place, never the person who sent it or anybody else who joined.
   if (followerIds.length && before.status && after.status && before.status !== after.status) {
     for (const followerId of followerIds) {
-      tell(followerId, { type: "fault-joined", title: "A report you joined has changed", body: `${quoted(after.title)} in ${place(after)} is now ${FOLLOWER_STATUS[after.status] ?? statusName(after.status)}.`, link: PAGE.resident });
+      const now = waitsForParts ? "waiting for parts" : FOLLOWER_STATUS[after.status] ?? statusName(after.status);
+      tell(followerId, { type: "fault-joined", title: "A report you joined has changed", body: `${quoted(after.title)} in ${place(after)} is now ${now}.`, link: PAGE.resident });
     }
   }
   return out;

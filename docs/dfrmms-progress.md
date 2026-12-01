@@ -395,20 +395,45 @@ is built in two parts; the owner was told when it started. Module document
   in; not tried there as a technician.
 - [ ] The owner looked at the page.
 
-**Step B, second part (B2): not started.** "Need parts" with a reason and
-the next visit time, and "Parts arrived"; the student's switch "The
-technician may enter without me" (D72); "Call student" (D73). It needs
-additions to the database.
+**Step B, second part (B2): written on 2026-12-01.** The owner started it
+with "Yes, start B2". Module document `docs/technician-parts.md`; choices
+D75; requirements FR-TEC-08 to 12.
+
+- [x] Rules as pure functions with unit tests (`lib/parts.ts`,
+  `lib/call-student.ts`, the student's choice in `lib/visit.ts`,
+  `shownStatus` in `lib/closing.ts`; 30 tests in
+  `tests/unit/technician-parts.test.ts`).
+- [x] Server: "Need parts" and "Parts arrived"; the student's switch; the
+  address for "Call student", which logs each look before it answers.
+- [x] Pages: the two new boxes on the technician's job; the switch on the
+  student's report; "Waiting for parts" and the reason on the student's
+  report and in the administrator's panel. English and a Lithuanian draft.
+- [x] Four older unit tests changed on purpose (three files, five
+  places): they quote code or words that changed. None deleted.
+- [x] Looked at in a browser, in English, **with made-up reports put into
+  the page by a script**: "Need parts", "Call student", the student's
+  switch (also at 360 px). Nothing was sent to the server.
+- [x] `tests/api/technician-parts.test.ts` written (17 tests).
+- [x] `docs/technician-parts.md`, `docs/requirements.md`,
+  `docs/data-inventory.md`, `docs/ai-use-log.md`, D75.
+- [ ] Database: two columns (`fault_reports.partsNeededAt`, `partsNote`)
+  and three values in `status_log.type` (`parts-needed`, `parts-arrived`,
+  `entry-permission`). **Not added.** Waits for the owner's word.
+- [ ] Server tests of this step: **not run.**
+- [ ] On the live site.
+- [ ] The owner looked at the pages.
 
 Steps C (the administrator's queue) and D (duplicates): not started.
 
 Exists: the administrator's page "Fault reports"; the technician's work
 queue; the history of a report.
 
-Missing: everything for the warden; both urgencies in one row; a reason for
-changing the urgency; the number of jobs per technician; messages; the
-history of a room; merging duplicates; "Export list"; "Need parts" and
-"Parts arrived"; "Call student".
+Missing (as it was when Phase 5 began; "Need parts", "Parts arrived" and
+"Call student" are written since Step B, second part): everything for the
+warden; both urgencies in one row; a reason for changing the urgency; the
+number of jobs per technician; messages; the history of a room; merging
+duplicates; "Export list"; "Need parts" and "Parts arrived"; "Call
+student".
 
 Not built here, because Phase 6 is parked: offering only technicians with
 the right trade who are not on leave.
@@ -823,3 +848,8 @@ is its own step.
 | 2026-12-01 | Read back after the two runs (numbers only), compared with the numbers taken before | The same: 6 reports (3 resolved, 2 closed, 1 assigned; none of a test account, none assigned to a test technician), 7 history lines, 0 messages, 0 joins, 0 visit codes, 0 limit locks, 2 notifications; the best visit time of the test student empty again (the test set it and put it back, so the profile's time of last change is now 2026-12-01). Security events 58, still 30 by test accounts. The two new entries are not of the tests: "access-refused" without an actor, written by the assistant's own warm-up request to the address of the nightly job without its secret; and one sign-in of a real account during the second run. Neither was removed |
 | 2026-12-01 | The try had passed, so, with the owner's word ("Try, then update"), merged into `main`: `main` on GitHub moved forward from `cf9acf0` to `12bce84`, the tip of `dfrmms-upgrade`; a fast-forward, nothing overwritten. Vercel built and published it | The live site's first page changed at the watcher's third try (under one minute); GitHub shows the Vercel deployment of `12bce84` as completed. **Went live with this:** Phase 5, Step B, first part (a technician sees only their own jobs; "My jobs" for a phone; the technician's visit time and messages) |
 | 2026-12-01 | The live site `https://www.dfrmms.space` checked from outside, without signing in; nothing was changed | Health page: ok, backend ok, both settings and all four secrets "set". The first page 200; `/technician`, `/admin`, `/student`, `/warden/reports` redirect (307). `/api/reports` (also with `active=1&sort=urgent`), one report, its history, its messages, the number who joined, a photo and `/api/notifications` answer 401 without a sign-in; so do a change of a report and a new message. **Not tried on the live site:** signing in as a technician, the page "My jobs", a visit time or a message |
+| 2026-12-01 | Asked "Shall I start Step B2 (parts, the student's switch, "Call student")?" | **The owner: "Yes, start B2"** |
+| 2026-12-01 | Step B2 of Phase 5 written (`docs/technician-parts.md`, D75, FR-TEC-08 to 12) | "Need parts" and "Parts arrived"; the student's switch "The technician may enter without me"; "Call student". "Waiting for parts" is a shown status, stored as assigned with a mark. Nothing of it is in the database |
+| 2026-12-01 | `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build` | Lint: 0 errors. Types: pass. **Unit tests: 848 of 848 in 32 files** (30 new in `tests/unit/technician-parts.test.ts`; four older tests in three files changed on purpose, none deleted). Build: pass |
+| 2026-12-01 | Looked at in a browser, local server, signed in as the test technician and the test student, **with made-up reports put into the page by a script** | Seen in English: the job in progress with "Call student" (button, then the dial link) and "Need parts" (fields, the question, the result: status "Waiting for parts", the reason, "Parts arrived", the new visit time, two history lines); the student's list ("Waiting for parts") and the switch (the question, then "Do not allow entry without me" and a history line), also at 360 px without sideways scrolling. The script answered every request about reports: nothing was sent to the server. **Not seen:** Lithuanian, "Parts arrived" pressed, the administrator's panel. Two sign-ins of test accounts were written to the security log by the look |
+| 2026-12-01 | `tests/api/technician-parts.test.ts` written (17 tests) | **Not run.** It needs the database additions and the owner's word |

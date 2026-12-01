@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { errorMessage, fetchReport, fetchVisitCode, requestVisitCode, toDate, type Report, type VisitCodeView } from "@/lib/reports";
+import { errorMessage, fetchReport, fetchVisitCode, requestVisitCode, setEntryPermission, toDate, type Report, type VisitCodeView } from "@/lib/reports";
 import { Alert, btn } from "@/components/ui";
 import { isSharedArea } from "@/lib/fault-location";
 import { useWords } from "@/lib/LanguageContext";
@@ -51,6 +51,11 @@ export function EntryChoice({ name, value, onChange }: { name: string; value: bo
  * from the server once and is kept only in this component: it is gone when
  * the dialog closes. The server decides again who may ask (lib/visit.ts).
  * The words come from the language files.
+ *
+ * Below the code is the student's switch (Phase 5, Step B, decision D72):
+ * "Allow the technician to enter without me", for this one report, and the
+ * way to take it back, while the report waits for the visit. It first asks.
+ * Only the student who sent the report gets this box at all.
  */
 export function VisitCode({ report, onChanged }: { report: Report; onChanged: (updated: Report) => void }) {
   const { t, locale } = useWords();
@@ -62,6 +67,8 @@ export function VisitCode({ report, onChanged }: { report: Report; onChanged: (u
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [stateFailed, setStateFailed] = useState(false);
+  // The switch waits for "yes" before anything is sent.
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     if (!waiting || shared) return;
@@ -122,6 +129,13 @@ export function VisitCode({ report, onChanged }: { report: Report; onChanged: (u
       if (updated.status === "assigned") setView(await fetchVisitCode(report.id));
     }, "visit.error.report");
 
+  const changeEntry = (allowed: boolean) =>
+    act(async () => {
+      const updated = await setEntryPermission(report.id, allowed);
+      setAsking(false);
+      onChanged(updated);
+    }, "visit.error.switch");
+
   const until = clockTime(view?.expiresAt ? toDate(view.expiresAt) : null, dates);
   const noneLeft = view !== null && view.codesLeftThisHour === 0;
 
@@ -160,10 +174,28 @@ export function VisitCode({ report, onChanged }: { report: Report; onChanged: (u
       </div>
       {noneLeft && <p className="mt-2 text-xs text-muted">{t("visit.noneLeft", { count: MAX_CODES_PER_HOUR })}</p>}
 
-      <p className="mt-4 text-sm text-muted">
-        {t(report.entryAllowed ? "visit.allowed" : "visit.notAllowed")}
-        {report.entryAuthorisedAt && ` ${t("visit.authorised")}`}
-      </p>
+      {/* The student's own choice for this report: may the technician enter when nobody is in? */}
+      <div className="mt-4 border-t border-line pt-4">
+        <h4 id="visit-switch" className="text-sm font-semibold text-ink">{t("visit.switch.title")}</h4>
+        <p className="mt-1 text-sm text-ink-2">
+          {t(report.entryAllowed ? "visit.allowed" : "visit.notAllowed")}
+          {report.entryAuthorisedAt && ` ${t("visit.authorised")}`}
+        </p>
+        {!asking ? (
+          <button type="button" className={`${btn.secondary} mt-3`} disabled={busy} onClick={() => setAsking(true)}>
+            {t(report.entryAllowed ? "visit.switch.withdraw" : "visit.switch.allow")}
+          </button>
+        ) : (
+          <div role="alertdialog" aria-labelledby="visit-switch-confirm" className="mt-3 rounded-lg border-2 border-ink p-3">
+            <p id="visit-switch-confirm" className="text-sm font-semibold text-ink">{t(report.entryAllowed ? "visit.switch.withdraw.confirm" : "visit.switch.allow.confirm")}</p>
+            <p className="mt-1 text-xs text-ink-2">{t(report.entryAllowed ? "visit.switch.withdraw.note" : "visit.switch.allow.note")}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" autoFocus className={btn.primary} disabled={busy} onClick={() => changeEntry(!report.entryAllowed)}>{t("queue.confirm.yes")}</button>
+              <button type="button" className={btn.ghost} disabled={busy} onClick={() => setAsking(false)}>{t("queue.confirm.cancel")}</button>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

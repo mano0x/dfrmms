@@ -18,7 +18,7 @@ export const SECURITY_EVENT_TYPES = [
   "sign-in", "sign-in-failed", "sign-in-locked", "sign-out",
   "account-created", "account-changed", "account-suspended", "account-reactivated", "password-changed", "password-reset",
   "access-refused", "origin-refused", "rate-limited",
-  "identity-viewed", "contact-viewed",
+  "identity-viewed", "contact-viewed", "phone-viewed",
   "allocation-created", "allocation-changed", "reference-data-changed",
   "visit-code-void", "room-entered", "emergency-entry-authorised",
   "job-run",
@@ -44,6 +44,7 @@ export const SECURITY_EVENT_LABEL: Record<SecurityEventType, string> = {
   "rate-limited": "Limit reached",
   "identity-viewed": "Identity of a notice sender viewed",
   "contact-viewed": "Telephone and emergency contact of a student viewed",
+  "phone-viewed": "Telephone number of a student viewed by the technician of their report",
   "allocation-created": "Room allocated",
   "allocation-changed": "Room allocation ended or cancelled",
   "reference-data-changed": "Dormitory, room or room type changed",
@@ -160,9 +161,9 @@ export function eventForAdmin(event: StoredSecurityEvent, names: ReadonlyMap<str
 /**
  * Events a person may read about themself: when someone with special access
  * looked at their data. They learn that it happened, when, and the reason
- * given, but not which administrator it was.
+ * given, but not which administrator or which technician it was.
  */
-export const OWNER_VISIBLE_TYPES: readonly SecurityEventType[] = ["identity-viewed", "contact-viewed"];
+export const OWNER_VISIBLE_TYPES: readonly SecurityEventType[] = ["identity-viewed", "contact-viewed", "phone-viewed"];
 
 export const isVisibleToSubject = (event: Pick<StoredSecurityEvent, "type" | "subjectId">, viewerId: string): boolean =>
   event.subjectId === viewerId && (OWNER_VISIBLE_TYPES as readonly string[]).includes(event.type);
@@ -170,7 +171,9 @@ export const isVisibleToSubject = (event: Pick<StoredSecurityEvent, "type" | "su
 export type OwnSecurityEventView = { id: string; type: string; by: string; detail: string | null; createdAt: string };
 
 export function eventForSubject(event: StoredSecurityEvent): OwnSecurityEventView {
-  return { id: event.id, type: event.type, by: "The dormitory office", detail: event.detail, createdAt: event.createdAt };
+  // A look by a technician ("Call student") is said to be one; everything else was done by the office.
+  const by = event.type === "phone-viewed" ? "The technician of your report" : "The dormitory office";
+  return { id: event.id, type: event.type, by, detail: event.detail, createdAt: event.createdAt };
 }
 
 /* ------------------------------------------------------------------ */

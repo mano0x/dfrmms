@@ -47,6 +47,13 @@ export function describeEntry(e: HistoryLine, reader: Reader, messages: Messages
       return { text: say("history.authorised"), detail: reason };
     case "no-access":
       return { text: say("history.noAccess"), detail: e.note ?? undefined };
+    case "parts-needed":
+      // What is missing, as the technician wrote it. The new visit time has its own entry.
+      return { text: say("history.partsNeeded"), detail: e.note ?? undefined };
+    case "parts-arrived":
+      return { text: say("history.partsArrived") };
+    case "entry-permission":
+      return { text: say(e.to === "allowed" ? "history.entryAllowed" : "history.entryWithdrawn") };
     case "priority":
       return { text: say("history.priority", { from: valueWord(messages, "priority", e.from), to: valueWord(messages, "priority", e.to) }), detail: reason };
     case "visit-planned": {

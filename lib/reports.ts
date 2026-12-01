@@ -79,6 +79,19 @@ export const authoriseEntry = (reportId: string, reason: string) => patch(report
 export const planVisit = (reportId: string, date: string, time: string) => patch(reportId, { action: "visit-time", date, time });
 export const removeVisitPlan = (reportId: string) => patch(reportId, { action: "visit-time", clear: true });
 
+/* ---------- the technician's job: parts, and calling the student ---------- */
+
+/** "Need parts": what is missing, and the day and time of the next visit as the dormitory's clock shows them. */
+export const needParts = (reportId: string, reason: string, date: string, time: string) => patch(reportId, { action: "need-parts", reason, date, time });
+export const partsArrived = (reportId: string) => patch(reportId, { action: "parts-arrived" });
+/** The student's telephone number, for the technician of the job. Each call of this is logged, and the student can see that it happened. */
+export const fetchStudentPhone = async (reportId: string) =>
+  (await api<{ phone: string }>(`/api/reports/${encodeURIComponent(reportId)}/phone`, { method: "POST", body: {} })).phone;
+
+/* ---------- the student's own report: may the technician enter without me? ---------- */
+
+export const setEntryPermission = (reportId: string, allowed: boolean) => patch(reportId, { action: "entry-permission", allowed });
+
 /* ---------- messages about a report ---------- */
 
 export type ReportMessage = MessageView;
