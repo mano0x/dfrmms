@@ -257,6 +257,9 @@ rejection, the notifications. Not tried at all: a screen reader.
   files that were changed for the warden (`roles.test.ts`,
   `report-tracking.test.ts`) were not, and Step B of Phase 4 (22 tests)
   and the other older files have not been run since Step A of Phase 4.
+  (Later on 2026-12-01, with Step B: `report-tracking.test.ts` and seven
+  other older files ran and passed; `roles.test.ts` is still not run.
+  `docs/technician-jobs.md`, section 9.)
 - The warden's list has three views and no search or other filter.
 - The warden cannot take a check back. A report that was checked by
   mistake can still be rejected by the warden while it is new, or closed

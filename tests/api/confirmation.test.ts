@@ -73,10 +73,14 @@ describe("who may answer", () => {
     expect((await patch(student2, id, { action: "not-fixed", reason: REASON })).status).toBe(404);
   });
   it("FR-11: the technician and the administrator cannot answer for the resident", async () => {
-    for (const cookie of [tech1, tech2, admin]) {
+    for (const cookie of [tech1, admin]) {
       expect((await patch(cookie, id, { action: "confirm", rating: 5 })).status).toBe(403);
       expect((await patch(cookie, id, { action: "not-fixed", reason: REASON })).status).toBe(403);
     }
+    // Changed on purpose in Phase 5, Step B: another technician finds no such report (403 before). Missed in the first
+    // round of changes and found by the first run of this file on 2026-12-01.
+    expect((await patch(tech2, id, { action: "confirm", rating: 5 })).status).toBe(404);
+    expect((await patch(tech2, id, { action: "not-fixed", reason: REASON })).status).toBe(404);
   });
   it("SEC-06: a request from another site is refused", async () => {
     expect((await patch(student1, id, { action: "confirm" }, "https://evil.example")).status).toBe(403);

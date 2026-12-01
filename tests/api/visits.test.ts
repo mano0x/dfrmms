@@ -91,10 +91,14 @@ describe("asking for a visit code", () => {
   it("SEC-04: another resident cannot even see the report; staff cannot ask for the code", async () => {
     expect((await ask(student2, codeReport)).status).toBe(404);
     expect((await state(student2, codeReport)).status).toBe(404);
-    for (const cookie of [tech1, tech2, admin]) {
+    for (const cookie of [tech1, admin]) {
       expect((await ask(cookie, codeReport)).status).toBe(403);
       expect((await state(cookie, codeReport)).status).toBe(403);
     }
+    // Changed on purpose in Phase 5, Step B: for a technician it is not assigned to, the report does not exist (403 before).
+    // This and the four places below were missed in the first round of changes and found by the first run on 2026-12-01.
+    expect((await ask(tech2, codeReport)).status).toBe(404);
+    expect((await state(tech2, codeReport)).status).toBe(404);
     await expect(codeRow(codeReport)).rejects.toMatchObject({ code: 404 }); // nothing was made
   });
   it("SEC-06: a request from another site is refused", async () => {
@@ -174,11 +178,12 @@ describe("typing the code in", () => {
     expect((await typeIn(undefined, spare, code)).status).toBe(401);
   });
   it("FR-V: another technician, an administrator and the resident are refused, even with the right code", async () => {
-    for (const cookie of [tech2, admin, student1]) {
+    for (const cookie of [admin, student1]) {
       const res = await typeIn(cookie, spare, code);
       expect(res.status).toBe(403);
       expect(res.data.error).toMatch(/Only the technician assigned/);
     }
+    expect((await typeIn(tech2, spare, code)).status).toBe(404); // another technician: no such report (Phase 5, Step B)
     expect((await typeIn(student2, spare, code)).status).toBe(404);
     expect(await codeRow(spare)).toMatchObject({ attempts: 0, usedAt: null }); // not even counted as a guess
     expect((await row(spare)).status).toBe("assigned");
@@ -290,7 +295,8 @@ describe("entry in the resident's absence", () => {
     expect((await row(locked)).status).toBe("assigned");
   });
   it("FR-V: the permission is for the assigned technician only, and stands for nothing else", async () => {
-    for (const cookie of [tech2, admin, student1]) expect((await patch(cookie, absent, { action: "start", mode: "absence" })).status).toBe(403);
+    for (const cookie of [admin, student1]) expect((await patch(cookie, absent, { action: "start", mode: "absence" })).status).toBe(403);
+    expect((await patch(tech2, absent, { action: "start", mode: "absence" })).status).toBe(404); // another technician: no such report (Phase 5, Step B)
     expect((await patch(student2, absent, { action: "start", mode: "absence" })).status).toBe(404);
     expect((await patch(undefined, absent, { action: "start", mode: "absence" })).status).toBe(401);
     expect((await patch(tech1, absent, { action: "start", mode: "absence" }, "https://evil.example")).status).toBe(403);
@@ -350,7 +356,8 @@ describe("emergency entry", () => {
     expect(res.data.error).toMatch(/has not authorised/);
   });
   it("FR-V: only an administrator authorises it, and only with a reason", async () => {
-    for (const cookie of [tech1, tech2, student1]) expect((await patch(cookie, locked, { action: "authorise-entry", reason: REASON })).status).toBe(403);
+    for (const cookie of [tech1, student1]) expect((await patch(cookie, locked, { action: "authorise-entry", reason: REASON })).status).toBe(403);
+    expect((await patch(tech2, locked, { action: "authorise-entry", reason: REASON })).status).toBe(404); // another technician: no such report (Phase 5, Step B)
     expect((await patch(student2, locked, { action: "authorise-entry", reason: REASON })).status).toBe(404);
     expect((await patch(admin, locked, { action: "authorise-entry", reason: REASON }, "https://evil.example")).status).toBe(403);
     for (const reason of [undefined, "", "leak", "x".repeat(301)]) expect((await patch(admin, locked, { action: "authorise-entry", reason })).status, String(reason)).toBe(400);
@@ -374,7 +381,8 @@ describe("emergency entry", () => {
     expect((await patch(admin, locked, { action: "authorise-entry", reason: REASON })).status).toBe(403); // already authorised
   });
   it("FR-V: the authorisation is for the assigned technician only", async () => {
-    for (const cookie of [tech2, admin, student1]) expect((await patch(cookie, locked, { action: "start", mode: "emergency" })).status).toBe(403);
+    for (const cookie of [admin, student1]) expect((await patch(cookie, locked, { action: "start", mode: "emergency" })).status).toBe(403);
+    expect((await patch(tech2, locked, { action: "start", mode: "emergency" })).status).toBe(404); // another technician: no such report (Phase 5, Step B)
     expect((await row(locked)).status).toBe("assigned");
   });
   it("FR-V: the technician enters on it once; it is recorded and used up", async () => {

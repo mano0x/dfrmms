@@ -7,9 +7,12 @@ exactly which tests were run and what was not tested.
 
 Status on 2026-12-01: written; unit tests, lint, type-check and build pass.
 The five additions to the database were made on 2026-12-01 with the
-owner's word (section 9). **The server tests are written and not run:**
-asked how to update the live site, the owner chose "Database and merge, no
-tests" (section 10). The pages were looked at in a browser with made-up
+owner's word (section 9). **The server tests were not run when this step
+went live:** asked how to update the live site, the owner chose "Database
+and merge, no tests" (section 10). **They first ran later the same day,
+with Phase 5, Step B: 22 of 22** (21 in the first run; one test compared
+the spelling of a date and was corrected; `docs/technician-jobs.md`,
+section 9). The pages were looked at in a browser with made-up
 reports that a script put into the page, and once, reading only, with the
 real database. Merged into `main` and deployed on 2026-12-01 with the
 owner's word, **without the server tests having been run**. Step C is written
@@ -325,8 +328,9 @@ reader.
 ## 11. Limitations and not implemented
 
 - The server tests of this step were not run before it went to the live
-  site (the owner's decision of 2026-12-01). Storing a message and a visit
-  time has not been tried by anybody yet.
+  site (the owner's decision of 2026-12-01). They ran later that day (22
+  of 22, with test accounts). No real person has stored a message or a
+  visit time yet.
 - No live updates: a new message appears when the report is opened or
   "Check for new messages" is pressed. The notification bell tells the
   reader that one came.

@@ -1246,3 +1246,39 @@ the declaration as well.
 - The first part of Step B is written and unit-tested. Its server tests
   are written and **not run**; it is not on the live site; "Need parts",
   the student's switch and "Call student" are not built.
+
+## 2026-12-01: the try of Phase 5, Step B1 before the live site
+
+**Module:** fault reports, roles.
+
+**What happened**
+
+- Asked whether to run the ten changed server test files and then update
+  the live site, the author answered "Try, then update". The AI read the
+  project first (numbers only) and ran the files with test accounts.
+- **First run: 208 of 216.** The new file passed completely on its first
+  run. All eight failures were faults of the tests. Seven were places the
+  AI had not updated for the new rule: it had reported 25 changed places
+  and there were 32. It had searched for single sign-ins of a technician
+  and missed the tests that go through a list of sign-ins. The server
+  answered "not found" in each, as the rule says.
+- The eighth failure was in the server tests of Phase 4, Step B, which
+  had never been run. The test compared how a date is spelled, not which
+  moment it is. The AI considered changing the server so that it always
+  spells dates one way, and did not: the pages read both spellings, and a
+  change to every date of a report did not belong in this step. It
+  changed the test to compare the moment and wrote the finding down.
+- The AI corrected the eight places in the test files, changed no code of
+  the system, and ran the four files again: **112 of 112**. It then read
+  the project back and found it as before.
+- Its own warm-up request to the address of the nightly job, sent without
+  the secret, wrote one "access-refused" entry to the security log. It
+  left the entry and reported it.
+
+**What the author must be able to say**
+
+- All 216 tests of the ten files have passed on this code, **in two runs,
+  not in one**, and why the first run had eight failures.
+- No code of the system was changed between the two runs.
+- Thirteen other server test files were not run for this step.
+- The count "25 places" in the first report was wrong; it is 32.

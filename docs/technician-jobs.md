@@ -8,9 +8,11 @@ Section 10 lists what the second part (B2) still has to build.
 
 Status on 2026-12-01: written; unit tests, lint, type-check and build pass.
 No addition to the database was needed. **The server tests of this step
-are written and have not been run.** The page was looked at in a browser
-with made-up jobs that a script put into the page; nothing was sent to the
-server. Not merged into `main` and not on the live site.
+passed on 2026-12-01** (19 of 19), and so did the nine older server test
+files that were changed for the new rule: 216 tests in all, in two runs
+(section 9). The page was looked at in a browser with made-up jobs that a
+script put into the page; nothing was sent to the server. No technician
+has used the page with a real job yet.
 
 ## 1. What the owner asked for
 
@@ -204,7 +206,9 @@ the way the server looks up names. None was deleted and none checks less:
 `npm run lint`: 0 errors, 0 warnings. `npx tsc --noEmit` and `npm run
 build`: pass.
 
-**Server tests: written, not run.** `tests/api/technician-jobs.test.ts` is
+**Server tests: run on 2026-12-01** with the owner's word ("Try, then
+update"), against the local development server and the live project with
+test accounts only. `tests/api/technician-jobs.test.ts` is
 new (19 tests): the list with several filters, "not found" for the report,
 history, messages and number of another technician's and of nobody's
 report, that no change reaches such a report, the counts against the
@@ -214,13 +218,53 @@ told, the name the student reads, who wrote comes from the session), the
 work (no start by status, the note, done, take back), and that a job given
 to another technician is gone at once.
 
-Nine older server test files were changed for the new rule, in 25 places,
-each marked with a comment: where a technician who is not assigned read a
+Nine older server test files were changed for the new rule, each place
+marked with a comment: where a technician who is not assigned read a
 report or was refused with 403, the test now expects "not found" (404),
 and where the purpose of the test needed a technician who can see the
-report, it now uses the assigned one. **None of these ten files has been
-run since the change.** Until they are, the statement "the server answers
-'not found'" rests on the unit tests and on reading the code.
+report, it now uses the assigned one.
+
+**The first run of the ten files: 208 of 216 passed** (1227 s). The new
+file passed 19 of 19 on its first run, and five of the older files passed
+completely. Eight tests in four older files failed, and **all eight were
+faults of the tests, not of the system**:
+
+- **Seven were places the first round of changes had missed.** The
+  assistant had changed 25 places and overlooked seven more in three files
+  (`visits.test.ts` five, `confirmation.test.ts` one, `reports.test.ts`
+  one), because it had searched for single sign-ins and these tests go
+  through a list of them. Each still expected "refused" for a technician
+  who is not assigned. The server answered "not found", as the rule says.
+  So the rule was changed in 32 places of nine files, not 25.
+- **One compared the spelling of a date** (`report-tracking.test.ts`, a
+  test of Phase 4, Step B, that had never been run). A report that is read
+  back spells its dates as the database does (`+00:00`); the answer to a
+  change spells them with `Z`. It is the same moment and the pages read
+  both. The test now compares the moment.
+
+In the same run the clean-up at the end of `visits.test.ts` took longer
+than its two minutes. The clean-up that follows every run then removed 8
+notifications of test accounts that were left.
+
+**The second run, of the four corrected files: 112 of 112** (436 s),
+nothing left behind. **So all 216 tests of the ten files have passed on
+this code, in two runs, not in one.** Between the runs only test files
+were changed; no code of the system.
+
+With this the server tests of Phase 4, Step B (22 in
+`report-tracking.test.ts`) have run for the first time.
+
+Read back before and after (numbers only): the project held the same 6
+reports, 7 history lines, 0 messages, 0 joins, 0 visit codes and 2
+notifications. The "best time for a visit" of the test student was empty
+before and after; the test set it and put it back. The security log grew
+by two entries that are not of the tests: "access-refused", written when
+the assistant warmed up the address of the nightly job without its secret
+before the run, and a sign-in of a real account during the second run.
+
+Not run: the thirteen other server test files. None of them has a
+technician read a report. `roles.test.ts`, which was changed for the
+warden in Step A, is one of them and is still not run.
 
 In a browser (local server, 2026-12-01), signed in as the test
 technician, with **made-up jobs that a script put into the page in place
@@ -242,8 +286,10 @@ at all: a screen reader.
 
 ## 10. Limitations and not implemented
 
-- The server tests of this step have not been run, and no technician has
-  used the page with a real job.
+- No technician has used the page with a real job. The server tests used
+  test accounts and reports that were removed afterwards.
+- The ten server test files passed in two runs, not in one. The thirteen
+  other server test files were not run.
 - **Not built yet (the second part of Step B):** "Need parts" and "Parts
   arrived"; the student's switch "The technician may enter without me";
   "Call student".
@@ -288,7 +334,8 @@ reports assigned to that account. And the rule is applied again to each
 row and to every single report, history, photo, message thread and
 change, where a report of somebody else is "not found". Unit tests cover
 the rule with two technicians, an unassigned report and a report with a
-name only. Server tests for it are written and not run yet.
+name only. A server test tries it with real reports of another technician
+and of nobody, for reading and for eight kinds of change.
 
 **Why "not found" and not "refused"?** "Refused" says that the report
 exists. "Not found" says nothing. It is the same answer a student gets
@@ -318,7 +365,15 @@ reads every report, only the office plans, a technician is no part of the
 messages. Each was rewritten to state the new rule, and each keeps a case
 that must still be refused.
 
-**What was not tested?** The server tests are written and not run. The
-browser check used made-up jobs inside the page. No real job, visit code,
-message or notification went through the new page. No screen reader was
-used.
+**What was not tested?** The browser check used made-up jobs inside the
+page, so no real job, visit code, message or notification went through the
+new page itself; the server tests sent those requests directly. Thirteen
+of the twenty-three server test files were not run for this step. No
+screen reader was used.
+
+**Why did eight server tests fail on the first run?** Seven were test
+lines the assistant had not updated for the new rule; it had counted 25
+places and there were 32. The server did what the rule says. One was an
+older test that compared how a date is spelled and not which moment it
+is. The tests were corrected, the code was not changed, and the four files
+passed on the second run.

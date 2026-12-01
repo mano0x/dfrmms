@@ -232,8 +232,9 @@ describe("the planned time of the visit", () => {
     expect((await row(id)).status).toBe("assigned");
   });
   it("FR-REP-10: the student and the technician see the time on the report and are told; the administrator who set it is not", async () => {
-    expect((await get(student1, id)).visitAt).toBe(expected());
-    expect((await get(tech1, id)).visitAt).toBe(expected());
+    // The same moment is compared, not its spelling: a report that is read back spells its dates as the database does
+    // ("+00:00"), the answer to a change spells them with "Z". Found by the first run of this file on 2026-12-01.
+    for (const cookie of [student1, tech1]) expect(new Date(String((await get(cookie, id)).visitAt)).toISOString()).toBe(expected());
     for (const [cookie, title] of [[student1, "A visit time was set for your report"], [tech1, "A visit time was set for a report assigned to you"]] as const) {
       const notes = (await about(cookie)).filter((n) => n.type === "fault-visit-time");
       expect(notes, title).toHaveLength(1);

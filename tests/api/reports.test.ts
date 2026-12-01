@@ -80,10 +80,12 @@ describe("the life of a fault report", () => {
     expect((await call("/api/reports", { method: "POST", cookie: admin, body: valid })).status).toBe(403);
   });
 
-  it("shows the report to its owner and to staff, and hides it from other residents", async () => {
+  it("shows the report to its owner and to administrators, and hides it from other residents and from technicians it is not assigned to", async () => {
     const ids = async (cookie: string) => ((await call("/api/reports", { cookie })).data.reports as { id: string; studentId: string }[]);
     expect((await ids(student1)).some((r) => r.id === id)).toBe(true);
-    expect((await ids(tech1)).some((r) => r.id === id)).toBe(true);
+    // Changed on purpose in Phase 5, Step B: nobody is assigned yet, so no technician has the report in their list.
+    // (Missed in the first round of changes and found by the first run of this file on 2026-12-01.)
+    for (const cookie of [tech1, tech2]) expect((await ids(cookie)).some((r) => r.id === id)).toBe(false);
     expect((await ids(admin)).some((r) => r.id === id)).toBe(true);
 
     const others = await ids(student2);

@@ -305,6 +305,9 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
   with the file of Step C, 33 of 33).
 - [ ] The other server tests: Step B's file (22 tests) has never been run,
   and the seventeen older files have not been run since Step A.
+  **Later on 2026-12-01 (Phase 5, Step B1): Step B's file ran, 22 of 22,
+  and seven of the older files ran and passed.** Thirteen files have still
+  not been run since Step A.
 - [ ] The owner looked at the pages of Steps A to D.
 
 With Step D all four steps of the plan for Phase 4 are written, in the
@@ -378,12 +381,15 @@ is built in two parts; the owner was told when it started. Module document
   Lithuanian, **with made-up jobs put into the page by a script**. Nothing
   was sent to the server.
 - [x] `tests/api/technician-jobs.test.ts` written (19 tests), and nine
-  older server test files changed in 25 places for the new rule. **Not
-  run.**
+  older server test files changed for the new rule (32 places; the first
+  round found 25 and the first run showed 7 more).
 - [x] `docs/technician-jobs.md`, `docs/requirements.md`,
   `docs/data-inventory.md`, `docs/ai-use-log.md`, D74.
 - [x] Database: no addition needed.
-- [ ] Server tests of this step and of the nine changed files run.
+- [x] Server tests of this step and of the nine changed files run on
+  2026-12-01, with the owner's word ("Try, then update"): 216 of 216, in
+  two runs (208 of 216, then the four corrected files 112 of 112). All
+  eight failures were faults of the tests.
 - [ ] On the live site.
 - [ ] The owner looked at the page.
 
@@ -806,3 +812,10 @@ is its own step.
 | 2026-12-01 | Read back after the try (numbers only), compared with the numbers taken just before it | The same: 6 reports (3 resolved, 2 closed, 1 assigned; none of a test account; none checked), 7 history lines, 0 messages, 0 joins, 0 visit codes, 0 limit locks, 53 security events (28 by test accounts), 2 notifications (of 2026-11-30, to real accounts), 1 warden account (the test warden) |
 | 2026-12-01 | The try had passed, so, with the owner's word ("Try once, then update"), merged into `main`: `main` on GitHub moved forward from `0673bc6` to `cf9acf0`, the tip of `dfrmms-upgrade`; a fast-forward, nothing overwritten. Vercel built and published it | The new version answered after about one minute (the watcher's fifth try): a POST to `/api/reports/x/review` answered 404 before and 401 after. **Went live with this:** Phase 5, Step A (the warden) |
 | 2026-12-01 | The live site `https://www.dfrmms.space` checked from outside, without signing in; nothing was changed | Health page: ok, backend ok, both settings and all four secrets "set". The first page 200; `/warden`, `/warden/reports`, `/admin`, `/student` redirect (307). `/api/reports` (also with `unchecked=1`), one report, its history, its messages and `/api/notifications` answer 401 without a sign-in. The warden's address `/api/reports/x/review`: 401 without a sign-in, 403 from another site, 405 for a GET. **Not checked on the live site:** signing in and anything behind it. The live project has no real warden account |
+| 2026-12-01 | The owner: "Yes, start Step B". Phase 5, Step B, first part (B1, the technician's jobs; FR-TEC-01 to 07, D74): `npm test`, lint, type-check, build | First run after the rule changed: **8 older unit tests failed, all because they stated the old rule** (a technician reads every report, only the office plans a visit, a technician is no part of the messages). Each was rewritten to state the new rule and keeps a case that is still refused; two more were changed for the new name of the tab and the look-up of names (list in `docs/technician-jobs.md`, section 9). Then 795 of 795, and with the new file **818 of 818** over 31 files (23 new). The new file's first run was 18 of 23, then 22 of 23: six mistakes of the test itself, none in the code. Lint 0 errors, 0 warnings; type-check and build pass. No addition to the database. `npm run test:api` **not run** |
+| 2026-12-01 | The work stopped once in the middle (usage limit of the assistant's tool) | The code and tests were committed to the branch as work in progress (`c514441`), with the missing documents and the unfinished browser check named in the message. The owner: "Yes, finish B1". Finished and pushed (`ebe1e90`, `bacc787`) |
+| 2026-12-01 | Step B1: browser check, local development server, signed in as the test technician | "My jobs" was shown **made-up jobs by a script in the page; no request about a report reached the server, and nothing was written**. Seen at desktop width and at 360 px, in English and Lithuanian: the counts, the cards, one job with every box, "Mark as done" with its question and the result. Nothing ran off the side at 360 px; every control 44 px tall; no error in the console. The page asked for `active=1&sort=urgent` and named no technician. The two sign-ins of the test account wrote two entries to the security log. **Not tried:** a real job, a visit code, a visit time or a message through the real routes |
+| 2026-12-01 | Asked "Shall I run the 10 changed server test files, then update the live site?" **The owner: "Try, then update".** Read before the run (numbers only) | Project `6afa1cbf000cec97cead`: 6 reports (3 resolved, 2 closed, 1 assigned; none of a test account), 7 history lines, 0 messages, 0 joins, 0 visit codes, 2 notifications, 56 security events (30 by test accounts); the best visit time of the test student empty |
+| 2026-12-01 | The try, first run: `npm run test:api` with the new file and the nine changed older files, local development server, live project, test accounts only, the routes warmed up first | **208 of 216, 1227 s.** `technician-jobs.test.ts` 19 of 19 on its first run; five older files passed completely. **8 failures in four files, all faults of the tests:** seven places still expected "refused" (403) for a technician who is not assigned, where the server answered "not found" (404) as the rule says - the first round of changes had missed them (`visits.test.ts` 5, `confirmation.test.ts` 1, `reports.test.ts` 1); one test of Phase 4, Step B compared the spelling of a date (`+00:00` against `Z`) and not the moment. The clean-up at the end of `visits.test.ts` ran past its two minutes; the clean-up after the run removed 8 notifications of test accounts |
+| 2026-12-01 | The eight test places corrected (test files only; no code of the system). Second run: the four files that had failed | **112 of 112, 436 s**, nothing left behind. **So all 216 tests of the ten files have passed on this code, in two runs, not in one.** The 22 server tests of Phase 4, Step B have now run for the first time. Not run: the thirteen other server test files |
+| 2026-12-01 | Read back after the two runs (numbers only), compared with the numbers taken before | The same: 6 reports (3 resolved, 2 closed, 1 assigned; none of a test account, none assigned to a test technician), 7 history lines, 0 messages, 0 joins, 0 visit codes, 0 limit locks, 2 notifications; the best visit time of the test student empty again (the test set it and put it back, so the profile's time of last change is now 2026-12-01). Security events 58, still 30 by test accounts. The two new entries are not of the tests: "access-refused" without an actor, written by the assistant's own warm-up request to the address of the nightly job without its secret; and one sign-in of a real account during the second run. Neither was removed |
