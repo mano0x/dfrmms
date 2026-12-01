@@ -1345,3 +1345,37 @@ the declaration as well.
   was changed. How this was checked: a fingerprint before and after.
 - The server tests of this step are still not run, and the step is not on
   the live site.
+
+## 2026-12-01: the try of Phase 5, Step B, second part, before the live site
+
+**Module:** fault reports, visits.
+
+**What happened**
+
+- Asked whether to run the step's server tests and then update the live
+  site, the author answered "Try, then update". The AI read the project
+  first and ran three files with test accounts: the new one and two older
+  ones whose code the step touched.
+- **First run: 74 of 80.** One failure was the AI's own: its new test
+  expected the answer 200 where making a visit code answers 201. A second
+  failure followed from it. Four were failed connections between the test
+  computer and the database.
+- The AI corrected the one line, changed no code of the system, and ran
+  the two files again: **59 of 61**. The new file passed 17 of 17. In the
+  older file two other tests failed, again on a reset connection.
+- The AI did not write "all tests pass in one run", because the older
+  file never did on that day. It wrote what is true: each of the 80 tests
+  passed in one of the two runs, and none of the failures was an answer
+  that broke a rule.
+- One failure led to a finding about the system: when the database cannot
+  be read, a report is answered as "not found". The AI considered
+  correcting it at once and did not: it would have changed a central
+  function between the test runs and the live site. It wrote the finding
+  down and proposed the correction for the next step.
+
+**What the author must be able to say**
+
+- The 17 new server tests passed in one run; the 44 visit tests passed
+  across two runs, not in one, and why.
+- No code of the system was changed between the runs.
+- What the finding is, and that it is not corrected yet.

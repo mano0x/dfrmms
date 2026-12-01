@@ -6,9 +6,10 @@ Requirements FR-TEC-08 to FR-TEC-12. Decisions D72, D73 (owner) and D75
 
 **State on 2026-12-01:** written and unit-tested. The database additions
 (two columns, three values) were made the same day with the owner's word
-("Yes, add them") and read back. **Server tests written and not run.**
-Not on the live site. Seen in a browser only with made-up reports put
-into the page by a script.
+("Yes, add them") and read back. The server tests were run the same day
+with the owner's word ("Try, then update"): 17 of 17 in the second run
+(section 8). Seen in a browser only with made-up reports put into the
+page by a script.
 
 ## 1. What the owner asked for
 
@@ -201,9 +202,57 @@ places), because they quote code or words that changed:
 
 No test was deleted or weakened.
 
-**Server tests:** `tests/api/technician-parts.test.ts`, 17 tests.
-**Written, not run.** They need the database additions and the owner's
-word.
+**Server tests:** `tests/api/technician-parts.test.ts`, 17 tests. **Run on
+2026-12-01** with the owner's word ("Try, then update"), as the try before
+the live site: local development server, the live project (there is no
+other), test accounts only. Two older files whose code this step touched
+were run with it: `technician-jobs.test.ts` (19) and `visits.test.ts`
+(44). The project was read before and after (numbers and fingerprints
+only).
+
+**The first run, three files: 74 of 80 passed** (824 s).
+
+- `technician-jobs.test.ts`: 19 of 19.
+- `technician-parts.test.ts`: 12 of 17. One failure was a fault of the new
+  test: making a visit code answers 201, and the test expected 200 (the
+  older tests of that address expect 201). A second failure followed from
+  it: the test after it counts on steps that had not run. Three failures
+  were failed connections from this computer to the database: twice the
+  test's own read (a reset, a time-out), once the server's write, which
+  answered 500; the server log shows the reset, and the transaction saved
+  nothing.
+- `visits.test.ts`: 43 of 44. The history of a report answered "not
+  found" once, for a report that answered before and after it. See the
+  finding below.
+
+**The second run, the two files with failures: 59 of 61 passed** (614 s),
+after one line of the new test file was corrected (201). No code of the
+system was changed between the runs.
+
+- `technician-parts.test.ts`: **17 of 17.**
+- `visits.test.ts`: 42 of 44. Two other tests failed, both on a reset
+  connection: the server's read of a visit code (500; the server log shows
+  the reset) and the test's own read. The test that had failed in the
+  first run passed.
+
+**So:** the 17 new tests passed in one run, and the 19 of the technician's
+jobs passed in one run. Each of the 44 visit tests passed in one of the
+two runs; the file did not pass completely in a single run on that day.
+None of the failures was an answer that broke a rule. After both runs the
+project read back as before: the same reports, history lines,
+notifications and security events; the test student's profile was put
+back (no telephone, no choice), only its "last changed" time is newer.
+
+**A finding of the try, not changed in this step.** When the server cannot
+read a report from the database, it answers "Report not found."
+(`getReportFor` in `lib/server/reports.ts` treats every failure of that
+read as "not found"). That is the likely cause of the one "not found" in
+the first run: the log shows no other error at that moment. A person can
+so be told that their own report does not exist when the database did not
+answer; a second try answers. It was so before this step. The correction
+is small (only "no such row" is "not found"; anything else is "try
+again") and is proposed as the first thing of the next step, with a unit
+test.
 
 **Browser:** looked at on 2026-12-01 with made-up reports put into the
 page by a script; nothing was sent to the server. Seen: "Need parts" with
@@ -213,8 +262,12 @@ scrolling. Not seen: Lithuanian, the administrator's panel, a real report.
 
 ## 9. Limitations and not implemented
 
-- Not server-tested and not on the live site. No report has waited for
-  parts yet: the two new columns are empty on every report.
+- No report has waited for parts yet: the two new columns are empty on
+  every report. No real technician or student has used any of it.
+- The three server test files passed in two runs, not in one; the other
+  server test files were not run for this step.
+- When the database cannot be read, a report is answered as "not found"
+  (the finding in section 8). Not corrected yet.
 - "Waiting for parts" does not stop the clock: a report can become overdue
   while it waits. The upgrade document says a report is overdue until it
   is resolved.
@@ -278,6 +331,12 @@ fails, the request fails.
 only yes or no. The number is fetched on the click and kept only in that
 box.
 
-**What was not tested?** The server tests are written and were not run.
-The browser check used made-up reports. No real technician or student has
-used it.
+**What was not tested?** The browser check used made-up reports. No real
+technician or student has used it. The server tests ran with test
+accounts; the other server test files were not run for this step.
+
+**Why did the server tests need two runs?** One line of the new test
+expected the wrong answer (200 where the address answers 201). All other
+failures were connections from the test computer to the database that
+were reset; they hit different tests in each run. No code of the system
+changed between the runs.

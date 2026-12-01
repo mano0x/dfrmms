@@ -421,7 +421,12 @@ D75; requirements FR-TEC-08 to 12.
   `entry-permission`). Shown to the owner on 2026-12-01 and made the same
   day with the owner's word ("Yes, add them"); read back (299 present, 0
   missing; no existing report or history line changed).
-- [ ] Server tests of this step: **not run.**
+- [x] Server tests of this step run on 2026-12-01, with the owner's word
+  ("Try, then update"): 17 of 17 in the second run (12 of 17 in the
+  first: one wrong line of the new test, one failure that followed from
+  it, three failed connections). With them `technician-jobs.test.ts`, 19
+  of 19, and `visits.test.ts`, 43 of 44 and then 42 of 44: each of its 44
+  tests passed in one of the two runs, never all in one.
 - [ ] On the live site.
 - [ ] The owner looked at the pages.
 
@@ -857,3 +862,8 @@ is its own step.
 | 2026-12-01 | `tests/api/technician-parts.test.ts` written (17 tests) | **Not run.** It needs the database additions and the owner's word |
 | 2026-12-01 | `npm run appwrite:check` (reads only), shown to the owner with the project ID `6afa1cbf000cec97cead` | 297 present, 3 missing: columns `fault_reports.partsNeededAt` and `partsNote`; the values `parts-needed`, `parts-arrived`, `entry-permission` in `status_log.type`. **The owner: "Yes, add them"** |
 | 2026-12-01 | The project read before the change (numbers and fingerprints only), then `npm run appwrite:setup`, then read back | Created: the three, and nothing else. Check afterwards: 299 present, 0 missing. Before and after: 6 reports (3 resolved, 2 closed, 1 assigned), 7 history lines, 0 messages, 0 joins, 0 visit codes, 2 notifications, 60 security events. The fingerprint of every stored value of the reports (without the two new columns), of their last-changed times and of the history lines is the same before and after. All 6 reports now carry the two new columns, empty on each |
+| 2026-12-01 | Asked "Shall I run this step's server tests with test accounts, then update the live site?" | **The owner: "Try, then update"** |
+| 2026-12-01 | The project read first (numbers and fingerprints only). The try, first run: `npm run test:api` with the new file and two older files whose code this step touched, local development server, live project, test accounts only, the routes warmed up with plain reads | **74 of 80, 824 s.** `technician-jobs` 19 of 19. `technician-parts` 12 of 17: one wrong line of the new test (a visit code is answered with 201, the test expected 200), one failure that followed from it, three failed connections to the database (the server log shows the reset behind the one 500). `visits` 43 of 44: one "not found" for a report that answered before and after. Nothing left behind |
+| 2026-12-01 | The one line of the new test corrected (no code of the system). Second run: the two files that had failed | **59 of 61, 614 s.** `technician-parts` **17 of 17**. `visits` 42 of 44: two other tests failed on a reset connection (the server log shows the one behind the 500); the test that failed in the first run passed. So each of the 80 tests passed in one of the two runs; `visits.test.ts` did not pass completely in a single run. Nothing left behind |
+| 2026-12-01 | Read back after the two runs, compared with the reading before | The same: 6 reports with the same fingerprints, 7 history lines, 0 messages, 0 joins, 0 visit codes, 2 notifications, 60 security events (32 by test accounts), no limit lock. The test student's profile is as before (no telephone, no choice); only its "last changed" time is newer |
+| 2026-12-01 | A finding of the try, written down and not changed | When the server cannot read a report it answers "Report not found." (`getReportFor` treats every failure of that read as "not found"). It was so before this step. Proposed as the first thing of the next step, with a unit test |

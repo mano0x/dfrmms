@@ -257,7 +257,7 @@ describe("\"Parts arrived\", and the next visit", () => {
     expect((await needParts(tech1, own, "13:00")).status).toBe(200);
     expect((await row(own)).partsNeededAt).toBeTruthy();
     // To the visit rules it is a report that waits for the visit: the student can make a code for it.
-    expect((await call(`/api/reports/${own}/visit-code`, { method: "POST", cookie: student1, body: {} })).status).toBe(200);
+    expect((await call(`/api/reports/${own}/visit-code`, { method: "POST", cookie: student1, body: {} })).status).toBe(201);
     const started = await enterAbsent(own);
     expect(started.status).toBe(200);
     expect(started.data.report).toMatchObject({ status: "in-progress", partsNeededAt: null, partsNote: null });
