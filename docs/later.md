@@ -27,3 +27,19 @@ this page was asked about.
 - Merging duplicates (Step D of Phase 5).
 - A filter "Waiting for parts", and the order "due soonest".
 - "External contractor" in "Assign to".
+
+## 2. Students
+
+- A student cannot answer a message of the office in the application. No
+  thread, no "read" mark for the office.
+- A message goes to one student. No message to all students of a room, a
+  floor or a dormitory (that is what Notices are for).
+- The import of students from a file, and the invitation e-mail (both
+  parked by the owner earlier).
+- The preferred language of a student is stored and still not used when
+  they sign in.
+- The e-mail address of a student cannot be changed in the application.
+- An hourly limit for creating accounts on the page "Users" ("More" keeps
+  today's pages).
+- Two requests at the same instant can pass an hourly limit by one.
+- A rule for how long notes and contact details are kept.

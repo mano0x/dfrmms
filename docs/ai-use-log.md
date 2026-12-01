@@ -1437,3 +1437,30 @@ the declaration as well.
 - What the two numbers count, and that old reports without the time of
   their repair are not in them.
 - That the section is on the branch, not on the live site.
+
+## 2026-12-02: fast mode, section 2: Students (what was open)
+
+**Module:** students and profiles.
+
+**What happened**
+
+- The order said "Students - finish what is open". The AI read the
+  module document and the prototype to find what was open: the button
+  "Message student", a student not being told about a correction, and the
+  saving buttons never pressed in a browser.
+- It built "Message student" as a one-way message: a notification for the
+  student and an internal note for the office, saved together. It chose
+  this over a thread with answers, and wrote that down (D78).
+- It pressed the seven saving buttons in a browser, with every changing
+  request answered inside the page, so that no made-up data about a
+  student was written into the live project.
+- **Its own mistake:** a new unit test cut a piece of code at the wrong
+  place and failed; the test was corrected.
+- Server tests, run on 2026-12-02 at the end of the section, local development server, live project, test accounts and made-up students that the tests remove again: `tests/api/students.test.ts`, now 70 tests (5 new: four for the message, one for the notice after a correction): **70 of 70 in one run** (191 s). Nothing was left behind, and the numbers of the project read the same before and after.
+
+**What the author must be able to say**
+
+- Why the message is kept as a note: so that what the office wrote cannot
+  be changed or lost.
+- That the buttons were pressed with made-up answers, and what shows that
+  the server does the right thing (the server tests).

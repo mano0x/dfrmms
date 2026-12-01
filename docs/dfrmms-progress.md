@@ -137,8 +137,11 @@ on after the pictures `phase3-students-list`, `phase3-add-student` and
 - [x] Server tests run on 2026-11-30: the new file 58 of 58 (third run;
   the first two failed on mistakes in the tests), then all eighteen files,
   **473 of 473 in one run**.
-- [ ] The buttons that save pressed in a browser with test accounts. Not
-  done; what they do is covered by the server tests.
+- [x] The buttons that save pressed in a browser on 2026-12-02 (fast
+  mode, section 2), signed in as the test administrator: seven buttons,
+  each sent the right request and said what happened. The requests were
+  answered inside the page by a script, so nothing was written; what the
+  server does with them is covered by the server tests.
 - [x] **Approved by the owner on 2026-12-01** ("Approve both": Phase 3 and
   the reports queue).
 - [x] Added on 2026-12-01 with the owner's word ("Yes, add it first"):
@@ -586,8 +589,23 @@ Requirements FR-ADM-11 to 14 and NFR-10; decisions D76, D77;
 - [x] Seen in a browser with the real reports, read only, and one export.
 - [ ] On the live site (waits for the owner's word).
 
-Sections 2 to 8 (Students, Rooms, Staff, Notices, Statistics, Cleaning,
-Payments): not started.
+**Section 2, Students (finish what is open): built on 2026-12-02.**
+Requirements FR-STU-16 and 17; decision D78;
+`docs/students-and-profiles.md`, section 13; left out: `docs/later.md`.
+
+- [x] "Message student": the student reads it under Notifications; kept
+  as an internal note.
+- [x] The student is told when the office corrects their details.
+- [x] The seven saving buttons pressed in a browser (answered inside the
+  page; nothing written).
+- [x] English and a Lithuanian draft; administrators only, on the server.
+- [x] Unit tests (8 new; 880 of 880 in 34 files).
+- [x] Database: no addition needed.
+- [x] Server tests at the end of the section (see the log below).
+- [ ] On the live site (waits for the owner's word).
+
+Sections 3 to 8 (Rooms, Staff, Notices, Statistics, Cleaning, Payments):
+not started.
 
 ## Plan for Phase 5
 
@@ -903,3 +921,6 @@ is its own step.
 | 2026-12-02 | Section 1, Reports queue (Phase 5, Step C), built without stopping (D77; FR-ADM-11 to 14, NFR-10) | The "not found" correction; jobs per technician; "Room history"; "Resolved this week" and "Average time to fix"; "Export list". No database addition. Unit tests: **872 of 872 in 33 files** (23 new; one older test updated because it listed these as not built); lint, types and build pass |
 | 2026-12-02 | Looked at in a browser, local server, signed in as the test administrator, with the real reports (read only) | The two numbers, the jobs beside the names (one real technician with 1 job), "Room history" with 4 earlier reports, and one export saved by the browser. A doubled key between two boxes of the panel was found and corrected. One export and one sign-in of the test administrator were written to the security log by the look |
 | 2026-12-02 | Server tests at the end of the section (the owner's order of 2026-12-01 allows them without asking): the new file (12 tests) and three older files this section touches, local development server, live project, test accounts only; the project read before and after | **75 of 75 in one run, 274 s.** Nothing left behind. The reading after the run is the same as before: 6 reports with the same fingerprints, 7 history lines, 2 notifications, 64 security events |
+| 2026-12-02 | Section 2, Students, built without stopping (D78; FR-STU-16, FR-STU-17) | "Message student"; the student is told about a correction. No database addition. Unit tests: **880 of 880 in 34 files** (8 new; one older test updated: two places write a note now, both only add); lint, types and build pass |
+| 2026-12-02 | The saving buttons of the Students pages pressed in a browser, local server, signed in as the test administrator; **every request that would change something was answered inside the page by a script** | Seven buttons ("Send message", "Save changes", "Set password", "Suspend account", "Save note", "Move", "Add student"): each sent the request the server expects and said what happened. Nothing reached the server. The list of students has the six columns of the prototype. One sign-in of the test administrator was written to the security log by the look |
+| 2026-12-02 | Server tests at the end of the section: `tests/api/students.test.ts` (70 tests, 5 new), local development server, live project, test accounts and made-up students; the numbers of the project read before and after | **70 of 70 in one run, 191 s.** Nothing left behind: 17 profiles, 17 sign-in accounts, 0 staff notes, 2 notifications, 7 allocations, 6 rooms, 12 beds, 65 security events, as before |

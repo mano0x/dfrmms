@@ -15,3 +15,4 @@ exists so that the name leads there (decision D76 in
 | Section | New personal data | Where it is described |
 |---|---|---|
 | 1. Reports queue (Phase 5, Step C) | None stored. One new log entry for each export of the queue (which administrator, when, how many reports, which filters; never the search text). The exported file holds no student's name, telephone number or e-mail address; it holds the technician's name, as the list does | `docs/data-inventory.md`, rows "security_events" and "Exported file of the reports queue" |
+| 2. Students | No new kind of data and no new column. A message the office writes to one student is stored twice: as that student's notification, and as an internal note on the student's page. After a correction of a student's details, the student gets a notification that names the details, not the values | `docs/data-inventory.md`, row "notifications, a message from the office" |

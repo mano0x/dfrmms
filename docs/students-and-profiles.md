@@ -30,7 +30,7 @@ Where the pages differ from the pictures, and why:
 |---|---|---|
 | "Send password reset" | "Set a new starting password" | The invitation and reset e-mail is parked. The administrator types a starting password (D54). |
 | "Send the invitation email now" | A field "Starting password" | The same decision. |
-| "Message student" | Not there | Messages are built in Phase 4. |
+| "Message student" | A short message from the office; the student reads it under Notifications and cannot answer there | Built in fast mode (section 13). Messages about one report are on the report (Phase 4). |
 | "Many students at once?" with "Go to import" | Not there | The import from a file is parked. |
 | Dormitory, bed and move-in day are required | They may be left empty | A student can be added before the room is known, and such students exist already. |
 | Grey example text inside the fields | A short line under the field | Text inside a field disappears when typing starts and is paler than the contrast rule allows. |
@@ -325,8 +325,10 @@ not pressed**, and the form was not looked at in Lithuanian.
 - A report keeps the name its student had when it was made. After a name
   is corrected, lists and pages show the new name, but the search of the
   reports queue still looks at the stored copy.
-- A student is not told that the office corrected their name or student
-  ID. They see the new values on "My profile".
+- Since fast mode (section 13) a student is told which of their details
+  the office corrected. The notification does not hold the values.
+- A student cannot answer a message of the office in the application.
+  They write about a report on that report, or go to the office.
 - The e-mail address of a student cannot be changed in the application.
 - The preferred language is stored and not used yet: the language is still
   chosen with the switch in the browser.
@@ -348,6 +350,52 @@ not pressed**, and the form was not looked at in Lithuanian.
 - There is no rule yet for how long notes and contact details are kept.
 - The Lithuanian text is an unchecked draft (D44).
 - Parked, not built: the invitation e-mail, the import from a file.
+
+## 13. What fast mode added (FR-STU-16, FR-STU-17)
+
+Written on 2026-12-02 (`docs/fast-mode.md`, section 2: "Students - finish
+what is open"). Decision D78. No addition to the database was needed.
+
+**"Message student" (FR-STU-16).** The first button on a student's page,
+as in the owner's prototype. The administrator writes a short message (5
+to 280 characters, so that it fits into one notification).
+
+- The student reads it under Notifications, as "Message from the
+  dormitory office". No name of an administrator is in it, and there is
+  nothing to answer or open.
+- The same text is kept on the student's page as an internal note
+  ("Message sent to the student: ..."), with who sent it and when. Like
+  every note it cannot be changed or removed, so the office can always see
+  what was written.
+- The note and the notification are saved in one transaction: both or
+  neither.
+- The box says all this before anything is sent. It counts towards the
+  administrator's hourly limit for notes (120).
+- Administrators only, checked on the server; anybody who is not a student
+  is "not found".
+
+**The student is told about a correction (FR-STU-17).** When the office
+corrects a student's name, student ID or university ("Edit details"), the
+student gets a notification that says which of the three were corrected,
+and never the old or the new values. They read the values on "My
+profile". It is saved in the same transaction as the correction. Saving
+what is already stored tells nobody.
+
+**The saving buttons, pressed in a browser.** On 2026-12-02, signed in as
+the test administrator on the local server, every button of the Students
+pages that saves was pressed: "Send message", "Save changes", "Set
+password", "Suspend account", "Save note", "Move" and "Add student". Each
+sent the request the server expects and then said what happened. **The
+requests were answered inside the page by a script and never reached the
+server**, so nothing was written; what the server does with them is shown
+by the server tests. The list has the columns of the prototype.
+
+**Tests.** Unit tests: `tests/unit/student-message.test.ts` (8 tests);
+`npm test` on 2026-12-02: **880 of 880 in 34 files**. One older unit test
+counted the places that write a note; there are two now, and both only
+add. Server tests, run on 2026-12-02 at the end of the section, local development server, live project, test accounts and made-up students that the tests remove again: `tests/api/students.test.ts`, now 70 tests (5 new: four for the message, one for the notice after a correction): **70 of 70 in one run** (191 s). Nothing was left behind, and the numbers of the project read the same before and after.
+
+**Left out:** see `docs/later.md`, section 2.
 
 ## How it works in ten lines
 

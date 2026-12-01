@@ -66,6 +66,7 @@ All data in the project is made up, except as listed here.
 | `neighbour_notices` | Sender's account ID; the text of the notice | Confidential notices | The sender; administrators; published notices also the residents of that dormitory, without the sender |
 | `neighbour_moderation_actions` | Administrator's ID and name; reason; includes each look at a sender's identity | Append-only record of moderation | Administrators |
 | `notifications` | Account ID; short message text | In-app messages | The addressee only |
+| `notifications`, a message from the office (fast mode, section 2; no new column) | The text an administrator wrote to one student with "Message student" (5 to 280 characters). The same text is kept in `staff_notes` for that student | Telling one student something outside a report | The student it was sent to (the notification); administrators (the note on the student's page) |
 | `free_listings` | Owner's account ID; reserver's account ID; collection place; photos | Giving items away | Residents of the same dormitory (owner's name, no IDs; collection place only to the reserver); administrators |
 | `free_reservations` | Reserver's and owner's account IDs, times, outcome | Record of reservations | Server only; totals to administrators |
 | `free_reservation_locks` | Reserver's account ID while a reservation runs | Prevents double reservation | Server only |
