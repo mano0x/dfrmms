@@ -883,3 +883,40 @@ the declaration as well.
   save fails (section 7 and the last question of
   `docs/students-and-profiles.md`).
 - Why the log holds "Changed: name" and not the names.
+
+## 2026-12-01: Phase 4, Step A - the student's report form
+
+**Module:** the report form (FR-REP-01 to FR-REP-08), `docs/report-form.md`.
+
+**What the AI did**
+
+- Ran the server tests of the Students file after the author's word
+  (65 of 65) and read the project back with a script of its own that
+  prints numbers only.
+- Wrote the rules of the form (`lib/report-form.ts`), the third place
+  "my bed area" (`lib/fault-location.ts`), the server part that reads the
+  bed from the student's stay, two components, 74 texts in each language,
+  the new layout of the form, 28 unit tests and 10 server tests.
+- Kept an older function as it was, after a first version changed its
+  result and made one older test fail; a separate small function was added
+  in its place, so no older test was changed.
+- Decided by itself, under D43, the eight points of D68.
+
+**What the author must check**
+
+- **The wording of the examples** on the three urgency cards. They are the
+  AI's and shape how students classify a fault. The office may want other
+  examples.
+- **The times of the first reaction** are placeholders. The author must
+  decide them or keep the words "SAMPLE value".
+- The Lithuanian text is a draft (D44).
+- The server tests of this step have not been run, and the three additions
+  to the database are not made. Until then "the server stores the bed
+  letter" rests on unit tests that read the code.
+
+**What the author must be able to explain**
+
+- Why the room and the bed are never taken from the form (section 4 of the
+  module document).
+- Why nothing is chosen in advance for category and urgency.
+- Why a fault at the bed follows the rules for the room.

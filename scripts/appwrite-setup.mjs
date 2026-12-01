@@ -41,12 +41,14 @@ export const BUCKET_ID = "dormitory-fault-photos";
 export const FREE_BUCKET_ID = "free-item-photos";
 
 const ROLES = ["student", "technician", "admin", "warden"];
-const CATEGORIES = ["electrical", "plumbing", "hvac", "structural", "internet", "furniture", "other"];
+// "cleaning" and "pests" were added in Phase 4 of the upgrade (the same list as SETTINGS.faultCategories).
+const CATEGORIES = ["electrical", "plumbing", "hvac", "structural", "internet", "furniture", "cleaning", "pests", "other"];
 const CLASSIFICATIONS = ["normal", "urgent", "emergency"];
 const PRIORITIES = ["critical", "high", "medium", "low"];
 const STATUSES = ["open", "assigned", "in-progress", "resolved", "closed"];
 const NOTICE_CATEGORIES = ["noise", "shared-space", "cleanliness", "other"];
-const LOCATION_TYPES = ["room", "shared"];
+// "bed" was added in Phase 4 of the upgrade: a fault at the resident's own bed (lib/fault-location.ts).
+const LOCATION_TYPES = ["room", "shared", "bed"];
 const NOTICE_AREAS = ["corridor", "kitchen", "bathroom", "laundry", "common-room", "stairwell", "outdoor", "other"];
 const NOTICE_STATUSES = ["submitted", "under-review", "resolved", "closed"];
 const MODERATION_ACTIONS = ["status", "publish", "unpublish", "remove", "response", "identity-viewed"];
@@ -144,6 +146,8 @@ const TABLES = [
       // value and are about the resident's room.
       choice("locationType", LOCATION_TYPES),
       choice("area", NOTICE_AREAS),
+      // Phase 4 of the upgrade: the letter of the resident's bed, for a fault "at my bed". Empty for every other report.
+      text("bedLetter", 4),
       text("assignedTo", 80),
       text("assignedToId", 36),
       text("resolutionNote", 1000),

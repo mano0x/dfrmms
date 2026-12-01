@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { errorMessage, fetchReport, fetchVisitCode, formatDateTime, requestVisitCode, toDate, type Report, type VisitCodeView } from "@/lib/reports";
 import { Alert, btn } from "@/components/ui";
 import { isSharedArea } from "@/lib/fault-location";
+import { useWords } from "@/lib/LanguageContext";
 
 const ENTRY_TEXT: Record<string, string> = {
   code: "Verified",
@@ -13,18 +14,19 @@ const ENTRY_TEXT: Record<string, string> = {
 
 /** The question on the report form: may a technician enter when the resident is not there? No answer is chosen in advance. */
 export function EntryChoice({ name, value, onChange }: { name: string; value: boolean | null; onChange: (value: boolean) => void }) {
+  const { t } = useWords();
   const options = [
-    { value: true, label: "Yes, the technician may enter when I am not there" },
-    { value: false, label: "No, only when I am there" },
+    { value: true, label: t("report.entry.yes") },
+    { value: false, label: t("report.entry.no") },
   ];
   return (
     <fieldset>
-      <legend className="text-sm font-medium text-ink">May a technician enter your room in your absence? <span aria-hidden>*</span></legend>
-      <p className="mt-1 text-xs text-muted">If you are there, you let the technician in with a one-time visit code. Every entry without you is recorded and you are told.</p>
-      <div className="mt-2 grid gap-2">
+      <legend className="text-sm font-medium text-ink">{t("report.entry.question")} <span aria-hidden>*</span></legend>
+      <p className="mt-1 text-xs text-muted">{t("report.entry.note")}</p>
+      <div className="mt-2 grid gap-1">
         {options.map((o) => (
-          <label key={String(o.value)} className="flex items-start gap-2 text-sm text-ink">
-            <input type="radio" name={name} required checked={value === o.value} onChange={() => onChange(o.value)} className="mt-1 accent-black" />
+          <label key={String(o.value)} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
+            <input type="radio" name={name} required checked={value === o.value} onChange={() => onChange(o.value)} className="h-4 w-4 accent-black" />
             {o.label}
           </label>
         ))}

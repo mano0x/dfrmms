@@ -17,7 +17,7 @@ import {
 } from "../maintenance";
 import { photoBelongsTo } from "../image-rules";
 import { getProfile } from "./profiles";
-import { residenceFor } from "./accommodation";
+import { bedLetterOfResident, residenceFor } from "./accommodation";
 import { currentNames } from "./names";
 import { withCurrentNames } from "../names";
 import { HttpError } from "./http";
@@ -30,7 +30,7 @@ import { DEFAULT_SORT, EMPTY_SUMMARY, filterProblem, overdueCutoffs, reportFilte
 import { PRIORITY_VALUES, type Priority } from "../maintenance";
 import { EMERGENCY_REPORT_LIMIT, REPORT_LIMIT, reportLimitProblem, windowStart } from "../abuse-limits";
 import { oneAtATime } from "./limiter";
-import { storedLocation } from "../fault-location";
+import { bedProblem, storedBed, storedLocation } from "../fault-location";
 import { NEW_HOURS } from "../admin-today";
 import { recordEvent } from "./events";
 
@@ -71,10 +71,12 @@ export type ReportDTO = {
   workStartedAt: string | null;
   /** How the technician got in that time: "code", "absence", "emergency" or "shared". */
   entryMode: string | null;
-  /** Where the fault is: "room" (the resident's own) or "shared" (an area of their dormitory). */
+  /** Where the fault is: "bed" (the resident's own bed), "room" (the resident's own room) or "shared" (an area of their dormitory). */
   locationType: string;
   /** The shared area, when the fault is in one. */
   area: string | null;
+  /** The letter of the resident's bed, when the fault is at it. */
+  bedLetter: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -131,6 +133,7 @@ const toReport = (row: any): ReportDTO => ({
   // Reports from before module B5 have no location: they are about the resident's room.
   locationType: row.locationType ?? "room",
   area: row.area ?? null,
+  bedLetter: row.bedLetter ?? null,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });
@@ -431,11 +434,24 @@ const photoIdOf = (body: unknown): string | null => {
  * The columns a resident fills in, from a validated form. The location is
  * stored as its own two columns. For a fault in a shared area nobody's room
  * is entered, so the permission for entry in absence is not kept.
+ * `bedLetter` is the resident's bed from the server's records; it is stored
+ * only for "my bed area". A report about a room or a shared area is written
+ * without that column, exactly as before Phase 4.
  */
-function contentOf(input: ReportInput) {
+function contentOf(input: ReportInput, bedLetter: string | null) {
   const { location, area, ...rest } = input;
   const place = storedLocation({ location, area });
-  return { ...rest, ...place, entryAllowed: place.locationType === "shared" ? false : rest.entryAllowed };
+  const letter = storedBed(location, bedLetter);
+  return { ...rest, ...place, ...(letter ? { bedLetter: letter } : {}), entryAllowed: place.locationType === "shared" ? false : rest.entryAllowed };
+}
+
+/** The resident's bed for a report "at my bed", read from the records. Refuses when no bed is set. For any other place: null, and nothing is read. */
+async function bedFor(actor: Actor, location: ReportInput["location"]): Promise<string | null> {
+  if (location !== "bed") return null;
+  const bedLetter = await bedLetterOfResident(actor.id);
+  const problem = bedProblem(location, bedLetter);
+  if (problem) throw new HttpError(400, problem);
+  return bedLetter;
 }
 
 export async function createReport(actor: Actor, body: unknown, request?: Request): Promise<ReportDTO> {
@@ -449,6 +465,7 @@ export async function createReport(actor: Actor, body: unknown, request?: Reques
   // A resident without a room today reads their earlier reports but submits none.
   const [profile, residence] = await Promise.all([getProfile(actor.id), residenceFor(actor.id)]);
   if (!residence) throw new HttpError(403, "You have no room in a dormitory at the moment, so a report cannot be submitted. Contact the dormitory office.");
+  const bedLetter = await bedFor(actor, parsed.data.location);
 
   // Counting and writing happen under a lock, so two reports sent at the same moment cannot both pass the limit.
   return oneAtATime("report", actor.id, async () => {
@@ -462,7 +479,7 @@ export async function createReport(actor: Actor, body: unknown, request?: Reques
   const now = new Date().toISOString();
   const id = ID.unique();
   const data = {
-    ...contentOf(parsed.data),
+    ...contentOf(parsed.data, bedLetter),
     priority: priorityForClassification(parsed.data.urgency),
     priorityOverridden: false,
     photoFileId,
@@ -503,9 +520,12 @@ export async function editReport(actor: Actor, reportId: string, body: unknown):
   const requestedPhoto = photoIdOf(body);
   const photoFileId = requestedPhoto ?? report.photoFileId;
   if (requestedPhoto && requestedPhoto !== report.photoFileId) await claimPhoto(actor, requestedPhoto, report.id);
+  const bedLetter = await bedFor(actor, parsed.data.location);
 
   return change(report, actor, {
-    ...contentOf(parsed.data),
+    ...contentOf(parsed.data, bedLetter),
+    // A report that was about a bed and is not any more loses the letter.
+    ...(report.bedLetter && parsed.data.location !== "bed" ? { bedLetter: null } : {}),
     priority: priorityForClassification(parsed.data.urgency),
     photoFileId,
   }, [{ type: "edited" }]);

@@ -2,8 +2,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
+import { useWords } from "@/lib/LanguageContext";
+import { dateLocaleOf } from "@/lib/locale";
 import { canEditReport as mayEdit } from "@/lib/access";
-import { firstError, priorityForClassification, reportInputSchema, validatePhoto, type Status } from "@/lib/maintenance";
+import { CATEGORY_VALUES, firstError, priorityForClassification, reportInputSchema, validatePhoto, type Status } from "@/lib/maintenance";
 import { useReportList } from "@/lib/useReportList";
 import {
   createReport, editReport, errorMessage, formatDate, formatDateTime, photoUrl, toDate, uploadPhoto,
@@ -13,76 +15,46 @@ import { TargetBadge, Timeline } from "@/components/Timeline";
 import { RepairAnswer } from "@/components/RepairAnswer";
 import { EntryChoice, VisitCode } from "@/components/VisitCode";
 import { LocationChoice } from "@/components/LocationChoice";
+import { UrgencyCards } from "@/components/UrgencyCards";
 import { placeLabel, type FaultArea, type LocationType } from "@/lib/fault-location";
 import { statusWord, whatHappensNext } from "@/lib/plain-words";
-import { message } from "@/lib/messages/en";
+import { message, type MessageKey } from "@/lib/messages/en";
+import { momentLabel } from "@/lib/queue-words";
+import { asksAboutEntry, emptyReportForm, reportFormProblem, reportRequest, studentCounts, type ReportFormValues } from "@/lib/report-form";
+import { fetchProfile } from "@/lib/students-client";
 import {
   Alert, AppShell, CATEGORIES, Card, Detail, EmptyState, Field, FilePicker, Icon,
-  LoadingScreen, PageHeader, PriorityBadge, STATUSES, STATUS_BAR, Spinner, StatGrid,
-  StatusBadge, Tabs, Tag, URGENCIES, btn, categoryLabel, cx, inputCls, selectCls,
+  LoadingScreen, PageHeader, PriorityBadge, STATUSES, STATUS_BAR, Spinner,
+  StatusBadge, Tabs, Tag, btn, categoryLabel, cx, inputCls, selectCls,
 } from "@/components/ui";
 
 // Priority rule shared with the rest of the system (see lib/maintenance.ts).
 const calcPriority = priorityForClassification;
 
-const PRIORITY_EXPLAINER: Record<string, string> = {
-  critical: "Emergency maintenance is handled immediately.",
-  high: "Priority maintenance gets prompt attention.",
-  medium: "Medium priority.",
-  low: "Routine maintenance is handled during regular maintenance.",
-};
+type Notice = { tone: "success" | "error"; text: string } | null;
 
-function UrgencyPicker({ value, onChange, name }: { value: string; onChange: (v: string) => void; name: string }) {
-  return (
-    <div role="radiogroup" className="grid grid-cols-3 gap-2">
-      {URGENCIES.map((u) => {
-        const on = value === u.value;
-        return (
-          <label
-            key={u.value}
-            className={cx(
-              "cursor-pointer rounded-lg border px-3 py-2.5 text-left transition focus-within:ring-4 focus-within:ring-ring",
-              on
-                ? "border-ink bg-surface-2 ring-1 ring-inset ring-ink"
-                : "border-line bg-surface hover:border-line-strong"
-            )}
-          >
-            <input
-              type="radio"
-              name={name}
-              value={u.value}
-              checked={on}
-              onChange={() => onChange(u.value)}
-              className="sr-only"
-            />
-            <span className={cx("block text-sm font-semibold", "text-ink")}>
-              {u.label}
-            </span>
-            <span className="mt-0.5 hidden text-xs text-muted sm:block">{u.hint}</span>
-            <span className="mt-2 block text-xs font-medium capitalize text-ink-2">Priority: {u.priority}</span>
-          </label>
-        );
-      })}
-    </div>
-  );
-}
-
+/**
+ * The student's main page. The tab "Report a fault" is the form of Phase 4,
+ * Step A (docs/report-form.md): its words come from the language files, the
+ * counts are one small row, nothing is chosen for the student in "category"
+ * and "how urgent", and the place (dormitory, room, bed) comes from the
+ * account. The tab "My reports" and the details of one report are still as
+ * before, in English; they are rebuilt in Step B.
+ */
 export default function StudentDashboard() {
   const { user, role, loading, signOut } = useAuth();
   const router = useRouter();
+  const { t, locale, messages } = useWords();
+  const dates = dateLocaleOf(locale);
   const [activeTab, setActiveTab] = useState<"submit" | "history">("submit");
   const [submitting, setSubmitting] = useState(false);
-  const [successMsg, setSuccessMsg] = useState("");
+  const [notice, setNotice] = useState<Notice>(null);
 
-  // Form fields
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("electrical");
-  const [urgency, setUrgency] = useState("normal");
-  const [entryAllowed, setEntryAllowed] = useState<boolean | null>(null);
-  const [faultLocation, setFaultLocation] = useState<LocationType>("room");
-  const [faultArea, setFaultArea] = useState<FaultArea | "">("");
-  const [description, setDescription] = useState("");
+  // The form. Category and urgency start empty: the student chooses them.
+  const [form, setForm] = useState<ReportFormValues>(emptyReportForm);
   const [photo, setPhoto] = useState<File | null>(null);
+  // The student's bed, as the server reports it. Null until it is known, and when no bed is set.
+  const [bedLetter, setBedLetter] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState("all");
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [editing, setEditing] = useState(false);
@@ -110,31 +82,44 @@ export default function StudentDashboard() {
   const dataLoading = list.loading;
   const fetchError = list.error;
 
+  // The bed is read from the student's own profile. If that fails, "my bed area" stays unavailable and everything else works.
+  useEffect(() => {
+    if (!user || role !== "student") return;
+    let active = true;
+    fetchProfile().then((profile) => active && setBedLetter(profile.home?.bedLetter ?? null)).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user, role]);
+
   const handleSubmit = async () => {
-    // The entry question is about the resident's room; for a shared area it is not asked.
-    if (faultLocation === "room" && entryAllowed === null) { setSuccessMsg("❌ Say whether a technician may enter your room in your absence."); return; }
-    const parsed = reportInputSchema.safeParse({ title, category, urgency, description, entryAllowed: faultLocation === "room" && entryAllowed === true, location: faultLocation, area: faultLocation === "shared" ? faultArea || null : null });
-    if (!parsed.success) { setSuccessMsg(`❌ ${firstError(parsed)}`); return; }
-    const photoError = validatePhoto(photo);
-    if (photoError) { setSuccessMsg(`❌ ${photoError}`); return; }
+    // The first thing that is missing, in the reader's language. The server checks everything again.
+    const problem = reportFormProblem({ ...form, photo }, !!bedLetter);
+    if (problem) { setNotice({ tone: "error", text: t(problem) }); return; }
 
     setSubmitting(true);
-    setSuccessMsg("");
+    setNotice(null);
     try {
       // The photo is resized and uploaded first; the report then refers to it.
       const photoFileId = photo ? await uploadPhoto(photo) : null;
-      await createReport({ ...parsed.data, photoFileId });
+      await createReport({ ...reportRequest(form), photoFileId });
 
-      setSuccessMsg("✓ Report submitted successfully!");
-      setTitle(""); setCategory("electrical"); setUrgency("normal");
-      setDescription(""); setPhoto(null); setEntryAllowed(null); setFaultLocation("room"); setFaultArea("");
+      setNotice({ tone: "success", text: t("report.sent") });
+      setForm(emptyReportForm());
+      setPhoto(null);
       list.reload();
       setTimeout(() => setActiveTab("history"), 1500);
     } catch (err) {
-      setSuccessMsg(`❌ ${errorMessage(err, "Submission failed. Please try again.")}`);
+      setNotice({ tone: "error", text: errorMessage(err, t("report.failed")) });
     } finally {
       setSubmitting(false);
     }
+  };
+
+  /** Leaving "My reports" also clears its status filter, so the form's side panel always knows the newest report. */
+  const showTab = (tab: "submit" | "history") => {
+    setActiveTab(tab);
+    if (tab === "submit") setFilterStatus("all");
   };
 
   // Shown only as a convenience; the server applies the same rule (lib/access.ts).
@@ -149,7 +134,7 @@ export default function StudentDashboard() {
     setEditCategory(report.category);
     setEditUrgency(report.urgency || "normal");
     setEditEntryAllowed(report.entryAllowed);
-    setEditLocation(report.locationType === "shared" ? "shared" : "room");
+    setEditLocation(report.locationType === "shared" ? "shared" : report.locationType === "bed" ? "bed" : "room");
     setEditArea((report.area as FaultArea | null) ?? "");
     setEditDescription(report.description);
     setEditPhoto(null);
@@ -161,7 +146,7 @@ export default function StudentDashboard() {
       return;
     }
     const parsed = reportInputSchema.safeParse({
-      title: editTitle, category: editCategory, urgency: editUrgency, description: editDescription, entryAllowed: editLocation === "room" && editEntryAllowed === true,
+      title: editTitle, category: editCategory, urgency: editUrgency, description: editDescription, entryAllowed: asksAboutEntry(editLocation) && editEntryAllowed === true,
       location: editLocation, area: editLocation === "shared" ? editArea || null : null,
     });
     if (!parsed.success) { setEditError(firstError(parsed)); return; }
@@ -191,8 +176,9 @@ export default function StudentDashboard() {
   // The server has already applied the status filter.
   const filtered = reports;
 
-  // Counts over all of the resident's reports, from the server, whatever filter is set.
-  const stats = { total: list.summary.total, open: list.summary.open + list.summary.assigned, inProgress: list.summary.inProgress, resolved: list.summary.resolved };
+  // Counts over all of the resident's reports, from the server, whatever filter is set. The four groups add up to the total.
+  const counts = studentCounts(list.summary);
+  const stats = { total: counts.total };
   const countByStatus: Record<string, number> = { all: list.summary.total, open: list.summary.open, assigned: list.summary.assigned, "in-progress": list.summary.inProgress, resolved: list.summary.resolved, closed: list.summary.closed };
 
   // Close the details dialog with Escape
@@ -204,16 +190,21 @@ export default function StudentDashboard() {
   }, [selectedReport]);
 
   if (loading || dataLoading) {
-    return <LoadingScreen label="Loading your reports…" />;
+    return <LoadingScreen label={t("report.loading")} />;
   }
 
   const displayName = userProfile?.name || user?.email || "Student";
-  const firstName = (userProfile?.name || "").split(" ")[0] || "there";
-  // The dormitory and room come from the resident's current allocation; without one, no report can be submitted.
-  const location = userProfile?.dormitory ? `${userProfile.dormitory} · Room ${userProfile.roomNumber || "—"}` : "No room allocated";
-  const preview = calcPriority(urgency);
-  const msgOk = successMsg.startsWith("✓");
-  const msgText = successMsg.replace(/^(✓|❌)\s*/, "");
+  const firstName = (userProfile?.name || "").split(" ")[0];
+  // The dormitory, the room and the bed come from the resident's current stay; without one, no report can be submitted.
+  const room = userProfile?.roomNumber || "—";
+  const location = !userProfile?.dormitory
+    ? t("report.noRoom")
+    : bedLetter
+      ? t("report.place.bed", { dormitory: userProfile.dormitory, room, letter: bedLetter })
+      : t("report.place", { dormitory: userProfile.dormitory, room });
+  // The newest of the student's reports. The list is newest first; while a filter of "My reports" is still being cleared, nothing is shown.
+  const latest = filterStatus === "all" && !list.refreshing ? reports[0] ?? null : null;
+  const set = <K extends keyof ReportFormValues>(key: K, value: ReportFormValues[K]) => setForm((current) => ({ ...current, [key]: value }));
 
   return (
     <AppShell
@@ -223,7 +214,7 @@ export default function StudentDashboard() {
       onSignOut={() => signOut().then(() => router.push("/"))}
     >
       <PageHeader
-        title={`Hi, ${firstName}`}
+        title={firstName ? t("report.hello", { name: firstName }) : t("report.tab.submit")}
         subtitle={
           <span className="inline-flex items-center gap-1.5">
             <Icon.Pin width={14} height={14} /> {location}
@@ -231,8 +222,8 @@ export default function StudentDashboard() {
         }
         action={
           activeTab === "history" && (
-            <button className={btn.primary} onClick={() => setActiveTab("submit")}>
-              <Icon.Plus width={16} height={16} /> New report
+            <button className={btn.primary} onClick={() => showTab("submit")}>
+              <Icon.Plus width={16} height={16} /> {t("report.new")}
             </button>
           )
         }
@@ -244,22 +235,23 @@ export default function StudentDashboard() {
         </div>
       )}
 
-      <StatGrid
-        items={[
-          { label: "My reports", value: stats.total, tone: "solid", icon: <Icon.Clipboard width={16} height={16} /> },
-          { label: "Not started", value: stats.open, tone: "plain", icon: <Icon.Alert width={16} height={16} /> },
-          { label: statusWord("in-progress", "student"), value: stats.inProgress, tone: "plain", icon: <Icon.Clock width={16} height={16} /> },
-          { label: "Repaired", value: stats.resolved, tone: "plain", icon: <Icon.Check width={16} height={16} /> },
-        ]}
-      />
+      {/* The counts in one small row. The first is the total; the other four add up to it (lib/report-form.ts). */}
+      <ul aria-label={t("report.count.label")} className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {(["total", "waiting", "inProgress", "resolved", "closed"] as const).map((key) => (
+          <li key={key} className={cx("rounded-lg bg-surface px-3 py-2", key === "total" ? "col-span-2 border-2 border-ink sm:col-span-1" : "border border-line")}>
+            <p className="text-xl font-bold tabular-nums text-ink">{counts[key]}</p>
+            <p className="text-xs text-ink-2">{t(`report.count.${key}` as MessageKey)}</p>
+          </li>
+        ))}
+      </ul>
 
       <div className="mb-6">
         <Tabs
           active={activeTab}
-          onChange={setActiveTab}
+          onChange={showTab}
           tabs={[
-            { value: "submit", label: "Report a fault", icon: <Icon.Plus width={16} height={16} /> },
-            { value: "history", label: "My reports", icon: <Icon.Clipboard width={16} height={16} />, count: stats.total },
+            { value: "submit", label: t("report.tab.submit"), icon: <Icon.Plus width={16} height={16} /> },
+            { value: "history", label: t("report.tab.mine"), icon: <Icon.Clipboard width={16} height={16} />, count: stats.total },
           ]}
         />
       </div>
@@ -268,87 +260,77 @@ export default function StudentDashboard() {
       {activeTab === "submit" && (
         <div className="ui-fade-up grid gap-6 lg:grid-cols-[1fr_320px]">
           <Card className="p-5 sm:p-7">
-            <h2 className="text-lg font-semibold text-ink">New fault report</h2>
-            <p className="mt-1 text-sm text-muted">Tell us what&apos;s wrong. Your room details are added automatically.</p>
+            <h2 className="text-lg font-semibold text-ink">{t("report.form.title")}</h2>
+            <p className="mt-1 text-sm text-muted">{t("report.form.intro")}</p>
 
             <form
               className="mt-6 space-y-5"
+              noValidate
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSubmit();
               }}
             >
-              <Field label="Title" required htmlFor="title">
-                <input
-                  id="title"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Broken light switch in bathroom"
-                  className={inputCls}
-                />
+              <Field label={t("report.field.title")} required htmlFor="title">
+                <input id="title" value={form.title} onChange={(e) => set("title", e.target.value)} maxLength={120} placeholder={t("report.field.title.placeholder")} className={inputCls} />
               </Field>
 
-              <Field label="Category" htmlFor="category">
-                <select id="category" value={category} onChange={(e) => setCategory(e.target.value)} className={selectCls}>
-                  {CATEGORIES.map((c) => (
-                    <option key={c.value} value={c.value}>{c.label}</option>
+              <Field label={t("report.field.category")} required htmlFor="category">
+                <select id="category" value={form.category} onChange={(e) => set("category", e.target.value)} className={selectCls}>
+                  <option value="">{t("report.field.category.choose")}</option>
+                  {CATEGORY_VALUES.map((value) => (
+                    <option key={value} value={value}>{t(`category.${value}` as MessageKey)}</option>
                   ))}
                 </select>
               </Field>
 
-              <Field label="Maintenance classification">
-                <UrgencyPicker value={urgency} onChange={setUrgency} name="urgency" />
+              <UrgencyCards name="urgency" value={form.urgency} onChange={(value) => set("urgency", value)} />
+
+              <LocationChoice name="fault-location" location={form.location} area={form.area as FaultArea | ""} bedLetter={bedLetter} onLocation={(value) => set("location", value)} onArea={(value) => set("area", value)} />
+
+              {asksAboutEntry(form.location) && <EntryChoice name="entry-allowed" value={form.entryAllowed} onChange={(value) => set("entryAllowed", value)} />}
+
+              <Field label={t("report.field.description")} required htmlFor="description">
+                <textarea id="description" value={form.description} onChange={(e) => set("description", e.target.value)} rows={4} maxLength={2000} placeholder={t("report.field.description.placeholder")} className={cx(inputCls, "resize-y")} />
               </Field>
 
-              <LocationChoice name="fault-location" location={faultLocation} area={faultArea} onLocation={setFaultLocation} onArea={setFaultArea} />
-
-              {faultLocation === "room" && <EntryChoice name="entry-allowed" value={entryAllowed} onChange={setEntryAllowed} />}
-
-              <Field label="Description" required htmlFor="description">
-                <textarea
-                  id="description"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={4}
-                  placeholder="Where exactly is the problem, when did it start, is anything damaged?"
-                  className={cx(inputCls, "resize-y")}
-                />
+              <Field label={t("report.field.photo")}>
+                <FilePicker file={photo} onChange={setPhoto} label={t("report.photo.choose")} />
               </Field>
 
-              <Field label="Photo">
-                <FilePicker file={photo} onChange={setPhoto} />
-              </Field>
-
-              {successMsg && <Alert tone={msgOk ? "success" : "error"}>{msgText}</Alert>}
+              {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
               <button type="submit" disabled={submitting} className={cx(btn.primary, "w-full py-3")}>
-                {submitting ? (<><Spinner /> Submitting…</>) : "Submit report"}
+                {submitting ? (<><Spinner /> {t("report.submitting")}</>) : t("report.submit")}
               </button>
             </form>
           </Card>
 
           <aside className="space-y-4">
             <Card className="p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">Calculated priority</p>
-              <div className="mt-3 flex items-center gap-3">
-                <PriorityBadge priority={preview} />
-              </div>
-              <p className="mt-3 text-sm text-ink-2">{PRIORITY_EXPLAINER[preview]}</p>
-            </Card>
-            <Card className="p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">How priority works</p>
-              <ul className="mt-3 space-y-2.5 text-sm">
-                {[
-                  ["critical", "Emergency Maintenance"],
-                  ["high", "Priority Maintenance"],
-                  ["low", "Routine Maintenance"],
-                ].map(([p, d]) => (
-                  <li key={p} className="flex items-center justify-between gap-3">
-                    <span className="text-ink-2">{d}</span>
-                    <PriorityBadge priority={p} />
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{t("report.next.title")}</h2>
+              <ol className="mt-3 space-y-2.5 text-sm text-ink-2">
+                {[1, 2, 3, 4].map((step) => (
+                  <li key={step} className="flex gap-2.5">
+                    <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-ink text-xs font-semibold text-ink">{step}</span>
+                    <span>{t(`report.next.${step}` as MessageKey)}</span>
                   </li>
                 ))}
-              </ul>
+              </ol>
+            </Card>
+            <Card className="p-5">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{t("report.latest.title")}</h2>
+              {latest ? (
+                <>
+                  <p className="mt-3 break-words font-semibold text-ink">{latest.title}</p>
+                  <p className="mt-1 text-sm font-medium text-ink">{statusWord(latest.status, "student", messages)}</p>
+                  <p className="mt-1 text-sm text-ink-2">{whatHappensNext(latest, new Date(), messages, dates)}</p>
+                  <p className="mt-1 text-xs text-muted">{t("report.latest.sent", { date: momentLabel(latest.createdAt, dates) })}</p>
+                  <button type="button" className={cx(btn.secondary, "mt-3 w-full")} onClick={() => showTab("history")}>{t("report.latest.open")}</button>
+                </>
+              ) : (
+                <p className="mt-3 text-sm text-ink-2">{t("report.latest.none")}</p>
+              )}
             </Card>
           </aside>
         </div>
@@ -495,11 +477,9 @@ export default function StudentDashboard() {
                       ))}
                     </select>
                   </Field>
-                  <Field label="Maintenance classification">
-                    <UrgencyPicker value={editUrgency} onChange={setEditUrgency} name="edit-urgency" />
-                  </Field>
-                  <LocationChoice name="edit-fault-location" location={editLocation} area={editArea} onLocation={setEditLocation} onArea={setEditArea} />
-                  {editLocation === "room" && <EntryChoice name="edit-entry-allowed" value={editEntryAllowed} onChange={setEditEntryAllowed} />}
+                  <UrgencyCards name="edit-urgency" value={editUrgency} onChange={setEditUrgency} />
+                  <LocationChoice name="edit-fault-location" location={editLocation} area={editArea} bedLetter={bedLetter} onLocation={setEditLocation} onArea={setEditArea} />
+                  {asksAboutEntry(editLocation) && <EntryChoice name="edit-entry-allowed" value={editEntryAllowed} onChange={setEditEntryAllowed} />}
                   <div className="flex items-center gap-2 text-sm text-muted">
                     New priority: <PriorityBadge priority={calcPriority(editUrgency)} />
                   </div>

@@ -13,7 +13,8 @@ this phase, and 473 of 473 in one run of all eighteen files (section 11).
 The pages were looked at in a browser, read-only. Merged into `main` and
 deployed on 2026-11-30. **Approved by the owner on 2026-12-01.** Added on
 2026-12-01 with the owner's word: "Edit details" (FR-STU-15, section 7);
-its unit tests pass and its server tests are written and not run yet.
+its unit tests and its server tests pass (65 of 65 for the file on
+2026-12-01).
 
 ## 0. The layout follows the owner's prototype
 
@@ -308,7 +309,10 @@ the refusal of an ID that is taken; that e-mail address, password, role and
 state cannot be reached; the line of the log; the button and the form in
 both languages. `npm test` on 2026-12-01: **653 of 653** over 25 files.
 Seven server tests were added to `tests/api/students.test.ts` (now 65 in
-that file). **They have not been run yet.** Seen in a browser with the test
+that file). Run on 2026-12-01 with the owner's word: **65 of 65** for the
+file (252 s). The project was read back afterwards and held what it held
+before: 17 accounts, 17 profiles, no made-up student, no log entry of a
+correction. Seen in a browser with the test
 administrator at 1440 px and 360 px, in English: the button, the form with
 its three named fields filled from what is stored, and "Save changes",
 which stays inactive until a valid change is typed. **"Save changes" was

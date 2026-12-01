@@ -1,5 +1,10 @@
 # Where a fault is: the room or a shared area
 
+> **Changed on 2026-12-01 (Phase 4 of the upgrade, Step A).** A third place
+> was added: "my bed area". It is a place inside the resident's room, so
+> every rule of this document about the room applies to it. The form and
+> the bed letter are described in `docs/report-form.md`.
+
 Thesis material for module B5 on branch `feature/dormitory-portal`.
 Everything under a heading exists in the code. Section 6 says exactly which
 tests were run and what was not tested.

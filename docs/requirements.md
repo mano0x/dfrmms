@@ -240,7 +240,22 @@ this phase were made on 2026-11-30. Its server tests (58) passed on 2026-11-30, 
 | FR-STU-12 | A student sees the people in the same room by name, and nothing else about them | Built, unit-tested and server-tested on 2026-11-30 |
 | FR-STU-13 | The state of an account (active, suspended, moved out) is worked out from the records and never typed in | Built, unit-tested and server-tested on 2026-11-30 |
 | FR-STU-14 | Any signed-in person changes their own password by giving the current one; wrong tries are counted like wrong sign-ins; every session ends afterwards | Built, unit-tested and server-tested on 2026-11-30 |
-| FR-STU-15 | An administrator corrects a student's name, student ID and university, and nothing else. A student ID cannot be given twice and cannot be removed. The name is changed in the sign-in account and in the profile together, or in neither. The log records which fields were changed, not their values | Built and unit-tested on 2026-12-01. Server tests written, **not run yet** |
+| FR-STU-15 | An administrator corrects a student's name, student ID and university, and nothing else. A student ID cannot be given twice and cannot be removed. The name is changed in the sign-in account and in the profile together, or in neither. The log records which fields were changed, not their values | Built, unit-tested and server-tested on 2026-12-01 |
+
+### Phase 4, Step A: the student's report form
+
+Module document: `docs/report-form.md`. Decisions D66 and D68.
+
+| ID | Requirement | Status |
+|---|---|---|
+| FR-REP-01 | The student sees their reports in numbers in one small row: all, waiting, being repaired, repaired, closed. The four groups add up to the total; the server counts them | Built and unit-tested on 2026-12-01. Server test written, **not run** |
+| FR-REP-02 | The category starts empty and must be chosen. Cleaning and Pests are categories | Built and unit-tested on 2026-12-01. **Needs two new values in the database, not made yet.** Server tests written, not run |
+| FR-REP-03 | The place of a fault is the student's bed area, the whole room, or a shared area with its name. "My bed area" needs a bed that is set; a fault there counts as inside the room | Built and unit-tested on 2026-12-01. **Needs one new column and one new value in the database, not made yet.** Server tests written, not run |
+| FR-REP-04 | "How urgent is it?" offers three cards with everyday examples and the time of the first reaction from the settings file; none is chosen in advance; the form says that staff may change the urgency | Built and unit-tested on 2026-12-01. The times are SAMPLE values and are shown as such |
+| FR-REP-05 | Choosing "Emergency" shows a warning with a button that calls the emergency number of the settings file | Built and unit-tested on 2026-12-01; seen in a browser, the button not pressed |
+| FR-REP-06 | Beside the form: "What happens next" in four steps, and the student's newest report with its status and what happens next | Built and unit-tested on 2026-12-01 |
+| FR-REP-07 | Every word of the form comes from the language files (English and Lithuanian). The form names the first thing that is missing in the reader's language; the server checks everything again | Built and unit-tested on 2026-12-01. The Lithuanian text is a draft. The server's own refusals are English |
+| FR-REP-08 | The dormitory, the room and the bed of a report come from the student's stay in the server's records and are never taken from the request | Built and unit-tested on 2026-12-01. Server tests written, not run |
 
 ## Security requirements
 

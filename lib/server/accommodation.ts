@@ -147,6 +147,22 @@ export async function residenceFor(residentId: string): Promise<ResidenceInfo | 
   return { ...residence, dormitoryName: dormitory?.name ?? "", roomNumber: room?.number ?? "" };
 }
 
+/**
+ * The letter of the bed a resident has today, or null: no room today, no
+ * bed chosen for the stay, or a bed that is no longer in use. This is what
+ * "my bed area" on a fault report is filled in from (Phase 4): the bed is
+ * read from the records here and never taken from a request.
+ */
+export async function bedLetterOfResident(residentId: string): Promise<string | null> {
+  const residence = residenceOf(await liveAllocations("residentId", residentId), today());
+  if (!residence) return null;
+  const { tablesDB } = adminServices();
+  const stay = await tablesDB.getRow({ ...allocationTable, rowId: residence.allocationId }).catch(() => null);
+  if (!stay?.bedId) return null;
+  const bed = await tablesDB.getRow({ ...bedTable, rowId: stay.bedId }).then(toBed, () => null);
+  return bed && bed.active && bed.roomId === residence.roomId ? bed.letter : null;
+}
+
 /** Today's dormitory and room of every resident who has one, by account ID. */
 export async function allResidences(): Promise<Map<string, ResidenceInfo>> {
   const [allocations, rooms, dormitories] = await Promise.all([

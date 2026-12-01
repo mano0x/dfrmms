@@ -19,6 +19,8 @@ export const CATEGORIES = [
   { value: "structural", label: "Structural" },
   { value: "internet", label: "Internet / Network" },
   { value: "furniture", label: "Furniture" },
+  { value: "cleaning", label: "Cleaning" },
+  { value: "pests", label: "Pests" },
   { value: "other", label: "Other" },
 ];
 

@@ -28,7 +28,7 @@ export const SETTINGS = {
    * values in this list, so adding one also needs a step in
    * scripts/appwrite-setup.mjs (shown by `npm run appwrite:check`).
    */
-  faultCategories: ["electrical", "plumbing", "hvac", "structural", "internet", "furniture", "other"],
+  faultCategories: ["electrical", "plumbing", "hvac", "structural", "internet", "furniture", "cleaning", "pests", "other"],
 
   /** The shared areas a fault or a neighbour notice can be in. The same note about the database applies. */
   sharedAreas: ["corridor", "kitchen", "bathroom", "laundry", "common-room", "stairwell", "outdoor", "other"],

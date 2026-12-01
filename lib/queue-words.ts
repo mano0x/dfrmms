@@ -4,6 +4,7 @@
  * has a unit test. The texts themselves are in lib/messages.
  */
 import { placeParts } from "./admin-today";
+import { bedOf } from "./fault-location";
 import { message, type MessageKey, type Messages } from "./messages/en";
 
 /** The groups of stored values that have words in the language files. */
@@ -22,14 +23,17 @@ export function valueWord(messages: Messages, group: ValueGroup, value: string |
 
 /**
  * Where the fault is, in one line: "Dormitory A · Room 204", "Dormitory A ·
+ * Room 204, bed B" for a fault at the resident's bed, "Dormitory A ·
  * Kitchen", the dormitory alone when no room is known, or "No location".
  * Never a lone dot.
  */
-export function placeLine(messages: Messages, report: { dormitory?: string | null; roomNumber?: string | null; locationType?: string | null; area?: string | null }): string {
+export function placeLine(messages: Messages, report: { dormitory?: string | null; roomNumber?: string | null; locationType?: string | null; area?: string | null; bedLetter?: string | null }): string {
   const { dormitory, room, area } = placeParts(report);
   if (!dormitory) return message("queue.noLocation", {}, messages);
   if (area) return `${dormitory} · ${valueWord(messages, "area", area)}`;
-  return room ? `${dormitory} · ${message("place.room", { number: room }, messages)}` : dormitory;
+  if (!room) return dormitory;
+  const bed = bedOf(report);
+  return `${dormitory} · ${bed ? message("place.roomBed", { number: room, letter: bed }, messages) : message("place.room", { number: room }, messages)}`;
 }
 
 /**

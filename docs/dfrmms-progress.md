@@ -31,9 +31,11 @@ four secrets of the deployment were missing in Vercel at first (the health
 page said so). The owner added them on 2026-12-01 and deployed again; the
 health page now says "set" for all four.** **On 2026-12-01 the owner
 approved Phase 3 and the reports queue ("Approve both"). "Edit details"
-for a student (FR-STU-15) was built the same day; its server tests are
-written and not run. The plan for Phase 4 is at the end of the plans below
-and waits for the owner's OK.**
+for a student (FR-STU-15) was built the same day; its server tests passed
+(65 of 65). The owner accepted the plan for Phase 4 the same day ("OK, go
+ahead"). Step A of Phase 4, the report form, is written; its three
+additions to the database wait for the owner's word, and its server tests
+are not run.**
 
 ## Rules that stand
 
@@ -142,7 +144,8 @@ on after the pictures `phase3-students-list`, `phase3-add-student` and
 - [x] Added on 2026-12-01 with the owner's word ("Yes, add it first"):
   "Edit details" on a student's page (FR-STU-15, D67): name, student ID
   and university. 11 unit tests; looked at in a browser; nothing saved.
-- [ ] The 7 server tests of "Edit details" run.
+- [x] The 7 server tests of "Edit details" run on 2026-12-01 with the
+  owner's word: 65 of 65 for the file; the project read back afterwards.
 
 New personal data this phase collects: student ID, telephone number,
 emergency contact (name, telephone, relationship), visit preferences, staff
@@ -199,7 +202,28 @@ sends a report back to "Assigned", as today (D35 stays); there are no
 pictures for the student's pages, so the document and the present style
 are followed and the page is shown early.
 
-Plan: see "Plan for Phase 4" below. **It waits for the owner's OK.**
+Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
+("OK, go ahead").**
+
+**Step A, the report form: written on 2026-12-01.** Module document
+`docs/report-form.md`; choices D68; requirements FR-REP-01 to 08.
+
+- [x] Rules as pure functions with unit tests (`lib/report-form.ts`, the
+  third place in `lib/fault-location.ts`; 28 tests).
+- [x] Server: the bed letter is read from the student's stay and stored
+  with a report "at my bed"; a student without a bed is refused.
+- [x] The form in both languages, checked in a browser at 1440 px and
+  360 px. No report was sent.
+- [x] `tests/api/report-form.test.ts` written (10 tests). Not run.
+- [x] `docs/report-form.md`, `docs/requirements.md`, `docs/data-inventory.md`,
+  `docs/ai-use-log.md`, D68.
+- [ ] Database: 3 additions, shown by `npm run appwrite:check` on
+  2026-12-01 (271 present, 3 missing). **Waits for the owner's word.**
+- [ ] Server tests run (after the database step).
+- [ ] The owner looked at the form.
+
+Step B (my reports, messages, visit time), Step C ("Me too") and Step D
+("Rejected", closing with a reason): not started.
 
 Built inside this phase from the earlier plan: "Me too" covers the linking
 of duplicate reports (FR-UX-12); the visit time (FR-UX-08).
@@ -340,7 +364,8 @@ page that does not exist yet.
 
 ## Plan for Phase 4
 
-Shown to the owner on 2026-12-01. Not accepted yet. Four steps; after each
+Shown to the owner on 2026-12-01 and accepted the same day ("OK, go
+ahead"). Four steps; after each
 one the page is opened for the owner to look at.
 
 **Step A - the report form.**
@@ -488,3 +513,6 @@ is its own step.
 | 2026-12-01 | Three questions before Phase 4, each with two options | The owner's answers: "Back to Assigned" (D35 stays); "No, follow the document" (no pictures for the student's pages); "Yes, add it first" (an Edit function for a student). Decision D66 |
 | 2026-12-01 | "Edit details" on a student's page (FR-STU-15, D67) | Name, student ID and university; nothing else can be changed that way. No change to the database. `npm test` **653 of 653** (25 files; 11 new); lint 0 errors (4 older warnings); `npx tsc --noEmit` and `npm run build` pass. Seen in a browser with the test administrator at 1440 px and 360 px: the form opens with what is stored, "Save changes" is inactive until a valid change is typed, every control is 44 px tall. **Not done:** "Save changes" was not pressed; the form was not looked at in Lithuanian; the 7 new server tests were **not run** (they need the owner's word) |
 | 2026-12-01 | Plan for Phase 4 written (section "Plan for Phase 4") | Four steps: the report form; my reports with messages and visit time; common areas with "Me too"; "Rejected" and closing with a reason. Waits for the owner's OK. Nothing of it is built |
+| 2026-12-01 | The owner: "OK, go ahead" (asked: "OK to run the server tests for Edit and then start Phase 4, Step A?") | `npm run test:api -- tests/api/students.test.ts` against the live project `6afa1cbf000cec97cead`, test accounts and made-up students only: **65 of 65** (252 s). Read back afterwards, numbers only: 17 accounts (none made up, none blocked, none marked), 17 profiles, 2 dormitories, 3 room types, 6 rooms, 12 beds, 7 stays, 0 staff notes, 6 reports, no log entry of a correction. As before the run |
+| 2026-12-01 | Phase 4, Step A: the student's report form (FR-REP-01 to 08, D68) | Counts in one row; empty category with Cleaning and Pests; my bed area, the whole room or a shared area; three urgency cards with examples and SAMPLE times; emergency warning with "Call 112"; side panel; both languages. `npm test` **681 of 681** (26 files; 28 new; no older test changed); lint 0 errors (4 older warnings); `npx tsc --noEmit` and `npm run build` pass. Seen in a browser with the test student at 1440 px and 360 px, English and Lithuanian. **Not done:** no report was sent; the 10 server tests were not run; a student with a bed was not looked at |
+| 2026-12-01 | `npm run appwrite:check` (read-only), project `6afa1cbf000cec97cead` | 271 present, **3 missing**: the column `fault_reports.bedLetter`; the values "cleaning" and "pests" in `fault_reports.category`; the value "bed" in `fault_reports.locationType`. Nothing was made. Waits for the owner's word |
