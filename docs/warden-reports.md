@@ -7,10 +7,12 @@ exactly which tests were run and what was not tested.
 
 Status on 2026-12-01: written; unit tests, lint, type-check and build pass.
 The three additions to the database were made on 2026-12-01 with the
-owner's word (section 8). **The server tests are written and not run.**
-The pages were looked at in a browser with made-up reports that a script
-put into the page, and the warden's list was read once from the real
-database. No real report has been checked or rejected by a warden yet.
+owner's word (section 8). The server tests of this step passed on
+2026-12-01 (21 of 21, section 9): the test warden checked and rejected
+test reports through the real routes. The pages were looked at in a
+browser with made-up reports that a script put into the page, and the
+warden's list was read once from the real database. No report of a real
+student has been checked or rejected by a warden yet.
 Not merged into `main`, not deployed. Steps B, C and D of Phase 5 are not built.
 
 ## 1. What the owner asked for
@@ -204,8 +206,12 @@ intention. None was deleted and none was made to check less:
 `npm run lint`: 0 errors, 2 older warnings. `npx tsc --noEmit` and `npm run
 build`: pass.
 
-Server tests: `tests/api/warden-reports.test.ts` (21 tests) is written and
-**not run**: the columns do not exist yet. It covers the list (own
+Server tests: `tests/api/warden-reports.test.ts` (21 tests), **21 of 21**,
+run on 2026-12-01 with the owner's word ("Try once, then update") as the
+try before the live site: one run, 77 s, none skipped, against the local
+server and the live project with test accounts only. Read back
+afterwards: the project held what it held before (6 reports, 7 history
+lines, no message, the same 53 log entries, no report checked). It covers the list (own
 dormitory only, a dormitory named in the address, the counts), one report
 of another dormitory, what is sent to a warden, the new view, the check
 (who, a wrong decision, a body that names another warden, twice, a report
@@ -215,7 +221,8 @@ administrator assigns either way, and the messages. Two older server test
 files were changed for the warden's new access: the list of addresses
 that refuse a warden lost the four reading addresses and gained three that
 stay closed, and the test of who may read messages now uses a report of
-another dormitory for the warden.
+another dormitory for the warden. **Those two changed files were not run**
+in the try: only this step's own file was.
 
 Not possible with the test accounts that exist: a second warden (of
 Dormitory B) and a warden without a dormitory. Those two cases are covered
@@ -244,8 +251,10 @@ rejection, the notifications. Not tried at all: a screen reader.
 
 - No real report has been checked or rejected by a warden yet, and there
   is no real warden account.
-- The server tests of this step are written and not run. Step B of Phase
-  4 (22 tests) and the seventeen older files are still not run either.
+- Of the server tests, only this step's own file was run. The two older
+  files that were changed for the warden (`roles.test.ts`,
+  `report-tracking.test.ts`) were not, and Step B of Phase 4 (22 tests)
+  and the other older files have not been run since Step A of Phase 4.
 - The warden's list has three views and no search or other filter.
 - The warden cannot take a check back. A report that was checked by
   mistake can still be rejected by the warden while it is new, or closed

@@ -352,7 +352,9 @@ Plan: see "Plan for Phase 5" below. **Accepted by the owner on 2026-12-01
 - [x] Database: 3 additions, shown by `npm run appwrite:check` on
   2026-12-01 and made the same day with the owner's word ("Yes, add
   them"); read back (297 present, 0 missing; no existing report changed).
-- [ ] Server tests of this step run (as a try before the live site).
+- [x] Server tests of this step run on 2026-12-01, as the try before the
+  live site: 21 of 21 in one run. The two older server test files that
+  were changed for the warden were not run.
 - [ ] The owner looked at the pages.
 
 Steps B (the technician on a phone, the student who is not at home), C
@@ -766,3 +768,5 @@ is its own step.
 | 2026-12-01 | The owner: "Yes, add them" (asked with the project ID `6afa1cbf000cec97cead` in the question). Phase 5, Step A: `npm run appwrite:setup` | 295 present, **3 created**: columns `fault_reports.reviewedAt` and `fault_reports.reviewedById`; value "reviewed" in `status_log.type`. No error |
 | 2026-12-01 | Phase 5, Step A: read back (`npm run appwrite:check` and a read-only script, numbers and definitions only) | Check: **297 present, 0 missing**. Both columns are optional and empty on all 6 reports; `fault_reports.status` still has its five values; `status_log.type` has its 15 old values and "reviewed". Reports as before: 3 resolved, 2 closed, 1 assigned; newest change 2026-11-30; 7 history lines, none of a check. All 6 reports carry a dormitory, the same one. **The project has one warden account, and it is the test warden**: no real warden exists yet |
 | 2026-12-01 | Phase 5, Step A: the warden's list read from the real database, local development server, test warden, **reading only** | The page opened in "New: to check" and said "Nothing to check". `/api/reports?unchecked=1`, `?active=1` and the list without a filter answered 200 with 0, 4 and 6 reports, all from one dormitory; no account ID of a student or a technician was in any answer; the summary counted 6. Nothing was sent that changes anything |
+| 2026-12-01 | Asked "How shall Step A (the warden) go to the live site?" **The owner: "Try once, then update".** The try, as described to the owner: this step's server test file | `npm run test:api -- tests/api/warden-reports.test.ts` against the local development server and the live project `6afa1cbf000cec97cead`, test accounts only, the routes warmed up first: **21 of 21, none skipped, 77 s, on the first run.** The clean-up of the run reported nothing left behind |
+| 2026-12-01 | Read back after the try (numbers only), compared with the numbers taken just before it | The same: 6 reports (3 resolved, 2 closed, 1 assigned; none of a test account; none checked), 7 history lines, 0 messages, 0 joins, 0 visit codes, 0 limit locks, 53 security events (28 by test accounts), 2 notifications (of 2026-11-30, to real accounts), 1 warden account (the test warden) |
