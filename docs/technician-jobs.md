@@ -232,7 +232,10 @@ the facts, the planned visit, the visit box, the finish box, the messages
 and the history; "Mark as done" (a question first, nothing sent before
 "Yes", then the status "Resolved" and the button "Take back"). Nothing ran
 off the side at 360 px and every control was 44 px tall. The page asked
-the server for `active=1` and nothing that names a technician. **Not
+the server for `active=1&sort=urgent` and nothing that names a
+technician. The order on the screen came from the made-up list, so the
+server's ordering by urgency was not seen here; it is the ordering the
+administrator's queue already uses. **Not
 tried:** the real server with a real job, a visit code, the visit time and
 a message through the real routes, the notifications, a photo. Not tried
 at all: a screen reader.
