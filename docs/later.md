@@ -58,7 +58,7 @@ this page was asked about.
 
 ## 4. Staff
 
-- Cleaners in the list (they come with the Cleaning section).
+- Cleaners in the list, and "on leave" for a cleaner (the Cleaning section was built without them).
 - "Fixed this month", "Rating" and "Avg. days to fix" for each person
   (numbers per technician belong to Statistics).
 - A telephone number and working hours of a member of staff.
@@ -112,3 +112,20 @@ this page was asked about.
 - Numbers of cleaning and payments (those sections come later).
 - Stored monthly totals, for a system with many more reports.
 - A PDF of the report, and sending it by e-mail on a schedule.
+
+## 7. Cleaning
+
+- "Supplies" of an area (stocked, low) and what is missing.
+- Complaints of students about cleaning, "Student complaints today" and
+  "Send cleaner back".
+- "Students see it": the schedule on the students' pages.
+- "Reassign" one round to another cleaner, and marking by the
+  administrator.
+- A page for earlier days, and a list of rounds that were never marked.
+- A cleaner on leave, and somebody who takes over their areas.
+- A photo with "could not clean".
+- A page where the cleaner follows the fault report they caused, and
+  notices that lead to a page a cleaner can open.
+- The title of the created fault report in the reader's language.
+- More than one round a day for one area, and a round every second week.
+- A warden who sees the rounds of their dormitory.

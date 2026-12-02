@@ -34,6 +34,12 @@ mistake of the prototype (D51): the site has no such link.
 `lib/roles.ts` holds the roles and every rule about them: `student`,
 `technician`, `admin`, `warden`. It is pure, so every rule has a unit test.
 
+**Since 2026-12-02 there is a fifth role, `cleaner`** (fast mode, section
+7, D84; `docs/cleaning.md`). Its first page is `/cleaner`, "My rounds".
+It opens no page of another role, and every address that existed before
+refuses it, because each address names the roles it lets in. The words of
+this document about "four roles" describe the system before that day.
+
 A role is a label on the sign-in account. Only the server can set it
 (`app/api/users/route.ts`, administrators only). The server reads it from
 the account on every request (`lib/server/session.ts`). Nothing a browser

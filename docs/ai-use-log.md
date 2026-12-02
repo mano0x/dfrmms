@@ -1603,3 +1603,50 @@ the declaration as well.
 - Why nothing is stored for the statistics.
 - That the averages were checked with made-up and test reports, not
   with real ones.
+
+## 2026-12-02: fast mode, section 7: Cleaning
+
+**Module:** cleaning, roles, fault reports.
+
+**What happened**
+
+- The AI read the picture of the prototype and built the simple version
+  the author asked for: areas, a weekly schedule, today's rounds, and the
+  cleaner's two buttons.
+- The author's words "the cleaner marks a round" need somebody who signs
+  in as a cleaner. The AI added a fifth role and said so in the plan
+  before it built anything. Because every address of the system names the
+  roles it lets in, the new role is refused by all older addresses
+  without any change to them.
+- It made a round something that is stored only when it is marked, named
+  by its area and its day, so that the database itself refuses a second
+  mark.
+- It wrote "could not clean" as one transaction: the mark and the fault
+  report exist together or not at all. The place of the report comes
+  from the stored area.
+- It showed one list for the database (two tables, the role value, one
+  test account) with the project ID and waited for the author's word.
+- It left out supplies, complaints, "Reassign" and "students see it",
+  and listed them in `docs/later.md`.
+- **Its own mistakes:** a missing text for the cleaner's role was hidden
+  by the safety net of 2026-12-01 (a missing text is shown as its key
+  and no test failed); the AI found it by reading how the word of a role
+  is looked up, and added the text and a test for it. Six older tests
+  said "four roles"; they were updated on purpose and say so.
+- For the look at the cleaner's page the AI had to sign in as the test
+  cleaner in the browser the author uses. After the fault of the same
+  day it did this in one step that ends by signing in as the test
+  administrator again, and then read the security log: two sign-ins and
+  nothing else.
+- `tests/api/cleaning.test.ts`, 10 tests, run on 2026-12-02 at the end of the section together with the older files `roles.test.ts` (26 tests) and `reports.test.ts` (24 tests), whose code this section touches; local development server, live project, test accounts only. **60 of 60 in one run, 250 s.** The test administrator added four areas; the test cleaner marked one round done and one as "could not clean", which created a fault report; every refusal was tried for each role. Afterwards the areas, the marks, the report with its history, the notices and the log entries of the run were removed with the server key. Read back after the run, the same as before it: both cleaning tables empty, 18 profiles and 7 history lines with the same fingerprints, 6 reports, 2 notifications, 75 security events.
+
+**What the author must be able to say**
+
+- Why a fifth role was needed, and why it could be added without
+  touching the older addresses.
+- What stops a cleaner from marking a colleague's round, or one round
+  twice.
+- Why the mark and the fault report are written together.
+- That a cleaner's fault report has the cleaner as its sender, and what
+  that means for confirming the repair.
+- That no real area and no real cleaner exist yet.

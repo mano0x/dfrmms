@@ -672,7 +672,26 @@ decision D81; `docs/office-notices.md`; left out: `docs/later.md`.
 - [x] Seen in a browser with the real reports, read only.
 - [ ] On the live site (waits for the owner's word).
 
-Sections 7 and 8 (Cleaning, Payments): not started.
+**Section 7, Cleaning: built on 2026-12-02.** Requirements FR-CLN-01 to
+07; decision D84; `docs/cleaning.md`; left out: `docs/later.md`.
+
+- [x] A fifth role, the cleaner, with the page "My rounds".
+- [x] The page "Cleaning": four numbers, today's rounds, the weekly
+  schedule, "+ Add area", "Edit", "Remove" with a reason.
+- [x] The cleaner marks a round done, once; only their own.
+- [x] "Could not clean" creates a fault report about the area, in one
+  transaction with the mark.
+- [x] English and a Lithuanian draft; roles checked on the server.
+- [x] Unit tests (32 new; 989 of 989 in 42 files).
+- [x] Database: one list (two tables, the value "cleaner" in two role
+  columns, one test account), shown to the owner and made on 2026-12-02
+  with the owner's word ("Yes, add them"); read back (338 present, 0
+  missing; no existing row changed).
+- [x] Server tests at the end of the section (see the log below).
+- [x] Seen in a browser, with made-up rounds; every question cancelled.
+- [ ] On the live site (waits for the owner's word).
+
+Section 8 (Payments): not started.
 
 ## Plan for Phase 5
 
@@ -1006,3 +1025,7 @@ is its own step.
 | 2026-12-02 | Looked at in a browser, local server, signed in as the test administrator, with the real reports (read only) | First the page said "could not be loaded": the development server kept an older copy of a server file and answered "is not a function"; started again, it worked (the build was never affected). Seen: "This month" and "All time" (6 reports: 3 electrical, 2 furniture, 1 plumbing; every average "No repair yet"), Lithuanian, 360 px without sideways scrolling. Not seen: "Export report" pressed, a repeat fault, a rating, 1440 px. No sign-in was needed and nothing was written |
 | 2026-12-02 | Server tests at the end of the section: `tests/api/statistics.test.ts` (10 new tests) and the older `queue-extras.test.ts` (12), local development server, live project, test accounts only; the numbers of the project read before and after | **22 of 22 in one run, 145 s.** Nothing left behind: 6 reports, 7 history lines, 2 notifications and 259 security events before and after |
 | 2026-12-02 | Asked the owner: "My browser look wrote 186 'access refused' lines by the test student into the live security log (01:23 to 01:29 today). Remove them?" | **The owner: "Remove them".** Listed first, without deleting: 186 lines of type `access-refused` by the account `test-student1` between 01:23:09 and 01:28:29 (Vilnius time): 184 for `/admin` and 1 for `/admin/notices` from the circle, and 1 for `/admin/staff` from the check after the correction; none that did not fit. Then removed with the server key, these and nothing else. Read back: 259 entries before, 73 after; profiles, reports, history lines and notifications unchanged. The application itself still cannot remove an entry of this log |
+| 2026-12-02 | Section 7, Cleaning, built without stopping (D84; FR-CLN-01 to 07) | A fifth role, the cleaner; the administrator's page (areas, weekly schedule, today's rounds); the cleaner's page "My rounds"; "could not clean" creates a fault report. Unit tests: **989 of 989 in 42 files** (32 new in two files; six older tests updated on purpose: five roles, one planned section left); lint, types and build pass |
+| 2026-12-02 | `npm run appwrite:check` (reads only), shown to the owner with the project ID `6afa1cbf000cec97cead`: 313 present, 6 missing lines (the value "cleaner" in `users.role` and in `status_log.actorRole`; the tables `cleaning_areas` and `cleaning_rounds` with their columns and indexes). Asked in the same question: one test account, "Test Cleaner" | **The owner: "Yes, add them".** The project read before; `npm run appwrite:setup` created the 2 values, 2 tables, 19 columns and 4 indexes, and nothing else; check afterwards: 338 present, 0 missing. `npm run appwrite:test-users -- --add-missing` created the one account and left the others as they are. Read back: both tables empty and without permissions; 18 profiles and 18 sign-in accounts (one more: the test cleaner); the 17 profiles that existed and the 7 history lines have the same fingerprints as before; 6 reports, 2 notifications, 73 security events, as before |
+| 2026-12-02 | Looked at in a browser, local server, signed in as the test administrator and, for half a minute, as the test cleaner (then as the test administrator again in the same step) | The real (empty) Cleaning page; the form "New area" filled with SAMPLE text and its question cancelled; the cleaner's page with "No rounds today". **With made-up rounds put into the pages by a script:** the four states, the schedule, the questions for "Remove" and "Could not clean" (both cancelled), both pages at 360 px. A script stopped every request that would change something; none was sent. The look wrote 2 sign-ins of test accounts to the security log and nothing else. Not seen: a real area, a real mark, Lithuanian, 1440 px |
+| 2026-12-02 | Server tests at the end of the section: `tests/api/cleaning.test.ts` (10 new tests) with the older `roles.test.ts` (26) and `reports.test.ts` (24), local development server, live project, test accounts only; the project read before and after | **60 of 60 in one run, 250 s.** Nothing left behind: both cleaning tables empty; 18 profiles and 7 history lines with the same fingerprints; 6 reports, 2 notifications and 75 security events before and after. Not run on the server: the two hourly limits of this section |
