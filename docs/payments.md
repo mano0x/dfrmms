@@ -5,9 +5,10 @@ Requirements FR-PAY-01 to FR-PAY-06. Decision D85. Prototype picture:
 `parked-phase10-payments` in `docs/prototype/admin`.
 
 **State on 2026-12-02:** built, unit-tested, in the database and
-server-tested. On the branch, not on the live site. The rent amounts are
-SAMPLE values. The table holds the 7 charges of December 2026 that the
-owner created while trying the page.
+server-tested. The rent amounts are SAMPLE values. The table is empty:
+the 14 charges the owner created while trying the page (December and
+November 2026) were removed the same day, with the owner's word, before
+the section went to the live site.
 
 ## 1. What the owner asked for
 
@@ -175,8 +176,11 @@ test administrator.
 
 - **The rents are SAMPLE amounts.** Real prices must be put into the
   settings file before the page is used.
-- The December charges in the table are from the owner's own trial, with
-  SAMPLE amounts, also for two students who are not test accounts.
+- While trying the page on 2026-12-02 the owner created the charges of
+  December and of November (14, with SAMPLE amounts, 4 of them for two
+  students who are not test accounts) and marked 3 as paid. All 14 were
+  listed and removed the same day with the owner's word; their entries
+  in the security event log stay.
 - The rent is set in a file, by somebody who can change the code. The
   administrator cannot change it on the page ("Edit prices" of the
   prototype is not built).
