@@ -40,7 +40,10 @@ export const DATABASE_ID = "dfrmms";
 export const BUCKET_ID = "dormitory-fault-photos";
 export const FREE_BUCKET_ID = "free-item-photos";
 
-const ROLES = ["student", "technician", "admin", "warden"];
+const ROLES = ["student", "technician", "admin", "warden", "cleaner"];
+// Who can write a message about a report. A cleaner cannot, so this list stays as it was.
+const MESSAGE_ROLES = ["student", "technician", "admin", "warden"];
+const CLEANING_OUTCOMES = ["done", "could-not"];
 // "cleaning" and "pests" were added in Phase 4 of the upgrade (the same list as SETTINGS.faultCategories).
 const CATEGORIES = ["electrical", "plumbing", "hvac", "structural", "internet", "furniture", "cleaning", "pests", "other"];
 const CLASSIFICATIONS = ["normal", "urgent", "emergency"];
@@ -222,7 +225,7 @@ const TABLES = [
       text("reportId", 36, true),
       text("reportOwnerId", 36, true),
       text("authorId", 36, true),
-      choice("authorRole", ROLES, true),
+      choice("authorRole", MESSAGE_ROLES, true),
       text("text", 1000, true),
       date("createdAt", true),
     ],
@@ -537,6 +540,57 @@ const TABLES = [
     ],
     indexes: [
       { key: "createdAt", type: TablesDBIndexType.Key, columns: ["createdAt"] },
+    ],
+  },
+  {
+    // Cleaning of the shared areas (fast mode, section 7): one row for each area that is cleaned, with its weekly
+    // schedule. An area is never deleted: removing sets the three "removed" values.
+    id: "cleaning_areas",
+    name: "Cleaning areas",
+    columns: [
+      text("dormitoryId", 36, true),
+      // The kind of area: the same list as the shared areas of a fault report.
+      choice("kind", NOTICE_AREAS, true),
+      // What tells it apart from other areas of the same kind, for example "floor 2". May be empty.
+      text("label", 60),
+      // The days of the week it is cleaned: the digits 1 (Monday) to 7 (Sunday), for example "135".
+      text("days", 7, true),
+      // The planned time on the dormitory's clock, "HH:MM".
+      text("plannedTime", 5, true),
+      // The account of the cleaner. Empty: nobody yet.
+      text("cleanerId", 36),
+      date("createdAt", true),
+      text("createdById", 36, true),
+      date("updatedAt"),
+      date("removedAt"),
+      text("removedById", 36),
+      text("removeReason", 200),
+    ],
+    indexes: [
+      { key: "dormitoryId", type: TablesDBIndexType.Key, columns: ["dormitoryId"] },
+      { key: "cleanerId", type: TablesDBIndexType.Key, columns: ["cleanerId"] },
+    ],
+  },
+  {
+    // The marks of the cleaning rounds: one row when a cleaner marks an area on a day. The ID of the row is the
+    // area and the day, so a round has at most one mark. A mark is never changed or removed by the application.
+    id: "cleaning_rounds",
+    name: "Cleaning rounds",
+    columns: [
+      text("areaId", 36, true),
+      // The calendar day on the dormitory's clock, "YYYY-MM-DD".
+      text("day", 10, true),
+      choice("outcome", CLEANING_OUTCOMES, true),
+      // Why the area could not be cleaned, as the cleaner wrote it. Empty for "done".
+      text("note", 300),
+      // The fault report that "could not clean" created. Empty for "done".
+      text("reportId", 36),
+      text("cleanerId", 36, true),
+      date("markedAt", true),
+    ],
+    indexes: [
+      { key: "day", type: TablesDBIndexType.Key, columns: ["day"] },
+      { key: "cleanerId_markedAt", type: TablesDBIndexType.Key, columns: ["cleanerId", "markedAt"] },
     ],
   },
   {

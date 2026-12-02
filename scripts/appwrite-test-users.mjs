@@ -40,6 +40,8 @@ export const TEST_USERS = [
   { id: "test-student4", email: "dfrmms.test.student4@example.com", name: "Test Student Four", role: "student", dormitory: "Dormitory A", roomNumber: "412" },
   // The warden of Dormitory A (Phase 1 of the upgrade): signs in and is refused everywhere else.
   { id: "test-warden", email: "dfrmms.test.warden@example.com", name: "Test Warden", role: "warden", wardenOf: "Dormitory A" },
+  // A cleaner (fast mode, section 7): marks the rounds of the test areas.
+  { id: "test-cleaner", email: "dfrmms.test.cleaner@example.com", name: "Test Cleaner", role: "cleaner" },
   // Used only by the lockout test, so the other accounts are never locked.
   { id: "test-lockout", email: "dfrmms.test.lockout@example.com", name: "Test Lockout", role: "student", dormitory: "Dormitory A", roomNumber: "001" },
   // Residents without a room: the allocation tests place them, and compete for the last place in a room.

@@ -31,17 +31,21 @@ function pagePaths(): string[] {
 const fileOf = (path: string) => (path === "/" ? "app/page.tsx" : `app${path}/page.tsx`);
 
 describe("the roles", () => {
-  it("FR-RO-01: there are four roles, and the warden is one of them", () => {
-    expect([...ROLES]).toEqual(["student", "technician", "admin", "warden"]);
+  it("FR-RO-01: there are five roles; the warden and the cleaner are among them", () => {
+    // Changed on purpose in fast mode, section 7 (D84): there were four. The cleaner marks the cleaning rounds.
+    expect([...ROLES]).toEqual(["student", "technician", "admin", "warden", "cleaner"]);
     expect(isRole("warden")).toBe(true);
+    expect(isRole("cleaner")).toBe(true);
   });
   it("FR-RO-01: anything else is not a role", () => {
-    for (const value of ["cleaner", "owner", "Admin", "", null, undefined, 1, {}, ["admin"]]) expect(isRole(value), String(value)).toBe(false);
+    for (const value of ["janitor", "owner", "Admin", "Cleaner", "", null, undefined, 1, {}, ["admin"]]) expect(isRole(value), String(value)).toBe(false);
   });
-  it("FR-RO-01: an administrator can give the warden role to a new user, and no role that does not exist", () => {
+  it("FR-RO-01: an administrator can give the warden role or the cleaner role to a new user, and no role that does not exist", () => {
     const user = { name: "Vardenis Pavardenis", email: "v@example.com", password: "a-long-password" };
     expect(newUserSchema.safeParse({ ...user, role: "warden" }).success).toBe(true);
-    expect(newUserSchema.safeParse({ ...user, role: "cleaner" }).success).toBe(false);
+    // Changed on purpose in fast mode, section 7: "cleaner" was refused while the role did not exist.
+    expect(newUserSchema.safeParse({ ...user, role: "cleaner" }).success).toBe(true);
+    expect(newUserSchema.safeParse({ ...user, role: "janitor" }).success).toBe(false);
   });
   it("FR-RO-01: every role has a word in both languages, for residents and for staff", () => {
     for (const role of ROLES) {
@@ -56,7 +60,7 @@ describe("the roles", () => {
 
 describe("the first page of each role", () => {
   it("FR-RO-03: each role lands on its own first page", () => {
-    expect(ROLES.map(homeOf)).toEqual(["/student", "/technician", "/admin", "/warden"]);
+    expect(ROLES.map(homeOf)).toEqual(["/student", "/technician", "/admin", "/warden", "/cleaner"]);
   });
   it("FR-RO-03: the first page of a role is a page that exists and that the role may open", () => {
     for (const role of ROLES) {
@@ -329,13 +333,13 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
     // The unread number is asked once: the tab row does not ask again for a role that has the bell.
     expect(nav).toContain("const unread = useUnread(!hasBell(role));");
   });
-  it("FR-ADM-04: two sections are planned and not built; each names its phase and whether that phase is parked", () => {
-    // There were five. Staff, Notices and Statistics were built in fast mode, sections 4 to 6 (tests/unit/staff.test.ts,
-    // tests/unit/office-notices-pages.test.ts, tests/unit/statistics-pages.test.ts), and are tabs like any built one.
+  it("FR-ADM-04: one section is planned and not built; it names its phase and whether that phase is parked", () => {
+    // There were five. Staff, Notices, Statistics and Cleaning were built in fast mode, sections 4 to 7 (tests/unit/staff.test.ts,
+    // tests/unit/office-notices-pages.test.ts, tests/unit/statistics-pages.test.ts, tests/unit/cleaning-pages.test.ts), and are tabs like any built one.
     expect(PLANNED_SECTIONS.map((section) => [section.slug, section.phase, section.parked])).toEqual([
-      ["cleaning", 8, true], ["payments", 10, true],
+      ["payments", 10, true],
     ]);
-    for (const built of ["/admin/staff", "/admin/notices", "/admin/statistics"]) {
+    for (const built of ["/admin/staff", "/admin/notices", "/admin/statistics", "/admin/cleaning"]) {
       expect(PLANNED_SECTIONS.some((section) => section.href === built), built).toBe(false);
       expect(tabsOf("admin").map((tab) => tab.href), built).toContain(built);
     }
@@ -374,8 +378,8 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
   });
   it("FR-ADM-04: one setting hides the tabs of the sections that are not built; the built ones stay, and the pages stay guarded", () => {
     expect(SETTINGS.showPlannedSections).toBe(true);
-    // Changed on purpose in fast mode, section 6: Statistics is built, so its tab stays.
-    expect(tabsOf("admin", false).map((tab) => tab.href)).toEqual(["/admin", "/admin/students", "/admin/staff", "/admin/accommodation", "/admin/notices", "/admin/statistics"]);
+    // Changed on purpose in fast mode, sections 6 and 7: Statistics and Cleaning are built, so their tabs stay.
+    expect(tabsOf("admin", false).map((tab) => tab.href)).toEqual(["/admin", "/admin/students", "/admin/staff", "/admin/accommodation", "/admin/cleaning", "/admin/notices", "/admin/statistics"]);
     expect(tabsOf("admin", true)).toHaveLength(8);
   });
   it("FR-ADM-05: only the administrator's header changes: a black badge, no initials, and Sign out in words", () => {

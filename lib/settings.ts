@@ -130,6 +130,15 @@ export const SETTINGS = {
   /** How many repeat faults the Statistics page lists: the places with the most reports. The number of days is `repeatFaultDays` above, the same as on the Rooms page. */
   repeatFaultsShown: 10,
 
+  /* ---------------- Cleaning (fast mode, section 7, D84) ---------------- */
+
+  /** A cleaning round is "late" when it is not marked this many minutes after its planned time (the owner's prototype says one hour). */
+  cleaningLateMinutes: 60,
+  /** How often one administrator can add, change or remove cleaning areas in any 60 minutes. Each change is logged. */
+  cleaningAreaChangesPerHour: 60,
+  /** How many rounds one cleaner can mark in any 60 minutes. Far above a working day; it stops a runaway script. */
+  cleaningMarksPerHour: 60,
+
   /* ---------------- Students and profiles (Phase 3, D63) ---------------- */
 
   /** Students all administrators together can add in any 60 minutes. Far above normal use; it stops a runaway script or a stolen session. */

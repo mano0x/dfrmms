@@ -89,7 +89,7 @@ export const RUN_STARTED = new Date(Date.now() - 5000).toISOString();
 
 const TEST_ACCOUNT_IDS = [
   "test-admin", "test-tech1", "test-tech2", "test-student1", "test-student2", "test-student3", "test-student4", "test-lockout",
-  "test-roomless1", "test-roomless2", "test-roomless3", "test-roomless4", "test-warden",
+  "test-roomless1", "test-roomless2", "test-roomless3", "test-roomless4", "test-warden", "test-cleaner",
 ];
 
 /**

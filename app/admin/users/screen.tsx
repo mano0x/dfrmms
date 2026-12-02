@@ -15,6 +15,7 @@ const ROLE_TONE: Record<string, string> = {
   admin: "bg-ink text-on-brand ring-ink",
   technician: "bg-surface-2 text-ink ring-line-strong",
   warden: "bg-surface-2 text-ink ring-line-strong",
+  cleaner: "bg-surface-2 text-ink ring-line-strong",
   student: "bg-transparent text-ink-2 ring-line",
 };
 const ROLE_WORD: Record<string, string> = { admin: "Administrator", technician: "Technician", student: "Resident" };
@@ -38,7 +39,7 @@ export default function UsersPage() {
   const { user, role, loading, signOut } = useAuth();
   const router = useRouter();
   const { t } = useWords();
-  const roleWordOf = (r: string): string => (r === "warden" ? t("users.role.warden") : ROLE_WORD[r] ?? r);
+  const roleWordOf = (r: string): string => (r === "warden" ? t("users.role.warden") : r === "cleaner" ? t("users.role.cleaner") : ROLE_WORD[r] ?? r);
   const [users, setUsers] = useState<UserRecord[] | null>(null);
   const [roomOptions, setRoomOptions] = useState<{ id: string; label: string }[]>([]);
   // A warden runs one dormitory, chosen from the dormitories that exist and are in use.
@@ -128,8 +129,8 @@ export default function UsersPage() {
           </p>
           <form className="mt-6 space-y-5" onSubmit={(e) => { e.preventDefault(); createUser(); }}>
             <Field label="Role">
-              <div role="radiogroup" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {[{ value: "student", label: "Resident" }, { value: "technician", label: "Technician" }, { value: "warden", label: t("users.role.warden") }, { value: "admin", label: "Administrator" }].map((r) => (
+              <div role="radiogroup" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {[{ value: "student", label: "Resident" }, { value: "technician", label: "Technician" }, { value: "warden", label: t("users.role.warden") }, { value: "cleaner", label: t("users.role.cleaner") }, { value: "admin", label: "Administrator" }].map((r) => (
                   <label
                     key={r.value}
                     className={cx(

@@ -34,6 +34,8 @@ export const TABLES = {
   beds: "beds",
   staffNotes: "staff_notes",
   officeNotices: "office_notices",
+  cleaningAreas: "cleaning_areas",
+  cleaningRounds: "cleaning_rounds",
   securityEvents: "security_events",
   limitPlaces: "rate_limit_places",
   visitCodes: "visit_codes",
@@ -43,4 +45,4 @@ export const PHOTO_BUCKET_ID = "dormitory-fault-photos";
 export const FREE_PHOTO_BUCKET_ID = "free-item-photos";
 
 /** Roles are stored as Appwrite user labels, which only the server can set. */
-export const ROLE_LABELS = ["student", "technician", "admin", "warden"] as const;
+export const ROLE_LABELS = ["student", "technician", "admin", "warden", "cleaner"] as const;

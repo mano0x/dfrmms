@@ -14,7 +14,7 @@ import type { MessageKey } from "./messages/en";
 import { SETTINGS } from "./settings";
 import { CHANGE_PASSWORD_PAGE } from "./students";
 
-export const ROLES = ["student", "technician", "admin", "warden"] as const;
+export const ROLES = ["student", "technician", "admin", "warden", "cleaner"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const isRole = (value: unknown): value is Role => typeof value === "string" && (ROLES as readonly string[]).includes(value);
@@ -24,7 +24,7 @@ export const isRole = (value: unknown): value is Role => typeof value === "strin
 /* ------------------------------------------------------------------ */
 
 /** The first page of each role. Everything under it belongs to that role alone. */
-const HOME: Record<Role, string> = { student: "/student", technician: "/technician", admin: "/admin", warden: "/warden" };
+const HOME: Record<Role, string> = { student: "/student", technician: "/technician", admin: "/admin", warden: "/warden", cleaner: "/cleaner" };
 
 export const homeOf = (role: Role): string => HOME[role];
 
@@ -106,13 +106,18 @@ const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
     { name: "nav.group.dormitory", tabs: [{ href: "/warden", label: "nav.myDormitory" }, { href: "/warden/reports", label: "nav.faultReports" }] },
     NOTIFICATIONS,
   ],
+  // The cleaner (fast mode, section 7): today's rounds, and the notifications.
+  cleaner: [
+    { tabs: [{ href: "/cleaner", label: "nav.myRounds" }] },
+    NOTIFICATIONS,
+  ],
 };
 
 /* ------------------------------------------------------------------ */
 /* The administrator's part, after the owner's prototype (D64)         */
 /* ------------------------------------------------------------------ */
 
-export type PlannedSlug = "cleaning" | "payments";
+export type PlannedSlug = "payments";
 
 /**
  * A section of the administrator's part that is planned and not built. Its
@@ -125,7 +130,6 @@ export type PlannedSection = { slug: PlannedSlug; href: string; label: MessageKe
 
 export const PLANNED_SECTIONS: readonly PlannedSection[] = [
 
-  { slug: "cleaning", href: "/admin/cleaning", label: "nav.cleaning", what: "planned.cleaning.what", phase: 8, parked: true },
 
   { slug: "payments", href: "/admin/payments", label: "nav.payments", what: "planned.payments.what", phase: 10, parked: true },
 ];
@@ -146,7 +150,8 @@ const ADMIN_TABS: readonly Tab[] = [
   // Built in fast mode, section 4 (docs/staff.md). Until then it was a planned section.
   { href: "/admin/staff", label: "nav.staff" },
   { href: "/admin/accommodation", label: "nav.roomsAndResidents" },
-  planned("cleaning"),
+  // Built in fast mode, section 7 (docs/cleaning.md).
+  { href: "/admin/cleaning", label: "nav.cleaning" },
   // Built in fast mode, section 5 (docs/office-notices.md).
   { href: "/admin/notices", label: "nav.notices" },
   planned("payments"),

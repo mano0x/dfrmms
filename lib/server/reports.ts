@@ -632,6 +632,57 @@ export async function createReport(actor: Actor, body: unknown, request?: Reques
   });
 }
 
+/**
+ * A fault report about a shared area that the system writes for a member
+ * of staff: a cleaner who could not clean it (lib/server/cleaning.ts). The
+ * place comes from the stored area, never from a request, and the sender is
+ * the member of staff who is signed in. `also` writes more rows in the same
+ * transaction (the mark of the round): the report and the mark exist
+ * together or not at all.
+ */
+export async function createAreaReport(
+  sender: Actor,
+  input: { title: string; description: string; category: string; dormitoryId: string; dormitoryName: string; area: string },
+  also?: (transactionId: string, reportId: string, at: string) => Promise<void>,
+): Promise<{ id: string }> {
+  const now = new Date().toISOString();
+  const id = ID.unique();
+  const data = {
+    title: input.title,
+    category: input.category,
+    urgency: "normal",
+    description: input.description,
+    // A shared area: nobody's room is entered, so there is no question of entry in somebody's absence.
+    locationType: "shared",
+    area: input.area,
+    entryAllowed: false,
+    priority: priorityForClassification("normal"),
+    priorityOverridden: false,
+    photoFileId: null,
+    status: "open",
+    studentId: sender.id,
+    studentName: sender.name,
+    dormitory: input.dormitoryName,
+    roomNumber: "",
+    dormitoryId: input.dormitoryId,
+    roomId: null,
+    assignedTo: null,
+    assignedToId: null,
+    notFixedCount: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const parties = { title: data.title, studentId: sender.id, dormitory: data.dormitory, roomNumber: data.roomNumber, locationType: data.locationType, area: data.area, assignedToId: null };
+  const messages = notificationsForChanges([{ type: "created", to: "open" }], parties, parties, sender.id, await administratorIds());
+  await inTransaction(async (transactionId) => {
+    await adminServices().tablesDB.createRow({ ...reportTable, rowId: id, transactionId, permissions: [], data });
+    await logRow(transactionId, { id, studentId: sender.id }, sender, { type: "created", to: "open" }, now);
+    for (const m of messages) await notify(transactionId, m.userId, m.message, now);
+    if (also) await also(transactionId, id, now);
+  });
+  return { id };
+}
+
 export async function editReport(actor: Actor, reportId: string, body: unknown): Promise<ReportDTO> {
   const report = await getReportFor(actor, reportId);
   if (!canEditReport(actor, report)) {
