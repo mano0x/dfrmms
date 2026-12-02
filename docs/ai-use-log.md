@@ -1691,3 +1691,25 @@ the declaration as well.
 - Why a student cannot be charged twice for a month.
 - That the rents are SAMPLE amounts, and where the real ones go.
 - That seven December charges exist from the author's own trial.
+
+## 2026-12-02: a failed dependency audit (cross-spawn)
+
+**Module:** build and checks (SEC-15).
+
+**What happened**
+
+- The author reported that the check "Dependency audit" on GitHub failed.
+- The AI read which package brings `cross-spawn` in (only ESLint, a
+  development tool) and ran the audit again without development tools
+  (0 vulnerabilities): nothing that runs on the live site was affected.
+- It ran `npm audit fix` without `--force`, as the author said, and
+  showed the three changed lines of the lock file.
+- It ran lint, the type check, the unit tests and the build, and wrote a
+  note under SEC-15 in `docs/requirements.md`.
+- It did not read the advisory page itself; the note says so.
+
+**What the author must be able to say**
+
+- Which package was affected, and that it is a tool and not part of the
+  site.
+- Why a weakness in a development tool is still fixed.

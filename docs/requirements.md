@@ -351,11 +351,30 @@ Module document: `docs/report-form.md`. Decisions D66 and D68.
 | SEC-12 | A notice never reveals its sender; a lookup needs a reason and is logged | Built | A3 | The lookup is also in the event log, written with the lookup itself, and the sender can read that it happened. |
 | SEC-13 | Abuse limits on every create route | Partly | A3, B4 | Notices and listings: the limit now holds under simultaneous requests (A3, API-tested); dormitories, room types, rooms and allocations have an hourly limit shared by all administrators (unit-tested, not tested through the API); reports and photo uploads: limited since B4 (`docs/abuse-limits.md`), visit codes and "no access" since B3. Earlier note: reports, photos and account creation have none. Phase 3 of the upgrade: adding a student, staff notes and looks at a student's contact details have hourly limits, and a move counts as a new stay (unit-tested; the limit on looks is server-tested). Still without a limit: creating an account on the page "Users". |
 | SEC-14 | Generic error messages; no internal detail leaves the server | Built | | |
-| SEC-15 | Secrets only in server settings; dependency audit and secret scan in CI | Built | A1 | CI first ran on 2026-11-21; both jobs succeeded. The audit step fails on high or critical advisories only. |
+| SEC-15 | Secrets only in server settings; dependency audit and secret scan in CI | Built | A1 | CI first ran on 2026-11-21; both jobs succeeded. The audit step fails on high or critical advisories only. On 2026-12-02 the audit step failed once, on a critical advisory in a development tool; it was fixed the same day (note below this table). |
 | SEC-16 | A deactivated account cannot sign in and loses its sessions; starting passwords must be changed | Built for students, server-tested on 2026-11-30 | B7, Phase 3 of the upgrade | An administrator suspends a student: sign-in is blocked and every session ends (FR-STU-08). A password typed by an administrator must be replaced before anything else works, for every role (FR-STU-04). Not built: suspending a technician, a warden or an administrator in the application. |
 | SEC-17 | Minimal personal data in responses; privacy notice; retention and erasure; processing in the EU | Partly | F1 | Responses are minimal and Appwrite runs in Frankfurt; the rest does not exist. Vercel's function region is not pinned (A1). |
 | SEC-18 | Second factor for staff | To build | F2 | |
 | SEC-19 | Sensitive fields are encrypted with authenticated encryption, bound to their record; keys can be replaced without losing older values | Built; first used in Phase 3 of the upgrade | A3 | Added on 2026-11-24: the brief asks for this in its section on sensitive data but gave it no ID. Unit-tested in `tests/unit/platform.test.ts`. Since Phase 3 a student's telephone and emergency contact are stored this way (FR-STU-06; server-tested on 2026-11-30). |
+
+### Dependency audit: the advisory of 2026-12-02 (SEC-15)
+
+- **What failed.** The CI step "Dependency audit" (`npm audit --audit-level=high`). It reported one
+  advisory: `cross-spawn` 7.0.0 to 7.0.6, severity critical, GHSA-ghv9-86vm-4v8m, "Command injection on
+  Windows when spawning batch files" (the title as `npm audit` shows it; the advisory page was not read).
+- **Where the package comes from.** One place: ESLint 9.39.4, the lint tool, which is a development
+  dependency (`npm ls cross-spawn`). The project's own code does not use `cross-spawn`.
+- **Does it run on the live site?** No. ESLint runs when a developer or the CI checks the code. The
+  audit of the packages that run on the live site (`npm audit --omit=dev`) found 0 vulnerabilities
+  before the fix.
+- **The fix.** `npm audit fix`, without `--force`. It changed one package, `cross-spawn` 7.0.6 to
+  7.1.2, in three lines of `package-lock.json`. `package.json` and every other package stayed as they
+  were.
+- **After the fix.** `npm audit`: 0 vulnerabilities. `npm run lint`, `npx tsc --noEmit`, `npm test`
+  (1014 of 1014 in 44 files) and `npm run build` pass.
+- **Why it matters although it is only a tool.** The code is written on a Windows computer, and the
+  lint tool runs there. A weakness in a tool can harm the developer's computer and what is built on it.
+  That is why the audit step also looks at development tools.
 
 ## Quality requirements
 
