@@ -90,7 +90,8 @@ describe("the server part of Payments", () => {
     expect(routes.mine).not.toContain("searchParams");
   });
   it("FR-PAY-06: tracking only: nothing in the code takes money, and there are no deposits, deductions, refunds or bank details", () => {
-    for (const [name, text] of Object.entries({ server, rules, board, mine, ...routes })) expect(code(text), name).not.toMatch(/deposit|deduct|refund|iban|bank|card number|stripe|paypal/i);
+    const files = { server, rules, board, mine, monthAddress: routes.month, chargeAddress: routes.charge, ownAddress: routes.mine, client: read("lib/payments-client.ts") };
+    for (const [name, text] of Object.entries(files)) expect(code(text), name).not.toMatch(/deposit|deduct|refund|iban|bank|card number|stripe|paypal/i);
     const table = setup.slice(setup.indexOf("id: \"rent_charges\","), setup.indexOf("\n  },\n", setup.indexOf("id: \"rent_charges\",")));
     for (const column of ["text(\"residentId\", 36, true)", "text(\"month\", 7, true)", "whole(\"amountCents\", true)", "text(\"dueDate\", 10, true)", "text(\"roomLabel\", 80)", "text(\"roomTypeName\", 40)", "date(\"paidAt\")", "text(\"paidById\", 36)", "text(\"unpaidReason\", 200)", "date(\"createdAt\", true)", "text(\"createdById\", 36, true)"]) expect(table, column).toContain(column);
     expect(code(table)).not.toMatch(/deposit|refund|iban|bank/i);
