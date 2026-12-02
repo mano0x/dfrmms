@@ -1650,3 +1650,44 @@ the declaration as well.
 - That a cleaner's fault report has the cleaner as its sender, and what
   that means for confirming the repair.
 - That no real area and no real cleaner exist yet.
+
+## 2026-12-02: fast mode, section 8: Payments
+
+**Module:** payments, accommodation, settings.
+
+**What happened**
+
+- The AI built the simple version the author asked for: tracking only.
+  One charge per student per month, "Mark as paid", and a page where the
+  student sees what is due.
+- It invented no price. The settings file had said that rents are added
+  as SAMPLE values when this phase is built; the AI used the demo amounts
+  of the author's prototype, marked them SAMPLE in the file, listed them
+  among the undecided settings, and wrote "SAMPLE amounts, not real
+  prices" on the page.
+- It kept money as whole cents everywhere and made a charge something
+  the database can hold only once for a student and a month.
+- It left out deposits, deductions, refunds, reminders and bank details,
+  as the author had said, and listed them in `docs/later.md`.
+- It told the author before the server tests that they would create
+  charges for two students who are not test accounts for about a minute,
+  and ran them only after the author's word.
+- **Its own mistakes:** (1) It installed the script that blocks changing
+  requests in a browser tab the author was using. Six of the author's
+  own clicks were stopped with a message that looked like a fault of the
+  system. The AI saw it in the script's record, reloaded the tab and
+  said so. (2) It pushed a work-in-progress commit with a type error in a
+  new test file (two entries with one name, so one page was not
+  checked), and corrected it in the next commit. (3) In a browser script
+  it printed the whole text of the page by mistake.
+- While the AI's tab was open, the author created the December charges
+  for real. The AI did not remove them: they are the author's data.
+- `tests/api/payments.test.ts`, 7 tests, run on 2026-12-02 at the end of the section, local development server, live project, test accounts as the callers. **7 of 7 in one run, 37 s.** The test administrator created the charges of November 2026: 7 charges, 5 for test students and 2 for students who are not test accounts (the owner had agreed to this before the run). One was marked as paid, taken back with a reason and marked again; every refusal was tried for each role. Afterwards exactly the 7 charges the run had added were removed with the server key, with the log entries of the run. Read back after the run, the same as before it: 7 charges (those of December, which the owner created by hand, see the log), 76 security events, 18 profiles and 7 stays with the same fingerprints.
+
+**What the author must be able to say**
+
+- That the system takes no money, and what "paid" means in it.
+- Why money is stored as whole cents.
+- Why a student cannot be charged twice for a month.
+- That the rents are SAMPLE amounts, and where the real ones go.
+- That seven December charges exist from the author's own trial.

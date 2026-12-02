@@ -691,7 +691,30 @@ decision D81; `docs/office-notices.md`; left out: `docs/later.md`.
 - [x] Seen in a browser, with made-up rounds; every question cancelled.
 - [ ] On the live site (waits for the owner's word).
 
-Section 8 (Payments): not started.
+**Section 8, Payments: built on 2026-12-02.** Requirements FR-PAY-01 to
+06; decision D85; `docs/payments.md`; left out: `docs/later.md`.
+
+- [x] Rent per room type and the due day in the settings file, as SAMPLE
+  amounts.
+- [x] "Create charges": one charge per student per month; never twice.
+- [x] The page "Payments": a month, four sums, "Rent by student",
+  "Monthly rent per room type".
+- [x] "Mark as paid" and "Mark as not paid" (with a reason); each asks
+  first and is logged.
+- [x] The student's page "Payments": what is due; nothing to press.
+- [x] English and a Lithuanian draft; roles checked on the server.
+- [x] Unit tests (25 new; 1014 of 1014 in 44 files).
+- [x] Database: one addition (the table `rent_charges`), shown to the
+  owner and made on 2026-12-02 with the owner's word; read back (356
+  present, 0 missing).
+- [x] Server tests at the end of the section (7 of 7, see the log below).
+- [x] The administrator's page seen in a browser. Not seen: the
+  student's page.
+- [ ] Real rents in the settings file (the owner's).
+- [ ] On the live site (waits for the owner's word).
+
+**All eight sections of the owner's order of 2026-12-01 are built.** None
+of sections 1 to 8 is on the live site; each waits for the owner's word.
 
 ## Plan for Phase 5
 
@@ -1029,3 +1052,8 @@ is its own step.
 | 2026-12-02 | `npm run appwrite:check` (reads only), shown to the owner with the project ID `6afa1cbf000cec97cead`: 313 present, 6 missing lines (the value "cleaner" in `users.role` and in `status_log.actorRole`; the tables `cleaning_areas` and `cleaning_rounds` with their columns and indexes). Asked in the same question: one test account, "Test Cleaner" | **The owner: "Yes, add them".** The project read before; `npm run appwrite:setup` created the 2 values, 2 tables, 19 columns and 4 indexes, and nothing else; check afterwards: 338 present, 0 missing. `npm run appwrite:test-users -- --add-missing` created the one account and left the others as they are. Read back: both tables empty and without permissions; 18 profiles and 18 sign-in accounts (one more: the test cleaner); the 17 profiles that existed and the 7 history lines have the same fingerprints as before; 6 reports, 2 notifications, 73 security events, as before |
 | 2026-12-02 | Looked at in a browser, local server, signed in as the test administrator and, for half a minute, as the test cleaner (then as the test administrator again in the same step) | The real (empty) Cleaning page; the form "New area" filled with SAMPLE text and its question cancelled; the cleaner's page with "No rounds today". **With made-up rounds put into the pages by a script:** the four states, the schedule, the questions for "Remove" and "Could not clean" (both cancelled), both pages at 360 px. A script stopped every request that would change something; none was sent. The look wrote 2 sign-ins of test accounts to the security log and nothing else. Not seen: a real area, a real mark, Lithuanian, 1440 px |
 | 2026-12-02 | Server tests at the end of the section: `tests/api/cleaning.test.ts` (10 new tests) with the older `roles.test.ts` (26) and `reports.test.ts` (24), local development server, live project, test accounts only; the project read before and after | **60 of 60 in one run, 250 s.** Nothing left behind: both cleaning tables empty; 18 profiles and 7 history lines with the same fingerprints; 6 reports, 2 notifications and 75 security events before and after. Not run on the server: the two hourly limits of this section |
+| 2026-12-02 | Section 8, Payments, built without stopping (D85; FR-PAY-01 to 06) | Tracking only: the rent per room type in the settings file as SAMPLE amounts; "Create charges"; "Mark as paid" and "Mark as not paid"; the student's page. Unit tests: **1014 of 1014 in 44 files** (25 new; older tests updated on purpose: the settings file may hold a rent, the student has one more tab, no section is "Not built yet"); lint, types and build pass. A type error in the new page test was pushed with the work in progress and corrected in the next commit |
+| 2026-12-02 | `npm run appwrite:check` (reads only), shown to the owner with the project ID `6afa1cbf000cec97cead`: 338 present, 2 missing lines (the table `rent_charges`; its 15 columns and 2 indexes). Told in the same question: the server test creates charges for all students with a room, also the 2 who are not test accounts, and removes them | **The owner: "Add table, run all tests".** The project read before; `npm run appwrite:setup` created the table, 15 columns and 2 indexes, and nothing else; check afterwards: 356 present, 0 missing. The table empty and without permissions; 18 profiles and 7 stays with the same fingerprints as before |
+| 2026-12-02 | Looked at in a browser, local server, signed in as the test administrator | The real page: 12 months, four sums of €0.00, "7 students with a room have no charge for this month yet", the rents with the SAMPLE note. **While the tab was open the owner pressed "Create charges" for December in it: 7 charges were created for real** (5 for test students, 2 for other students, €140.00 each, by the test administrator's session; one log entry). They were left as they are; the owner is asked about them |
+| 2026-12-02 | **A second fault of the assistant's browser look.** The script that stops every changing request during a look was installed in the tab the owner was using | It stopped six of the owner's own clicks in that tab (four "Mark as paid", two "Create charges" for November) with the words "Stopped by the browser check: nothing was sent". Nothing was written by them. The tab was reloaded, which removed the script, and the owner was told. The rest of the look was done in a background tab, with made-up charges: the three states, both questions (cancelled), 360 px. The student's page was not looked at, so as not to change the session the owner was using |
+| 2026-12-02 | Server tests at the end of the section: `tests/api/payments.test.ts` (7 new tests), local development server, live project; the project read before and after | **7 of 7 in one run, 37 s.** The run created the 7 charges of November 2026 (5 for test students, 2 for other students), marked one, and removed exactly those 7 afterwards. Read back, the same as before: 7 charges (December, the owner's), 76 security events, profiles and stays unchanged. Not run on the server: the hourly limits |

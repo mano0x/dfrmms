@@ -129,3 +129,23 @@ this page was asked about.
 - The title of the created fault report in the reader's language.
 - More than one round a day for one area, and a round every second week.
 - A warden who sees the rounds of their dormitory.
+
+## 8. Payments
+
+- Real rents (the amounts in the settings file are SAMPLE), and "Edit
+  prices" on the page.
+- Deposits, "Deposits held", deductions for damage from fault reports and
+  refunds at move-out (the owner: "not yet").
+- "Student says paid, to confirm", and a receipt.
+- Reminders to students, and "Send reminders to all late".
+- "Export for accounting".
+- Telling the student when a charge is created or marked.
+- Part of a month for a student who moves in or out, and a rule for
+  which room is charged after a move.
+- Correcting the amount of a charge, and cancelling a charge that should
+  not exist.
+- Bank details for the student (none are stored).
+- Creating the charges by themselves at the start of each month.
+- The history of the marks of one charge on the page (it is in the
+  security event log).
+- Paying online.
