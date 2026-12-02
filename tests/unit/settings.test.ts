@@ -82,6 +82,17 @@ describe("the one settings file", () => {
   });
   it("FR-SET-01: values for the parked phases are not invented", () => {
     const body = source.slice(source.indexOf("export const SETTINGS"), source.indexOf("} as const;"));
-    for (const word of ["rent", "deposit", "bank", "iban", "guest", "overnight", "deskHours"]) expect(body.toLowerCase(), word).not.toContain(word.toLowerCase());
+    // Changed on purpose in fast mode, section 8 (D85): the owner's order of that day asks for "rent per room type from
+    // settings", so "rent" is no longer in this list. Deposits, bank details and the guest rules stay out.
+    for (const word of ["deposit", "bank", "iban", "guest", "overnight", "deskHours"]) expect(body.toLowerCase(), word).not.toContain(word.toLowerCase());
+  });
+  it("FR-PAY-01: the rent of a room type and the day it is due are in the settings file, in whole cents, and marked as SAMPLE", () => {
+    expect(SETTINGS.rentCentsByRoomType).toEqual({ "rt-single": 22000, "rt-double": 14000, "rt-triple": 11000 });
+    for (const cents of Object.values(SETTINGS.rentCentsByRoomType)) expect(Number.isInteger(cents) && cents > 0).toBe(true);
+    // A day every month has.
+    expect(SETTINGS.rentDueDay).toBeGreaterThanOrEqual(1);
+    expect(SETTINGS.rentDueDay).toBeLessThanOrEqual(28);
+    // Nobody has decided the real amounts: both values are in the list of what is still to fill in.
+    expect(UNDECIDED_SETTINGS.map((entry) => entry.name)).toEqual(expect.arrayContaining(["rentCentsByRoomType", "rentDueDay"]));
   });
 });

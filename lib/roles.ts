@@ -96,7 +96,8 @@ const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
     { name: "nav.group.maintenance", tabs: [{ href: "/student", label: "nav.faultReports" }] },
     { name: "nav.group.community", tabs: [{ href: "/student/neighbour", label: "nav.neighbourNotices" }, { href: "/student/free", label: "nav.freeStuff" }] },
     NOTIFICATIONS,
-    { tabs: [{ href: "/student/profile", label: "nav.myProfile" }] },
+    // The student's own rent charges (fast mode, section 8), beside the profile.
+    { tabs: [{ href: "/student/payments", label: "nav.payments" }, { href: "/student/profile", label: "nav.myProfile" }] },
   ],
   technician: [
     { name: "nav.group.maintenance", tabs: [{ href: "/technician", label: "nav.workQueue" }] },
@@ -117,7 +118,8 @@ const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
 /* The administrator's part, after the owner's prototype (D64)         */
 /* ------------------------------------------------------------------ */
 
-export type PlannedSlug = "payments";
+/** No section is planned at the moment: the eight sections of the owner's order of 2026-12-01 are built. The list stays for the next one. */
+export type PlannedSlug = string;
 
 /**
  * A section of the administrator's part that is planned and not built. Its
@@ -128,15 +130,9 @@ export type PlannedSlug = "payments";
  */
 export type PlannedSection = { slug: PlannedSlug; href: string; label: MessageKey; what: MessageKey; phase: number; parked: boolean };
 
-export const PLANNED_SECTIONS: readonly PlannedSection[] = [
-
-
-  { slug: "payments", href: "/admin/payments", label: "nav.payments", what: "planned.payments.what", phase: 10, parked: true },
-];
+export const PLANNED_SECTIONS: readonly PlannedSection[] = [];
 
 export const plannedSection = (slug: PlannedSlug): PlannedSection => PLANNED_SECTIONS.find((section) => section.slug === slug)!;
-
-const planned = (slug: PlannedSlug): Tab => ({ href: plannedSection(slug).href, label: plannedSection(slug).label });
 
 /**
  * The administrator's tabs, in the order and with the names of the owner's
@@ -154,7 +150,8 @@ const ADMIN_TABS: readonly Tab[] = [
   { href: "/admin/cleaning", label: "nav.cleaning" },
   // Built in fast mode, section 5 (docs/office-notices.md).
   { href: "/admin/notices", label: "nav.notices" },
-  planned("payments"),
+  // Built in fast mode, section 8 (docs/payments.md).
+  { href: "/admin/payments", label: "nav.payments" },
   // Built in fast mode, section 6 (docs/statistics.md).
   { href: "/admin/statistics", label: "nav.statistics" },
 ];

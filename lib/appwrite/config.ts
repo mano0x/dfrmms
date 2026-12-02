@@ -36,6 +36,7 @@ export const TABLES = {
   officeNotices: "office_notices",
   cleaningAreas: "cleaning_areas",
   cleaningRounds: "cleaning_rounds",
+  rentCharges: "rent_charges",
   securityEvents: "security_events",
   limitPlaces: "rate_limit_places",
   visitCodes: "visit_codes",

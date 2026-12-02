@@ -155,7 +155,8 @@ describe("the tabs", () => {
   });
   it("FR-RO-05: the tabs of the three older roles are what they were", () => {
     // Changed on purpose in Phase 3: the student has "My profile", the administrator has "Students".
-    expect(tabsOf("student").map((tab) => tab.href)).toEqual(["/student", "/student/neighbour", "/student/free", "/notifications", "/student/profile"]);
+    // Changed on purpose in fast mode, section 8: the student has a page for their own rent charges.
+    expect(tabsOf("student").map((tab) => tab.href)).toEqual(["/student", "/student/neighbour", "/student/free", "/notifications", "/student/payments", "/student/profile"]);
     expect(tabsOf("technician").map((tab) => tab.href)).toEqual(["/technician", "/notifications"]);
     // Changed on purpose on 2026-11-29 (decision D64): the administrator's row is the prototype's row. Users, the two
     // community pages and the security events moved into the "More" menu, and the notifications into a bell.
@@ -275,7 +276,7 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
     expect(tabsOf("admin").map((tab) => lt[tab.label])).toEqual(["Pranešimų eilė", "Studentai", "Darbuotojai", "Kambariai", "Valymas", "Skelbimai", "Mokėjimai", "Statistika"]);
   });
   it("FR-ADM-01: the student, the technician and the warden see their own tabs, no menu and no bell", () => {
-    expect(tabsOf("student").map((tab) => en[tab.label])).toEqual(["Fault reports", "Neighbour notices", "Free stuff", "Notifications", "My profile"]);
+    expect(tabsOf("student").map((tab) => en[tab.label])).toEqual(["Fault reports", "Neighbour notices", "Free stuff", "Notifications", "Payments", "My profile"]);
     expect(tabsOf("technician").map((tab) => en[tab.label])).toEqual(["My jobs", "Notifications"]); // "Work queue" until Phase 5, Step B
     expect(tabsOf("warden").map((tab) => en[tab.label])).toEqual(["My dormitory", "Fault reports", "Notifications"]); // "Fault reports" since Phase 5, Step A
     for (const role of ["student", "technician", "warden"] as const) {
@@ -333,13 +334,11 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
     // The unread number is asked once: the tab row does not ask again for a role that has the bell.
     expect(nav).toContain("const unread = useUnread(!hasBell(role));");
   });
-  it("FR-ADM-04: one section is planned and not built; it names its phase and whether that phase is parked", () => {
-    // There were five. Staff, Notices, Statistics and Cleaning were built in fast mode, sections 4 to 7 (tests/unit/staff.test.ts,
-    // tests/unit/office-notices-pages.test.ts, tests/unit/statistics-pages.test.ts, tests/unit/cleaning-pages.test.ts), and are tabs like any built one.
-    expect(PLANNED_SECTIONS.map((section) => [section.slug, section.phase, section.parked])).toEqual([
-      ["payments", 10, true],
-    ]);
-    for (const built of ["/admin/staff", "/admin/notices", "/admin/statistics", "/admin/cleaning"]) {
+  it("FR-ADM-04: no section is planned and not built any more; every tab of the administrator opens a built page", () => {
+    // There were five. Staff, Notices, Statistics, Cleaning and Payments were built in fast mode, sections 4 to 8 (tests/unit/staff.test.ts,
+    // tests/unit/office-notices-pages.test.ts, tests/unit/statistics-pages.test.ts, tests/unit/cleaning-pages.test.ts, tests/unit/payments-pages.test.ts).
+    expect(PLANNED_SECTIONS).toEqual([]);
+    for (const built of ["/admin/staff", "/admin/notices", "/admin/statistics", "/admin/cleaning", "/admin/payments"]) {
       expect(PLANNED_SECTIONS.some((section) => section.href === built), built).toBe(false);
       expect(tabsOf("admin").map((tab) => tab.href), built).toContain(built);
     }
@@ -378,8 +377,8 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
   });
   it("FR-ADM-04: one setting hides the tabs of the sections that are not built; the built ones stay, and the pages stay guarded", () => {
     expect(SETTINGS.showPlannedSections).toBe(true);
-    // Changed on purpose in fast mode, sections 6 and 7: Statistics and Cleaning are built, so their tabs stay.
-    expect(tabsOf("admin", false).map((tab) => tab.href)).toEqual(["/admin", "/admin/students", "/admin/staff", "/admin/accommodation", "/admin/cleaning", "/admin/notices", "/admin/statistics"]);
+    // Changed on purpose in fast mode, sections 6 to 8: every section is built, so the setting hides nothing now.
+    expect(tabsOf("admin", false).map((tab) => tab.href)).toEqual(["/admin", "/admin/students", "/admin/staff", "/admin/accommodation", "/admin/cleaning", "/admin/notices", "/admin/payments", "/admin/statistics"]);
     expect(tabsOf("admin", true)).toHaveLength(8);
   });
   it("FR-ADM-05: only the administrator's header changes: a black badge, no initials, and Sign out in words", () => {

@@ -594,6 +594,40 @@ const TABLES = [
     ],
   },
   {
+    // Payments (fast mode, section 8): one row for each student for each month, the rent charge. The ID of the row
+    // is made from the student and the month, so there is at most one. Tracking only: no money moves through the
+    // system. A charge is never deleted; marking it as paid, or as not paid after all, changes only the mark.
+    id: "rent_charges",
+    name: "Rent charges",
+    columns: [
+      text("residentId", 36, true),
+      // The month, "YYYY-MM".
+      text("month", 7, true),
+      // Whole cents.
+      whole("amountCents", true),
+      // The day it is due, "YYYY-MM-DD".
+      text("dueDate", 10, true),
+      // Where the student lived and which room type the amount came from, as it was when the charge was created.
+      text("roomId", 36),
+      text("roomLabel", 80),
+      text("roomTypeId", 36),
+      text("roomTypeName", 40),
+      // Set while the charge is marked as paid, with the administrator who marked it.
+      date("paidAt"),
+      text("paidById", 36),
+      // The last time a "paid" mark was taken back, by whom and why.
+      date("unpaidAt"),
+      text("unpaidById", 36),
+      text("unpaidReason", 200),
+      date("createdAt", true),
+      text("createdById", 36, true),
+    ],
+    indexes: [
+      { key: "month", type: TablesDBIndexType.Key, columns: ["month"] },
+      { key: "residentId_month", type: TablesDBIndexType.Key, columns: ["residentId", "month"] },
+    ],
+  },
+  {
     // The beds of a room: one row per bed, lettered A, B, C and so on, made by
     // the server from the room's number of places (lib/bed-plan.ts). A bed is
     // never deleted: when a room gets fewer places the bed is marked as not
