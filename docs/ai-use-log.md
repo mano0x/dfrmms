@@ -1713,3 +1713,32 @@ the declaration as well.
 - Which package was affected, and that it is a tool and not part of the
   site.
 - Why a weakness in a development tool is still fixed.
+
+## 2026-12-02: everything to the live site
+
+**Module:** deployment.
+
+**What happened**
+
+- The author asked for the live site to show everything that is on the
+  local computer.
+- The AI first checked every branch for work that was not pushed and git
+  for secrets (by name, never showing a value), pushed, and waited for
+  the two GitHub checks to be green.
+- It compared the names of the settings the old and the new code read
+  (the same nine) and read the live site's own health page.
+- Before merging it asked about the test rent charges, because real
+  students would have seen them. When the list showed 14 and not the 7
+  it had asked about, it deleted nothing and asked again.
+- It moved `main` forward (a fast-forward), waited until the live site
+  served the new build, and checked it from outside with reads only.
+- It did not sign in on the live site: it does not type passwords into a
+  site in real use, also not those of test accounts. It told the author
+  and asked the author to sign in there.
+
+**What the author must be able to say**
+
+- How the site is deployed, and the two ways back to the old version.
+- That the sign-in on the live site was checked by the author, not by
+  the AI.
+- That the rents on the live Payments page are SAMPLE amounts.
