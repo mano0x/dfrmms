@@ -5,7 +5,7 @@ Requirements FR-STA-01 to FR-STA-07. Decision D83. Prototype picture:
 `phase7-statistics` in `docs/prototype/admin`.
 
 **State on 2026-12-02:** built, unit-tested and server-tested. Nothing
-new in the database. On the branch, not on the live site.
+new in the database. On the live site since 2026-12-02.
 
 ## 1. What the owner asked for
 

@@ -294,8 +294,8 @@ at all: a screen reader.
   other server test files were not run.
 - **The second part of Step B** ("Need parts" and "Parts arrived"; the
   student's switch "The technician may enter without me"; "Call student")
-  was written later on 2026-12-01: `docs/technician-parts.md`. It is not
-  in the database and not on the live site yet.
+  was written later on 2026-12-01: `docs/technician-parts.md`. It is in
+  the database and on the live site since 2026-12-01.
 - Not built: a photo before and after the repair (FR-16, part of
   FR-UX-14).
 - The technician's page does not show how many students joined a report

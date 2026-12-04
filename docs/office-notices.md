@@ -5,7 +5,7 @@ Requirements FR-NOT-01 to FR-NOT-06. Decision D81. Prototype picture:
 `phase7-notices` in `docs/prototype/admin`.
 
 **State on 2026-12-02:** built, unit-tested, in the database (an empty
-table) and server-tested. On the branch, not on the live site. No real
+table) and server-tested. On the live site since 2026-12-02. No real
 notice has been published.
 
 These are not the "neighbour notices", which students write to each

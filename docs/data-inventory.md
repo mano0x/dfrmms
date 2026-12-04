@@ -29,7 +29,7 @@ All data in the project is made up, except as listed here.
 | Account | Kind | Note |
 |---------|------|------|
 | `admin@`, `technician@`, `student@dfrmms.space` | The owner's own accounts | The mailbox does not exist; the names are the owner's choice. |
-| `thayyab200@gmail.com` | Tester account with a real e-mail address | Created on purpose by the owner. Never used in automated tests. It has a profile and a room allocation like any resident. To be removed or anonymised before the system is shown publicly: `TO DECIDE` by the owner. |
+| The tester's account (its e-mail address was taken out of this public file on 2026-12-04) | Tester account with a real e-mail address | Created on purpose by the owner. Never used in automated tests. It has a profile and a room allocation like any resident. To be removed or anonymised before the system is shown publicly: `TO DECIDE` by the owner. |
 | `dfrmms.test.*@example.com` (13 accounts since 2026-11-29: the test warden was added) | Test accounts | Made-up names; `example.com` cannot receive mail. Removed with `npm run appwrite:test-users -- --remove`. |
 
 ## Sign-in accounts (Appwrite Auth)

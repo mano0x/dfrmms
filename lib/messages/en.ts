@@ -213,7 +213,7 @@ export const en = {
 
   /* ---- Help for the warden (SAMPLE) ---- */
   "help.warden.q1": "What can I do here today?",
-  "help.warden.a1": "SAMPLE: You can sign in, see which dormitory you run, and read your notifications. Work with fault reports comes in a later step.",
+  "help.warden.a1": "SAMPLE: \"Fault reports\" lists the reports of your dormitory. For a new report, look at the fault if you can, then press \"Checked: a real fault\" or \"Not a fault\" with a reason. The dormitory office chooses the technician.",
   "help.warden.q2": "Which dormitory do I run?",
   "help.warden.a2": "SAMPLE: The page \"My dormitory\" shows it. Only an administrator can change it.",
   "help.warden.q3": "A resident tells me about a fault. What do I do?",
@@ -222,6 +222,18 @@ export const en = {
   "help.warden.a4": "SAMPLE: Each role sees only its own pages. If you need something else, ask an administrator.",
   "help.warden.q5": "How do I change the language?",
   "help.warden.a5": "SAMPLE: Use the language switch at the top of the page.",
+
+  /* ---- Help for the cleaner (SAMPLE) ---- */
+  "help.cleaner.q1": "Where do I see what I clean today?",
+  "help.cleaner.a1": "SAMPLE: \"My rounds\" lists today's rounds of the areas that are yours, with the planned time of each.",
+  "help.cleaner.q2": "How do I mark a round as done?",
+  "help.cleaner.a2": "SAMPLE: Press \"Mark done\" on the round and answer the question. A round is marked once and cannot be changed.",
+  "help.cleaner.q3": "What do I do when I cannot clean an area?",
+  "help.cleaner.a3": "SAMPLE: Press \"Could not clean\", choose what is wrong and write what happened. A fault report is created for the dormitory office.",
+  "help.cleaner.q4": "Why is a round shown as late?",
+  "help.cleaner.a4": "SAMPLE: A round is late when it is not marked one hour after its planned time. You can still mark it.",
+  "help.cleaner.q5": "Why is an area missing from my rounds?",
+  "help.cleaner.a5": "SAMPLE: You see only the areas the dormitory office gave to you, on the days of their schedule. Ask the office if one is missing.",
 
   /* ---- More of Phase 1 ---- */
   "help.common": "Common questions",

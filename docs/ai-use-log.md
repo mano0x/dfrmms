@@ -1742,3 +1742,34 @@ the declaration as well.
 - That the sign-in on the live site was checked by the author, not by
   the AI.
 - That the rents on the live Payments page are SAMPLE amounts.
+
+## 2026-12-04: a status report, a freeze and small repairs
+
+**Module:** the whole project.
+
+**What happened**
+
+- The author asked for one file that says what is done, what is not
+  finished, what is not built, where the thesis stands, what the risks
+  are, and a plan to 9 December. The AI wrote `docs/status-report.md`
+  from the files of the project and from commands it ran that day. Where
+  it could not check a thing, it wrote "not checked".
+- The AI said plainly that it does not have the file with the thesis
+  requirements, that it has seen no thesis text, and that the comparison
+  of similar systems, the user manual, the threat model and the privacy
+  notice are not started. Its advice: build nothing more, write the
+  thesis.
+- Writing the report it found faults of its own earlier work: the role
+  of the cleaner had been added without Help texts, hidden by the safety
+  net for missing texts; two documents were behind the facts; and it had
+  left a real person's e-mail address in two public documents since
+  November.
+- With the author's word it marked the live version with a tag, repaired
+  these points on the branch, and ran all server tests once.
+
+**What the author must be able to say**
+
+- Which version is frozen for the thesis, and how to find it (the tag).
+- That an e-mail address of a real person was in the public repository
+  and is still in its history.
+- What is not tested and not built, as the status report lists it.

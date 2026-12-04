@@ -6,7 +6,7 @@ Requirements FR-STF-01 to FR-STF-05. Decision D80. Prototype pictures:
 `docs/prototype/admin`.
 
 **State on 2026-12-02:** built, unit-tested, in the database and
-server-tested. On the branch, not on the live site.
+server-tested. On the live site since 2026-12-02.
 
 ## 1. What the owner asked for
 

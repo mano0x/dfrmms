@@ -6,6 +6,7 @@ import { lt } from "../../lib/messages/lt";
 import { STATUS_VALUES } from "../../lib/maintenance";
 import { HELP_QUESTIONS, helpFor, inVilnius, roleWord, statusWord, whatHappensNext, type Progress } from "../../lib/plain-words";
 import { codeVoidMessage, notificationsForChanges, type ReportChange } from "../../lib/report-notifications";
+import { ROLES } from "../../lib/roles";
 
 const NOW = new Date("2026-11-10T12:00:00.000Z");
 const report = (over: Partial<Progress> = {}): Progress => ({
@@ -160,6 +161,34 @@ describe("help", () => {
         }
       }
     }
+  });
+  it("FR-UX-25: every role that exists has its five questions in both languages, and no page shows the name of a text in place of a sentence", () => {
+    // Found on 2026-12-04: the cleaner's role was added without help texts, and the page would have shown "help.cleaner.q1".
+    // The list of roles is read from the rules, so a role that is added later cannot be forgotten here.
+    expect([...ROLES]).toContain("cleaner");
+    for (const role of ROLES) {
+      for (const messages of [en, lt]) {
+        const items = helpFor(role, messages);
+        expect(items, role).toHaveLength(HELP_QUESTIONS);
+        for (const item of items) {
+          expect(item.question, role).not.toMatch(/^help\./);
+          expect(item.answer, role).not.toMatch(/^help\./);
+          expect(item.question.length, role).toBeGreaterThan(10);
+          expect(item.answer, role).toMatch(/^SAMPLE: /);
+        }
+      }
+      // The Lithuanian draft has words of its own for every question.
+      expect(helpFor(role, lt).map((item) => item.question), role).not.toEqual(helpFor(role, en).map((item) => item.question));
+    }
+  });
+  it("FR-CLN-07: the cleaner's help uses the words of the cleaner's own page, and the warden's help speaks of the check the warden does", () => {
+    const cleaner = JSON.stringify(helpFor("cleaner"));
+    for (const word of [en["cleaning.my.title"], en["cleaning.my.done"], en["cleaning.my.couldNot"]]) expect(cleaner).toContain(word);
+    expect(cleaner).not.toMatch(/Security events|Create user|Reports queue/);
+    const warden = JSON.stringify(helpFor("warden"));
+    for (const word of [en["warden.reports.title"], en["warden.check.real"], en["warden.check.notFault"]]) expect(warden).toContain(word);
+    // The sentence from before the warden's page existed is gone.
+    expect(warden).not.toMatch(/later step/);
   });
   it("FR-UX-25: a role's help holds that role's questions only", () => {
     expect(helpFor("student")[0].question).toBe("How do I report a fault?");

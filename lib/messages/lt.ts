@@ -208,7 +208,7 @@ export const lt: Messages = {
 
   /* ---- Help for the warden (SAMPLE) ---- */
   "help.warden.q1": "Ką čia galiu daryti šiandien?",
-  "help.warden.a1": "SAMPLE: Galite prisijungti, pamatyti, kurį bendrabutį prižiūrite, ir skaityti žinutes. Darbas su pranešimais apie gedimus atsiras vėliau.",
+  "help.warden.a1": "SAMPLE: Puslapyje „Pranešimai apie gedimus“ matote savo bendrabučio pranešimus. Naują pranešimą, jei galite, patikrinkite vietoje ir pažymėkite kaip tikrą gedimą arba kaip ne gedimą, nurodydami priežastį. Meistrą parenka bendrabučio administracija.",
   "help.warden.q2": "Kurį bendrabutį prižiūriu?",
   "help.warden.a2": "SAMPLE: Tai rodo puslapis „Mano bendrabutis“. Pakeisti gali tik administratorius.",
   "help.warden.q3": "Gyventojas man pasakė apie gedimą. Ką daryti?",
@@ -217,6 +217,18 @@ export const lt: Messages = {
   "help.warden.a4": "SAMPLE: Kiekvienas vaidmuo mato tik savo puslapius. Jei reikia daugiau, kreipkitės į administratorių.",
   "help.warden.q5": "Kaip pakeisti kalbą?",
   "help.warden.a5": "SAMPLE: Naudokite kalbos jungiklį puslapio viršuje.",
+
+  /* ---- Help for the cleaner (SAMPLE). Juodraštis, nepatikrintas. ---- */
+  "help.cleaner.q1": "Kur matau, ką šiandien valau?",
+  "help.cleaner.a1": "SAMPLE: Puslapyje „Mano valymai“ rodomi šios dienos jums priskirtų vietų valymai ir numatytas kiekvieno laikas.",
+  "help.cleaner.q2": "Kaip pažymėti, kad išvalyta?",
+  "help.cleaner.a2": "SAMPLE: Prie valymo spauskite „Pažymėti kaip išvalytą“ ir atsakykite į klausimą. Valymas pažymimas vieną kartą ir nebekeičiamas.",
+  "help.cleaner.q3": "Ką daryti, jei vietos išvalyti nepavyksta?",
+  "help.cleaner.a3": "SAMPLE: Spauskite „Nepavyko išvalyti“, pasirinkite, kas negerai, ir parašykite, kas atsitiko. Bendrabučio administracijai sukuriamas gedimo pranešimas.",
+  "help.cleaner.q4": "Kodėl valymas rodomas kaip vėluojantis?",
+  "help.cleaner.a4": "SAMPLE: Valymas vėluoja, kai jis nepažymėtas praėjus valandai po numatyto laiko. Pažymėti jį vis tiek galite.",
+  "help.cleaner.q5": "Kodėl mano valymuose nėra kurios nors vietos?",
+  "help.cleaner.a5": "SAMPLE: Matote tik tas vietas, kurias jums priskyrė bendrabučio administracija, jų tvarkaraščio dienomis. Jei kurios nors trūksta, kreipkitės į administraciją.",
 
   /* ---- More of Phase 1 ---- */
   "help.common": "Dažni klausimai",

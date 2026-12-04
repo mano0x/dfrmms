@@ -587,7 +587,7 @@ Requirements FR-ADM-11 to 14 and NFR-10; decisions D76, D77;
 - [x] Database: no addition needed.
 - [x] Server tests at the end of the section (see the log below).
 - [x] Seen in a browser with the real reports, read only, and one export.
-- [ ] On the live site (waits for the owner's word).
+- [x] On the live site since 2026-12-02 (`main` at `b6fa452`), with the owner's word ("Everything, nothing hidden").
 
 **Section 2, Students (finish what is open): built on 2026-12-02.**
 Requirements FR-STU-16 and 17; decision D78;
@@ -602,7 +602,7 @@ Requirements FR-STU-16 and 17; decision D78;
 - [x] Unit tests (8 new; 880 of 880 in 34 files).
 - [x] Database: no addition needed.
 - [x] Server tests at the end of the section (see the log below).
-- [ ] On the live site (waits for the owner's word).
+- [x] On the live site since 2026-12-02 (`main` at `b6fa452`), with the owner's word ("Everything, nothing hidden").
 
 **Section 3, Rooms (checked against the prototype): done on 2026-12-02.**
 Requirements FR-BED-12 to 14; decision D79; `docs/rooms-and-beds.md`,
@@ -617,7 +617,7 @@ section 11; left out: `docs/later.md`.
 - [x] Database: no addition. Server: no change, so no server tests.
 - [x] Seen in a browser in Lithuanian. Not seen: the cancelling question
   (no coming stay in the live project).
-- [ ] On the live site (waits for the owner's word).
+- [x] On the live site since 2026-12-02 (`main` at `b6fa452`), with the owner's word ("Everything, nothing hidden").
 
 **Section 4, Staff: built on 2026-12-02.** Requirements FR-STF-01 to 05;
 decision D80; `docs/staff.md`; left out: `docs/later.md`.
@@ -635,7 +635,7 @@ decision D80; `docs/staff.md`; left out: `docs/later.md`.
   present, 0 missing; no existing profile changed).
 - [x] Server tests at the end of the section (see the log below).
 - [x] Seen in a browser with the real staff, read only.
-- [ ] On the live site (waits for the owner's word).
+- [x] On the live site since 2026-12-02 (`main` at `b6fa452`), with the owner's word ("Everything, nothing hidden").
 
 **Section 5, Notices: built on 2026-12-02.** Requirements FR-NOT-01 to 06;
 decision D81; `docs/office-notices.md`; left out: `docs/later.md`.
@@ -655,7 +655,7 @@ decision D81; `docs/office-notices.md`; left out: `docs/later.md`.
 - [x] Seen in a browser, with made-up notices; both questions cancelled.
 - [x] Found and corrected on the way: the first screen and a tab that
   remembers another account (D82).
-- [ ] On the live site (waits for the owner's word).
+- [x] On the live site since 2026-12-02 (`main` at `b6fa452`), with the owner's word ("Everything, nothing hidden").
 
 **Section 6, Statistics: built on 2026-12-02.** Requirements FR-STA-01 to
 07; decision D83; `docs/statistics.md`; left out: `docs/later.md`.
@@ -670,7 +670,7 @@ decision D81; `docs/office-notices.md`; left out: `docs/later.md`.
 - [x] Database: no addition needed.
 - [x] Server tests at the end of the section (see the log below).
 - [x] Seen in a browser with the real reports, read only.
-- [ ] On the live site (waits for the owner's word).
+- [x] On the live site since 2026-12-02 (`main` at `b6fa452`), with the owner's word ("Everything, nothing hidden").
 
 **Section 7, Cleaning: built on 2026-12-02.** Requirements FR-CLN-01 to
 07; decision D84; `docs/cleaning.md`; left out: `docs/later.md`.
@@ -689,7 +689,7 @@ decision D81; `docs/office-notices.md`; left out: `docs/later.md`.
   missing; no existing row changed).
 - [x] Server tests at the end of the section (see the log below).
 - [x] Seen in a browser, with made-up rounds; every question cancelled.
-- [ ] On the live site (waits for the owner's word).
+- [x] On the live site since 2026-12-02 (`main` at `b6fa452`), with the owner's word ("Everything, nothing hidden").
 
 **Section 8, Payments: built on 2026-12-02.** Requirements FR-PAY-01 to
 06; decision D85; `docs/payments.md`; left out: `docs/later.md`.
@@ -711,10 +711,10 @@ decision D81; `docs/office-notices.md`; left out: `docs/later.md`.
 - [x] The administrator's page seen in a browser. Not seen: the
   student's page.
 - [ ] Real rents in the settings file (the owner's).
-- [ ] On the live site (waits for the owner's word).
+- [x] On the live site since 2026-12-02 (`main` at `b6fa452`), with the owner's word ("Everything, nothing hidden").
 
-**All eight sections of the owner's order of 2026-12-01 are built.** None
-of sections 1 to 8 is on the live site; each waits for the owner's word.
+**All eight sections of the owner's order of 2026-12-01 are built.** All
+of them are on the live site since 2026-12-02 (`main` at `b6fa452`). The owner's approval of each section is not on record.
 
 ## Plan for Phase 5
 
@@ -1063,3 +1063,5 @@ is its own step.
 | 2026-12-02 | **The owner asked for everything to go to the live site** ("I want dfrmms.space to show exactly what I see on localhost today. Everything, nothing hidden"). The settings the code reads were compared by name: the new version reads the same nine as the live one, no new one; the live health page said ok, backend ok, both settings and all four secrets "set" | After the test rent charges were removed (row above) and the checks of `b6fa452` were green: `main` on GitHub moved forward from `b02a51a` to `b6fa452`, a fast-forward of 22 commits, nothing overwritten. Vercel built and published it; the live site answered with the new build about 50 seconds later (04:12 Vilnius time); GitHub shows the production deployment as "success". **Went live with this:** fast mode, sections 1 to 8 (reports queue Step C, Students, Rooms, Staff, Notices, Statistics, Cleaning with the cleaner's role, Payments), the correction of the first screen (D82), the safety net for a missing text, and the audit fix |
 | 2026-12-02 | The live site `https://www.dfrmms.space` checked from outside, without signing in, with reads only; nothing was changed | Health: ok, backend ok, settings and secrets "set". The first page 200, with the sign-in box and no error in the browser's console. 17 pages of the five roles (also the new ones: Staff, Notices, Statistics, Cleaning, Payments, the cleaner's page, the student's Payments) send a visitor to the sign-in box (307). 13 addresses, the new ones among them, answer 401 without a sign-in. The security headers are there. **Not done: signing in with the test accounts.** The assistant does not type a password into the live site; the owner was asked to sign in there. Going back, if needed: the deployment of `b02a51a` in Vercel, or one commit on `main` that restores the old code |
 | 2026-12-02 | The owner signed in on the live site in the browser pane (04:18 Vilnius time), with an administrator account of their own, not a test account. The assistant typed nothing; it then opened the administrator's eight pages in a tab of its own, with reads only | The sign-in is in the security event log as successful, role administrator. Reports queue, Students, Staff, Rooms and beds, Cleaning, Notices, Payments and Statistics each opened with its heading and its content, no error message on the page, no error in the browser's console, and every one of the 28 requests to the server answered 200; all were reads. Payments shows no charge and the rents with the note that they are SAMPLE amounts. **Still not checked on the live site:** a sign-in and the main page of a student, a technician, a warden and a cleaner |
+| 2026-12-04 | The owner asked for one file to check the whole project. Written: `docs/status-report.md` (done; built but not finished; not built; thesis; risks; plan to 9 December). No code and no data was changed for it. `npm test` that day: **1014 of 1014 in 44 files** | Found while writing it: this file and `docs/requirements.md` still said that the eight sections of 2026-12-02 were not live; the cleaner had no Help texts; a real person's e-mail address stood in two public documents; the whole set of 664 server tests had never been run together on the final code. The report is not committed: the repository is public and one part lists weaknesses |
+| 2026-12-04 | The owner: "Yes, start it" (asked: "Shall I start Friday's list: freeze the version, run all server tests, small repairs?") | **Freeze:** the tag `thesis-freeze-2026-12-04` marks `b6fa452`, the version on the live site; pushed to GitHub. **Repairs, on the branch only:** five Help questions for the cleaner in both languages (answers marked SAMPLE); the warden's first Help answer, which still said the work with reports "comes in a later step"; two new unit tests, one of which reads the list of roles so that a new role cannot be forgotten again. The tester's e-mail address was taken out of `docs/build-plan.md` and `docs/data-inventory.md`; it is still in the history of the repository. This file and `docs/requirements.md` now say what is live |

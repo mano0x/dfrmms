@@ -5,7 +5,7 @@ Requirements FR-CLN-01 to FR-CLN-07. Decision D84. Prototype picture:
 `parked-phase8-cleaning` in `docs/prototype/admin`.
 
 **State on 2026-12-02:** built, unit-tested, in the database (two empty
-tables) and server-tested. On the branch, not on the live site. No real
+tables) and server-tested. On the live site since 2026-12-02. No real
 area and no real cleaner exist yet.
 
 ## 1. What the owner asked for
@@ -24,6 +24,8 @@ administrator and warden.
   makes a cleaner's account on the page "Users".
 - A cleaner's first page is "My rounds" (`/cleaner`). They also have the
   pages every signed-in person has (notifications, help, their password).
+  The Help page has five questions for the cleaner since 2026-12-04; before
+  that day it had none and would have shown the names of the missing texts.
 - Every other page sends them back to "My rounds", and every other
   address answers "no permission": each address names the roles it lets
   in, and the cleaner is in none of the older ones.
