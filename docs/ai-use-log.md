@@ -1765,7 +1765,13 @@ the declaration as well.
   left a real person's e-mail address in two public documents since
   November.
 - With the author's word it marked the live version with a tag, repaired
-  these points on the branch, and ran all server tests once.
+  these points on the branch, and ran all server tests. Every one of the
+  664 tests passed, but only across three runs: the first was disturbed
+  by an outage of the database service, by a crash of the test runner and
+  by leftovers of a failed file; the second by a cut connection. The AI
+  reported the counts of each run as they were, and listed 15 rows the
+  crashed file had left in the live project instead of removing them
+  without asking.
 
 **What the author must be able to say**
 
@@ -1773,3 +1779,5 @@ the declaration as well.
 - That an e-mail address of a real person was in the public repository
   and is still in its history.
 - What is not tested and not built, as the status report lists it.
+- That the server tests run against the live database, that one run on
+  2026-12-04 was disturbed, and what it left behind.
