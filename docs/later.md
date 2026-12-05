@@ -149,3 +149,14 @@ this page was asked about.
 - The history of the marks of one charge on the page (it is in the
   security event log).
 - Paying online.
+
+## 9. Public pages (2026-12-05)
+
+- A separate landing page before the sign-in box (decided against: D86).
+- Pictures in the user manual; a manual for each role as its own file.
+- Every button in the manual (it covers the main tasks and names every tab).
+- The manual inside the signed-in pages, with the role's own part opened.
+- The three SAMPLE sections of the privacy notice; a legal check.
+- A tick "I have read the privacy notice" at the first sign-in.
+- A restore script, and one try of it in an empty second project.
+- Running the export on a schedule; an encrypted copy in a second place.

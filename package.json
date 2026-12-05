@@ -21,6 +21,7 @@
     "reference:run": "node --env-file=.env.local scripts/reference-migrate.mjs --run",
     "test:api": "node --env-file=.env.local scripts/run-api-tests.mjs",
     "test:cleanup": "node --env-file=.env.local scripts/test-cleanup.mjs",
+    "backup:export": "node --env-file=.env.local scripts/backup-export.mjs",
     "tp:check": "node --env-file=.env.test.local scripts/appwrite-setup.mjs --check",
     "tp:setup": "node --env-file=.env.test.local scripts/appwrite-setup.mjs",
     "tp:verify": "node --env-file=.env.test.local scripts/appwrite-verify.mjs",

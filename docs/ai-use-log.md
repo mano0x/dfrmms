@@ -1781,3 +1781,34 @@ the declaration as well.
 - What is not tested and not built, as the status report lists it.
 - That the server tests run against the live database, that one run on
   2026-12-04 was disturbed, and what it left behind.
+
+## 2026-12-05: a landing page, a user manual, and "production ready"
+
+**Module:** public pages (`docs/public-pages.md`).
+
+**What happened**
+
+- The author asked what is missing for real use, then asked the AI to
+  make the system production ready and to add a landing page and a user
+  manual page.
+- The AI answered that it cannot do the first alone: about half of the
+  list needs things only the author has (real rents, new passwords, the
+  mail record, a Lithuanian reader, a legal check). Just before, it had
+  advised to build nothing more before 9 December, except a new password
+  for the real accounts and a new database key.
+- The AI built the landing part of the first screen, the user manual, a
+  draft of the privacy notice and a read-only export script, with 24 unit
+  tests. It chose to keep the sign-in box first (D86).
+- The AI wrote all texts, also the Lithuanian ones, which nobody has
+  checked. It wrote the manual from the interface texts and did not open
+  every page to compare each step with the screen.
+- The privacy notice is a draft of facts taken from the data inventory. The
+  AI wrote no legal wording and marked three sections SAMPLE.
+
+**What the author must be able to say**
+
+- Why the landing page is not a separate page.
+- How the manual is kept in step with the interface, and what it does not
+  cover.
+- That the privacy notice is a draft that no lawyer has read.
+- That the export script was not run and a restore does not exist.

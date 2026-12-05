@@ -138,6 +138,7 @@ were not re-encoded; on 2026-11-28 both buckets were empty.
 | Place | Content | Note |
 |-------|---------|------|
 | `migration-backups/` on the developer's computer | The plan of the reference-data migration and the six fault reports it touched, as they were before | Ignored by Git, never committed. Contains the made-up reports of the owner's student account. To be deleted by the owner when no longer needed. |
+| `backups/` on the developer's computer (since 2026-12-05; empty until the script is run) | What `npm run backup:export` writes: every row of every table, the sign-in accounts without password hashes, and with `--files` the photos | Ignored by Git, never committed. Personal data of every person in the system. The script was written on 2026-12-05 and has not been run. The telephone numbers and emergency contacts in it stay encrypted; the key is not in the backup. |
 | Server logs (Vercel) | For an unexpected failure, the error as the server saw it (for example the Appwrite error type and message) | The application has no line that logs a request body, a password or a session value. An error message from Appwrite could in principle quote a value; this has not been audited case by case and belongs to the event-log work of module A3. |
 
 
@@ -168,3 +169,4 @@ here before they are built.
 - Staff notes are free text. Nothing stops an administrator from writing sensitive facts about a person there; the page should say what belongs in a note.
 - The event log is never emptied; its retention period is `TO DECIDE` in F1.
 - The tester account with a real address: keep, anonymise or remove.
+- The privacy notice at `/privacy` (2026-12-05) is a draft built from this inventory. Who is responsible, the retention periods and how a person makes a request are marked SAMPLE there, and nobody with legal knowledge has read it. When this inventory changes, the notice must be changed with it (`lib/privacy.ts`).

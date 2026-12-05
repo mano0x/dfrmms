@@ -153,6 +153,7 @@ Both print the project ID they act on. Look at it before you run setup.
 | `npm run secrets:add` | Make the server secrets that are missing in `.env.local` and write them there without showing them | no (local file only) |
 | `npm run reference:dry` | Print what the move from free-text dormitories and rooms to reference data would do | no |
 | `npm run reference:run` | Carry that out: backup file first, then the changes, then a read-back | **yes** |
+| `npm run backup:export` | Copy every table and the accounts (without password hashes) into `backups/<time>/` on this computer; `-- --files` adds the photos. Reads only. The folder holds personal data and is ignored by Git. A restore is not built | no |
 | `npm run key:set` | Save a new API key in `.env.local` with hidden input | no |
 | `npm run password:set -- <email>` | Set an account's password with hidden input | **yes** |
 | `npm run names:sync-dry`, `names:sync-run` | Align stored name copies with the accounts | run: **yes** |

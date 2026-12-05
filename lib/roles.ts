@@ -28,8 +28,12 @@ const HOME: Record<Role, string> = { student: "/student", technician: "/technici
 
 export const homeOf = (role: Role): string => HOME[role];
 
-/** Pages anybody may open without signing in. */
-export const PUBLIC_PAGES: readonly string[] = ["/", "/login", "/forgot-password", "/reset-password"];
+/**
+ * Pages anybody may open without signing in. The user manual and the
+ * privacy notice (2026-12-05) show text only: they read no account and
+ * call no address under /api.
+ */
+export const PUBLIC_PAGES: readonly string[] = ["/", "/login", "/forgot-password", "/reset-password", "/manual", "/privacy"];
 
 /** Pages every signed-in person may open, whatever their role. */
 export const SHARED_PAGES: readonly string[] = ["/notifications", "/help", "/change-password"];

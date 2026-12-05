@@ -50,5 +50,8 @@ migration-data/
 # Backups written by scripts before they change rows (may hold personal data; local only)
 migration-backups/
 
+# Copies of the project's data written by `npm run backup:export` (personal data; local only)
+backups/
+
 # Local tool settings
 .claude/

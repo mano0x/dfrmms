@@ -8,6 +8,7 @@ import { useWords } from "@/lib/LanguageContext";
 import { firstPageFor, homeOf, isRole } from "@/lib/roles";
 import { SETTINGS } from "@/lib/settings";
 import type { MessageKey } from "@/lib/messages/en";
+import { Landing } from "@/components/Landing";
 import { DraftNote, LanguageSwitch } from "@/components/LanguageSwitch";
 import { Alert, Brand, Field, Icon, LoadingScreen, Spinner, btn, cx, inputCls } from "@/components/ui";
 
@@ -30,6 +31,10 @@ const refusalKey = (status: number): MessageKey => {
  * asked who they are: the server reads the role from the account and the
  * page opens that role's first page. The words speak to the student first
  * (FR-UX-02); staff use the same box.
+ *
+ * Below the box the screen goes on as a landing page (FR-UX-36): how it
+ * works, what each role gets, how personal data is treated, and the way to
+ * the user manual and the privacy notice (components/Landing.tsx).
  */
 export default function SignInPage() {
   const router = useRouter();
@@ -79,7 +84,8 @@ export default function SignInPage() {
   if (loading || (user && role)) return <LoadingScreen label={t("shell.checkingSession")} />;
 
   return (
-    <div className="grid min-h-screen bg-bg lg:grid-cols-[1.05fr_1fr]">
+    <>
+    <div id="top" className="grid min-h-screen bg-bg lg:grid-cols-[1.05fr_1fr]">
       {/* What the system is for, in the student's words */}
       <aside className="border-b border-line bg-surface-2 px-4 py-6 sm:px-10 lg:flex lg:items-center lg:border-b-0 lg:border-r lg:px-16 lg:py-10">
         <div className="mx-auto w-full max-w-md lg:mx-0">
@@ -105,6 +111,11 @@ export default function SignInPage() {
             <Icon.Alert width={18} height={18} className="mt-0.5 shrink-0" />
             {t("signin.emergency", { number: SETTINGS.emergencyNumber })}
           </p>
+
+          <a href="#how" className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-2 underline underline-offset-4 hover:text-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ring">
+            {t("landing.more")}
+            <Icon.ChevronDown width={16} height={16} />
+          </a>
         </div>
       </aside>
 
@@ -166,5 +177,7 @@ export default function SignInPage() {
         </div>
       </main>
     </div>
+    <Landing />
+    </>
   );
 }
