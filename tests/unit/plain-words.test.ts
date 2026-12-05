@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import { en, message, placeholdersOf, type MessageKey } from "../../lib/messages/en";
 import { lt } from "../../lib/messages/lt";
 import { STATUS_VALUES } from "../../lib/maintenance";
-import { HELP_QUESTIONS, helpFor, inVilnius, roleWord, statusWord, whatHappensNext, type Progress } from "../../lib/plain-words";
+import { HELP_QUESTIONS, HELP_WORDS, helpFor, inVilnius, roleWord, statusWord, whatHappensNext, type Progress } from "../../lib/plain-words";
 import { codeVoidMessage, notificationsForChanges, type ReportChange } from "../../lib/report-notifications";
 import { ROLES } from "../../lib/roles";
+import { SETTINGS } from "../../lib/settings";
 
 const NOW = new Date("2026-11-10T12:00:00.000Z");
 const report = (over: Partial<Progress> = {}): Progress => ({
@@ -149,7 +150,9 @@ describe("who is who", () => {
 });
 
 describe("help", () => {
-  it("FR-UX-25: each role has five common questions, every answer marked SAMPLE", () => {
+  it("FR-UX-25: each role has five common questions, each with an answer; no answer is marked SAMPLE", () => {
+    // Changed on purpose on 2026-12-05 (the owner's order, decision D87): until then every answer began with "SAMPLE: ".
+    // The answers say what the system does, so they are plain questions and answers now.
     expect(HELP_QUESTIONS).toBe(5);
     for (const role of ["student", "technician", "admin"] as const) {
       for (const messages of [en, lt]) {
@@ -157,10 +160,51 @@ describe("help", () => {
         expect(items).toHaveLength(5);
         for (const item of items) {
           expect(item.question.length, role).toBeGreaterThan(10);
-          expect(item.answer, role).toMatch(/^SAMPLE: /);
+          expect(item.answer, role).not.toMatch(/SAMPLE/);
+          expect(item.answer.length, role).toBeGreaterThan(30);
         }
       }
     }
+    // The note "SAMPLE text. The dormitory office replaces it with its own." is gone from the page and from the texts.
+    expect("help.sample" in en || "help.sample" in lt).toBe(false);
+    expect(readFileSync("app/help/screen.tsx", "utf8")).not.toMatch(/help\.sample/);
+  });
+  it("FR-UX-25: an answer names a button or a tab by the text the page itself shows, never by a word typed into the answer", () => {
+    const answers = Object.keys(HELP_WORDS) as MessageKey[];
+    expect(answers.length).toBeGreaterThan(12);
+    for (const answer of answers) {
+      const words = HELP_WORDS[answer]!;
+      expect(answer, answer).toMatch(/^help\.[a-z]+\.a[1-5]$/);
+      for (const messages of [en, lt]) {
+        // Every gap of the answer gets a word, and every word is used.
+        expect(placeholdersOf(messages[answer]), answer).toEqual(Object.keys(words).sort());
+      }
+      for (const word of Object.values(words)) {
+        expect(word in en && word in lt, `${answer}: ${word}`).toBe(true);
+        expect(word, answer).not.toMatch(/^(help|manual|landing)\./);
+      }
+    }
+    for (const role of ROLES) {
+      for (let n = 1; n <= HELP_QUESTIONS; n++) {
+        const answer = `help.${role}.a${n}` as MessageKey;
+        // Nothing stands in quotes in an answer but a gap: no name of a button is typed by hand.
+        expect(en[answer].replace(/"\{[a-z]+\}"/g, ""), answer).not.toMatch(/"/);
+        expect(lt[answer].replace(/„\{[a-z]+\}“/g, ""), answer).not.toMatch(/[„“"]/);
+      }
+      // What the reader sees has no gap left, in either language.
+      for (const messages of [en, lt]) for (const item of helpFor(role, messages)) expect(item.answer, role).not.toMatch(/[{}]/);
+    }
+    // Two examples, as a reader sees them.
+    expect(helpFor("student")[0].answer).toBe("Open \"Fault reports\", choose \"Report a fault\", say where the fault is and describe it. A photo helps.");
+    expect(helpFor("technician", lt)[2].answer).toContain(lt["job.visit.noAccess"]);
+    expect(helpFor("admin")[1].answer).toBe("Open \"Students\" and press \"Add student\". Accounts for staff are made on the page \"Users\", in the \"More\" menu.");
+  });
+  it("FR-UX-25: an answer states what the system does: who sees a report, and when a round is late", () => {
+    // Without the SAMPLE mark an answer must be true. These two could go wrong silently, so they are tied to the rules.
+    const who = helpFor("student")[4].answer;
+    for (const word of ["the dormitory office", "the warden of your dormitory", "the technician it is assigned to", "never who sent it"]) expect(who).toContain(word);
+    expect(helpFor("cleaner")[3].answer).toContain("one hour");
+    expect(SETTINGS.cleaningLateMinutes).toBe(60);
   });
   it("FR-UX-25: every role that exists has its five questions in both languages, and no page shows the name of a text in place of a sentence", () => {
     // Found on 2026-12-04: the cleaner's role was added without help texts, and the page would have shown "help.cleaner.q1".
@@ -174,7 +218,7 @@ describe("help", () => {
           expect(item.question, role).not.toMatch(/^help\./);
           expect(item.answer, role).not.toMatch(/^help\./);
           expect(item.question.length, role).toBeGreaterThan(10);
-          expect(item.answer, role).toMatch(/^SAMPLE: /);
+          expect(item.answer, role).not.toMatch(/SAMPLE|^help\./);
         }
       }
       // The Lithuanian draft has words of its own for every question.
@@ -195,12 +239,14 @@ describe("help", () => {
     expect(JSON.stringify(helpFor("student"))).not.toMatch(/administrator|Security events|Create user/);
     expect(JSON.stringify(helpFor("technician"))).not.toMatch(/Security events|Create user/);
   });
-  it("FR-UX-25: the contact text invents no phone number or address; the one fixed line is about 112", () => {
-    expect(en["help.contact.body"]).toMatch(/^SAMPLE: /);
-    expect(en["help.contact.body"]).not.toMatch(/\d/);
+  it("FR-UX-25: the contact text invents no phone number or address and says that none is entered; the one fixed line is about 112", () => {
+    // Changed on purpose on 2026-12-05 (D87): the word SAMPLE is gone. The sentence says plainly that nothing is entered yet.
+    expect(en["help.contact.body"]).toMatch(/^The dormitory office has not entered its contact details here yet\./);
+    for (const messages of [en, lt]) expect(messages["help.contact.body"]).not.toMatch(/SAMPLE|\d|@|www\./);
     expect(en["help.emergency"]).toBe("If you are in danger, leave and call 112.");
     const helpTexts = keys.filter((k) => k.startsWith("help.")).map((k) => en[k]).join(" ");
     expect(helpTexts.replace(/112/g, "")).not.toMatch(/\d{3,}/); // no other number anywhere in the help texts
+    expect(helpTexts).not.toMatch(/SAMPLE|€|@|www\./); // and no price, no address
   });
 });
 

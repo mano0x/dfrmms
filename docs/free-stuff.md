@@ -1,5 +1,10 @@
 # Free Stuff and Community Sharing
 
+> **Renamed on 2026-12-05 (decision D87).** The tab and the two page titles
+> now say "Donations" (Lithuanian draft: "Dovanojami daiktai"). Only the
+> shown name changed. The addresses (`/student/free`, `/admin/free`), the
+> API, the tables and this document keep the old name.
+
 Thesis material for the second module on branch `feature/community-modules`.
 Everything under "Implemented" exists in the code and is covered by the tests
 listed in section 10. Everything under "Not implemented" is a proposal only

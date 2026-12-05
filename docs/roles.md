@@ -186,8 +186,10 @@ page is built".
   document) and the phase. It shows no data and has no button. When a
   phase is built, its line is removed from the list and the page gets its
   content.
-- **"More" menu** (`moreFor`): Users, Neighbour notices, Free stuff,
-  Security events. A button with `aria-expanded` shows and hides a list of
+- **"More" menu** (`moreFor`): Users, Neighbour notices, Donations ("Free
+  stuff" until 2026-12-05), Security events, and since 2026-12-05 the
+  administrator's own "My profile" (FR-UX-38, `docs/profile.md`). The
+  technician, the warden and the cleaner have "My profile" as a tab. A button with `aria-expanded` shows and hides a list of
   links; Escape, a click elsewhere or leaving it with Tab closes it. The
   list stands outside the strip of tabs, because that strip scrolls
   sideways on a narrow screen and would cut the list off.

@@ -35,8 +35,15 @@ export const homeOf = (role: Role): string => HOME[role];
  */
 export const PUBLIC_PAGES: readonly string[] = ["/", "/login", "/forgot-password", "/reset-password", "/manual", "/privacy"];
 
-/** Pages every signed-in person may open, whatever their role. */
-export const SHARED_PAGES: readonly string[] = ["/notifications", "/help", "/change-password"];
+/** Pages every signed-in person may open, whatever their role. "/profile" (2026-12-05) shows the caller their own account. */
+export const SHARED_PAGES: readonly string[] = ["/notifications", "/help", "/change-password", "/profile"];
+
+/** "My profile" of everybody but the student: the account as the system holds it (FR-UX-38). */
+export const PROFILE_PAGE = "/profile";
+/** The student's own, fuller profile: the room, and what the student may change (Phase 3). */
+export const STUDENT_PROFILE_PAGE = "/student/profile";
+/** Where "My profile" is for a role. */
+export const profilePageOf = (role: Role): string => (role === "student" ? STUDENT_PROFILE_PAGE : PROFILE_PAGE);
 
 export type PageOwner = "public" | "shared" | Role;
 
@@ -87,6 +94,8 @@ export type Tab = { href: string; label: MessageKey };
 export type TabGroup = { name?: MessageKey; tabs: Tab[] };
 
 const NOTIFICATIONS: TabGroup = { tabs: [{ href: "/notifications", label: "nav.notifications" }] };
+/** "My profile" for the staff roles that have tabs of their own (FR-UX-38). The administrator finds it in the "More" menu. */
+const MY_PROFILE: TabGroup = { tabs: [{ href: "/profile", label: "nav.myProfile" }] };
 
 /**
  * The tabs of the student, the technician and the warden, in groups. For
@@ -106,15 +115,18 @@ const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
   technician: [
     { name: "nav.group.maintenance", tabs: [{ href: "/technician", label: "nav.workQueue" }] },
     NOTIFICATIONS,
+    MY_PROFILE,
   ],
   warden: [
     { name: "nav.group.dormitory", tabs: [{ href: "/warden", label: "nav.myDormitory" }, { href: "/warden/reports", label: "nav.faultReports" }] },
     NOTIFICATIONS,
+    MY_PROFILE,
   ],
   // The cleaner (fast mode, section 7): today's rounds, and the notifications.
   cleaner: [
     { tabs: [{ href: "/cleaner", label: "nav.myRounds" }] },
     NOTIFICATIONS,
+    MY_PROFILE,
   ],
 };
 
@@ -169,6 +181,8 @@ const ADMIN_MORE: readonly Tab[] = [
   { href: "/admin/neighbour", label: "nav.neighbourNotices" },
   { href: "/admin/free", label: "nav.freeStuff" },
   { href: "/admin/events", label: "nav.securityEvents" },
+  // The administrator's own account (FR-UX-38, 2026-12-05).
+  { href: "/profile", label: "nav.myProfile" },
 ];
 
 /**

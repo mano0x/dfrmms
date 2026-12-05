@@ -37,7 +37,8 @@ describe("the cleaner's role", () => {
     // The pages every signed-in person has.
     for (const page of ["/notifications", "/help", "/change-password"]) expect(mayOpen("cleaner", page), page).toBe(true);
     for (const role of ["student", "technician", "warden", "admin"] as const) expect(mayOpen(role, "/cleaner"), role).toBe(false);
-    expect(tabsFor("cleaner").flatMap((group) => group.tabs).map((tab) => tab.href)).toEqual(["/cleaner", "/notifications"]);
+    // Changed on purpose on 2026-12-05 (FR-UX-38): every role has "My profile".
+    expect(tabsFor("cleaner").flatMap((group) => group.tabs).map((tab) => tab.href)).toEqual(["/cleaner", "/notifications", "/profile"]);
   });
   it("FR-CLN-01: an administrator makes a cleaner's account on the Users page, and the role has a word in both languages", () => {
     const user = { name: "Rasa Valytoja", email: "rasa@example.com", password: "a-long-password" };

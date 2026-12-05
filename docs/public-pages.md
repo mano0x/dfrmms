@@ -85,7 +85,7 @@ check and build pass. No server test was needed: the pages call no address
 under `/api`, and no server code changed.
 
 Seen in a browser (local server, nobody signed in): the first screen with
-the landing part, `/manual` (6 parts, 22 tasks, 66 steps) and `/privacy`,
+the landing part, `/manual` (6 parts, 22 tasks, 66 steps; 67 since the step about "My profile" was added the same evening) and `/privacy`,
 in English and in Lithuanian, at 360 px: no sideways scrolling, no link or
 button under 44 px, no internal name in the text, no error in the console.
 **Not seen in a browser:** the button on the Help page (it needs a

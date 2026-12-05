@@ -86,7 +86,7 @@ export default function AdminFreePage() {
 
   return (
     <AppShell role="admin" name={user.name || user.email} onSignOut={() => signOut().then(() => router.push("/"))}>
-      <PageHeader title="Free stuff" subtitle="Items residents give away to each other. Review reported items and remove those that break the dormitory rules." />
+      <PageHeader title={message("nav.freeStuff")} subtitle="Items residents give away to each other. Review reported items and remove those that break the dormitory rules." />
 
       <StatGrid
         items={[

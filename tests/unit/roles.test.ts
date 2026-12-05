@@ -151,13 +151,15 @@ describe("the tabs", () => {
   });
   it("FR-RO-05: the warden has the dormitory, its fault reports and the notifications, and no tab of another role", () => {
     // Changed on purpose in Phase 5, Step A: the warden's fault reports are built, so their tab is listed.
-    expect(tabsOf("warden").map((tab) => tab.href)).toEqual(["/warden", "/warden/reports", "/notifications"]);
+    // Changed on purpose on 2026-12-05 (FR-UX-38): every role has "My profile", a page that shows each person their own account.
+    expect(tabsOf("warden").map((tab) => tab.href)).toEqual(["/warden", "/warden/reports", "/notifications", "/profile"]);
   });
   it("FR-RO-05: the tabs of the three older roles are what they were", () => {
     // Changed on purpose in Phase 3: the student has "My profile", the administrator has "Students".
     // Changed on purpose in fast mode, section 8: the student has a page for their own rent charges.
     expect(tabsOf("student").map((tab) => tab.href)).toEqual(["/student", "/student/neighbour", "/student/free", "/notifications", "/student/payments", "/student/profile"]);
-    expect(tabsOf("technician").map((tab) => tab.href)).toEqual(["/technician", "/notifications"]);
+    // Changed on purpose on 2026-12-05 (FR-UX-38): the technician has "My profile" too.
+    expect(tabsOf("technician").map((tab) => tab.href)).toEqual(["/technician", "/notifications", "/profile"]);
     // Changed on purpose on 2026-11-29 (decision D64): the administrator's row is the prototype's row. Users, the two
     // community pages and the security events moved into the "More" menu, and the notifications into a bell.
     expect(tabsOf("admin").map((tab) => tab.href)).toEqual(["/admin", "/admin/students", "/admin/staff", "/admin/accommodation", "/admin/cleaning", "/admin/notices", "/admin/payments", "/admin/statistics"]);
@@ -258,7 +260,8 @@ describe("a warden whose dormitory is not known can do nothing with fault report
     for (const messages of [en, lt]) {
       expect(statusWord("in-progress", "warden", messages)).toBe(statusWord("in-progress", "admin", messages));
       expect(helpFor("warden", messages)).toHaveLength(5);
-      for (const item of helpFor("warden", messages)) expect(item.answer.startsWith("SAMPLE")).toBe(true);
+      // Changed on purpose on 2026-12-05 (D87): the answers are no longer marked SAMPLE.
+      for (const item of helpFor("warden", messages)) expect(item.answer).not.toMatch(/SAMPLE|[{}]/);
     }
   });
 });
@@ -276,9 +279,11 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
     expect(tabsOf("admin").map((tab) => lt[tab.label])).toEqual(["Pranešimų eilė", "Studentai", "Darbuotojai", "Kambariai", "Valymas", "Skelbimai", "Mokėjimai", "Statistika"]);
   });
   it("FR-ADM-01: the student, the technician and the warden see their own tabs, no menu and no bell", () => {
-    expect(tabsOf("student").map((tab) => en[tab.label])).toEqual(["Fault reports", "Neighbour notices", "Free stuff", "Notifications", "Payments", "My profile"]);
-    expect(tabsOf("technician").map((tab) => en[tab.label])).toEqual(["My jobs", "Notifications"]); // "Work queue" until Phase 5, Step B
-    expect(tabsOf("warden").map((tab) => en[tab.label])).toEqual(["My dormitory", "Fault reports", "Notifications"]); // "Fault reports" since Phase 5, Step A
+    // Changed on purpose on 2026-12-05 (D87): the owner renamed "Free stuff" to "Donations".
+    expect(tabsOf("student").map((tab) => en[tab.label])).toEqual(["Fault reports", "Neighbour notices", "Donations", "Notifications", "Payments", "My profile"]);
+    // Changed on purpose on 2026-12-05 (FR-UX-38): every role has "My profile".
+    expect(tabsOf("technician").map((tab) => en[tab.label])).toEqual(["My jobs", "Notifications", "My profile"]); // "Work queue" until Phase 5, Step B
+    expect(tabsOf("warden").map((tab) => en[tab.label])).toEqual(["My dormitory", "Fault reports", "Notifications", "My profile"]); // "Fault reports" since Phase 5, Step A
     for (const role of ["student", "technician", "warden"] as const) {
       expect(moreFor(role), role).toEqual([]);
       expect(hasBell(role), role).toBe(false);
@@ -290,9 +295,10 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
     expect(nav).toContain("const longRow = hasBell(role);");
     expect(nav).toContain("if (!longRow) return;\n    strip.current?.querySelector(\"[aria-current=page]\")?.scrollIntoView({ block: \"nearest\", inline: \"nearest\" });");
   });
-  it("FR-ADM-02: the More menu holds Users, Neighbour notices, Free stuff and Security events", () => {
-    expect(moreFor("admin").map((link) => en[link.label])).toEqual(["Users", "Neighbour notices", "Free stuff", "Security events"]);
-    expect(moreFor("admin").map((link) => link.href)).toEqual(["/admin/users", "/admin/neighbour", "/admin/free", "/admin/events"]);
+  it("FR-ADM-02: the More menu holds Users, Neighbour notices, Donations, Security events and My profile", () => {
+    // Changed on purpose on 2026-12-05 (D87): "Free stuff" is shown as "Donations", and the administrator's own profile was added (FR-UX-38).
+    expect(moreFor("admin").map((link) => en[link.label])).toEqual(["Users", "Neighbour notices", "Donations", "Security events", "My profile"]);
+    expect(moreFor("admin").map((link) => link.href)).toEqual(["/admin/users", "/admin/neighbour", "/admin/free", "/admin/events", "/profile"]);
     expect(en["nav.more"]).toBe("More");
     expect(lt["nav.more"].length).toBeGreaterThan(2);
   });
@@ -302,7 +308,11 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
       expect(existsSync(fileOf(link.href)), link.href).toBe(true);
       expect(mayOpen("admin", link.href), link.href).toBe(true);
       expect(tabs, link.href).not.toContain(link.href);
-      for (const role of ["student", "technician", "warden"] as const) expect(mayOpen(role, link.href), `${role} ${link.href}`).toBe(false);
+      // Changed on purpose on 2026-12-05 (FR-UX-38): the menu also holds the administrator's own profile, a page that
+      // every signed-in person has and that shows each their own account. Every other link belongs to the administrator alone.
+      const shared = SHARED_PAGES.includes(link.href);
+      expect(shared, link.href).toBe(link.href === "/profile");
+      for (const role of ["student", "technician", "warden"] as const) expect(mayOpen(role, link.href), `${role} ${link.href}`).toBe(shared);
     }
   });
   it("FR-ADM-02: every page the administrator had a tab for is still one click or two away", () => {

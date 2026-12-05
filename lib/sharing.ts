@@ -1,5 +1,6 @@
 /**
- * Rules for the free item exchange ("Free stuff"): what a listing may
+ * Rules for the free item exchange (shown as "Donations" since 2026-12-05,
+ * "Free stuff" before): what a listing may
  * contain, the reservation lifecycle, who may do what, and what each viewer
  * is shown. Pure (no Appwrite, no Next.js) so every rule can be unit tested.
  * The server applies these rules; the pages use them only to decide which

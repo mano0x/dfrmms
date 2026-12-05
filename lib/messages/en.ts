@@ -10,7 +10,8 @@
  *
  * Words for residents: a resident never reads "administrator". The people
  * who run the dormitory are "the dormitory office" to them (module U0).
- * Help texts marked SAMPLE are examples for the owner to replace.
+ * The Help answers name a button or a tab by the text the page itself shows
+ * (HELP_WORDS in lib/plain-words.ts). They state only what the system does.
  */
 export const en = {
   "error.notSignedIn": "You are not signed in.",
@@ -99,43 +100,42 @@ export const en = {
   /* ---- Help ---- */
   "help.title": "Help",
   "help.subtitle": "Common questions, and how to reach the dormitory office.",
-  "help.sample": "SAMPLE text. The dormitory office replaces it with its own.",
   "help.contact.title": "How to reach the dormitory office",
-  "help.contact.body": "SAMPLE: the dormitory office has not entered its contact details yet.",
+  "help.contact.body": "The dormitory office has not entered its contact details here yet. Ask at the office of your dormitory.",
   "help.emergency": "If you are in danger, leave and call 112.",
 
   "help.student.q1": "How do I report a fault?",
-  "help.student.a1": "SAMPLE: Open \"Fault reports\", choose \"Report a fault\", say where the fault is and describe it. A photo helps.",
+  "help.student.a1": "Open \"{section}\", choose \"{tab}\", say where the fault is and describe it. A photo helps.",
   "help.student.q2": "How do I know what is happening with my report?",
-  "help.student.a2": "SAMPLE: Open \"My reports\". Each report shows its status in plain words and what happens next. You also get a notification at every step.",
+  "help.student.a2": "Open \"{mine}\". Each report shows its status in plain words and what happens next. You also get a notification when its status changes.",
   "help.student.q3": "A technician is at my door. How do I know it is the right person?",
-  "help.student.a3": "SAMPLE: Open your report and make a visit code. Tell it to the technician. Only the technician assigned to your report can make it work.",
+  "help.student.a3": "Open your report and press \"{make}\". Tell the code to the technician. It works only for the technician assigned to your report.",
   "help.student.q4": "The repair is done but the fault is still there. What now?",
-  "help.student.a4": "SAMPLE: Open the report and choose \"No, it is not fixed\". Say what is still wrong. The report goes back to the technician.",
+  "help.student.a4": "Open the report and choose \"{no}\". Say what is still wrong. The report goes back to the technician.",
   "help.student.q5": "Who can see my report?",
-  "help.student.a5": "SAMPLE: You, the technicians and the dormitory office. Other residents cannot see it.",
+  "help.student.a5": "You, the dormitory office, the warden of your dormitory and the technician it is assigned to. If the fault is in a shared area, other students of your dormitory see its title, category and status, but never who sent it.",
 
   "help.technician.q1": "Where do I find my work?",
-  "help.technician.a1": "SAMPLE: \"My jobs\" lists the reports assigned to you, and no other reports. You get a notification when a new one is assigned.",
+  "help.technician.a1": "\"{jobs}\" lists the reports assigned to you, and no other reports. You get a notification when a new one is assigned.",
   "help.technician.q2": "How do I start work on a report?",
-  "help.technician.a2": "SAMPLE: At the door, ask the resident for the visit code and type it in. For a shared area you start with one button.",
+  "help.technician.a2": "At the door, ask the resident for the visit code and type it in. For a fault in a shared area no code is needed.",
   "help.technician.q3": "The resident is not there. What do I do?",
-  "help.technician.a3": "SAMPLE: If the resident allowed entry in their absence, you can enter and it is recorded. Otherwise record \"no access\".",
+  "help.technician.a3": "If the resident allowed entry in their absence, you can enter and it is recorded. Otherwise use the button {absent}.",
   "help.technician.q4": "How do I finish a report?",
-  "help.technician.a4": "SAMPLE: Write a short note of what you did and press \"Mark as done\". The resident then confirms.",
+  "help.technician.a4": "Write a short note of what you did and press \"{done}\". The resident then confirms.",
   "help.technician.q5": "The resident says it is not fixed. What happens?",
-  "help.technician.a5": "SAMPLE: The report comes back to you as \"Assigned\" with the resident's reason in its history. A new visit needs a new code.",
+  "help.technician.a5": "The report comes back to you as \"{assigned}\", with the resident's reason in its history. A new visit needs a new code.",
 
   "help.admin.q1": "What should I do first every day?",
-  "help.admin.a1": "SAMPLE: Look at new reports without a technician and at overdue reports, and assign or follow them up.",
+  "help.admin.a1": "Look at the new reports without a technician and at the overdue reports. Assign them or follow them up.",
   "help.admin.q2": "How do I add a resident?",
-  "help.admin.a2": "SAMPLE: Under \"Fault reports\", open \"Create user\", choose the role and, for a resident, the room.",
+  "help.admin.a2": "Open \"{students}\" and press \"{add}\". Accounts for staff are made on the page \"{users}\", in the \"{more}\" menu.",
   "help.admin.q3": "How do I give a report to a technician?",
-  "help.admin.a3": "SAMPLE: Choose the technician in the report's line or in its details. The technician and the resident are told.",
+  "help.admin.a3": "Choose the technician under \"{assign}\", in the report's line or in its details. The technician and the resident are told.",
   "help.admin.q4": "A resident is away and the fault cannot wait. What can I do?",
-  "help.admin.a4": "SAMPLE: Open the report and authorise emergency entry with a reason. The resident sees the reason and is told.",
+  "help.admin.a4": "Open the report and authorise emergency entry, with a reason. The resident and the technician are told, and the reason is in the report's history.",
   "help.admin.q5": "Where do I see who did what?",
-  "help.admin.a5": "SAMPLE: Each report has its history. \"Security events\" lists sign-ins, refusals and special access.",
+  "help.admin.a5": "Each report has its history. \"{events}\", in the \"{more}\" menu, lists sign-ins, refusals and special access.",
 
   /* ---- Languages (Phase 1) ---- */
   "lang.label": "Language",
@@ -169,7 +169,8 @@ export const en = {
   "nav.faultReports": "Fault reports",
   "nav.workQueue": "My jobs",
   "nav.neighbourNotices": "Neighbour notices",
-  "nav.freeStuff": "Free stuff",
+  // Renamed on 2026-12-05 by the owner's order (D87): "Free stuff" until then. Only the shown name changed; the key, the addresses and the tables keep "free".
+  "nav.freeStuff": "Donations",
   "nav.roomsAndResidents": "Rooms",
   "nav.users": "Users",
   "nav.securityEvents": "Security events",
@@ -211,29 +212,29 @@ export const en = {
   "users.wardenDormitory.choose": "Choose a dormitory",
   "users.wardenDormitory.hint": "A warden runs one dormitory.",
 
-  /* ---- Help for the warden (SAMPLE) ---- */
+  /* ---- Help for the warden ---- */
   "help.warden.q1": "What can I do here today?",
-  "help.warden.a1": "SAMPLE: \"Fault reports\" lists the reports of your dormitory. For a new report, look at the fault if you can, then press \"Checked: a real fault\" or \"Not a fault\" with a reason. The dormitory office chooses the technician.",
+  "help.warden.a1": "\"{reports}\" lists the reports of your dormitory. For a new report, look at the fault if you can, then press \"{real}\" or \"{not}\" with a reason. The dormitory office chooses the technician.",
   "help.warden.q2": "Which dormitory do I run?",
-  "help.warden.a2": "SAMPLE: The page \"My dormitory\" shows it. Only an administrator can change it.",
+  "help.warden.a2": "The page \"{home}\" shows it. Only an administrator can change it.",
   "help.warden.q3": "A resident tells me about a fault. What do I do?",
-  "help.warden.a3": "SAMPLE: Ask the resident to report it in the system, so that it is recorded and a technician can be assigned.",
+  "help.warden.a3": "Ask the resident to report it in the system, so that it is recorded and a technician can be assigned.",
   "help.warden.q4": "I cannot open a page. Why?",
-  "help.warden.a4": "SAMPLE: Each role sees only its own pages. If you need something else, ask an administrator.",
+  "help.warden.a4": "Each role sees only its own pages. If you need something else, ask an administrator.",
   "help.warden.q5": "How do I change the language?",
-  "help.warden.a5": "SAMPLE: Use the language switch at the top of the page.",
+  "help.warden.a5": "Use the buttons EN and LT at the top of the page.",
 
-  /* ---- Help for the cleaner (SAMPLE) ---- */
+  /* ---- Help for the cleaner ---- */
   "help.cleaner.q1": "Where do I see what I clean today?",
-  "help.cleaner.a1": "SAMPLE: \"My rounds\" lists today's rounds of the areas that are yours, with the planned time of each.",
+  "help.cleaner.a1": "\"{rounds}\" lists today's rounds of the areas that are yours, with the planned time of each.",
   "help.cleaner.q2": "How do I mark a round as done?",
-  "help.cleaner.a2": "SAMPLE: Press \"Mark done\" on the round and answer the question. A round is marked once and cannot be changed.",
+  "help.cleaner.a2": "Press \"{done}\" on the round and answer the question. A round is marked once and cannot be changed.",
   "help.cleaner.q3": "What do I do when I cannot clean an area?",
-  "help.cleaner.a3": "SAMPLE: Press \"Could not clean\", choose what is wrong and write what happened. A fault report is created for the dormitory office.",
+  "help.cleaner.a3": "Press \"{could}\", choose what is wrong and write what happened. A fault report is created for the dormitory office.",
   "help.cleaner.q4": "Why is a round shown as late?",
-  "help.cleaner.a4": "SAMPLE: A round is late when it is not marked one hour after its planned time. You can still mark it.",
+  "help.cleaner.a4": "A round is late when it is not marked one hour after its planned time. You can still mark it.",
   "help.cleaner.q5": "Why is an area missing from my rounds?",
-  "help.cleaner.a5": "SAMPLE: You see only the areas the dormitory office gave to you, on the days of their schedule. Ask the office if one is missing.",
+  "help.cleaner.a5": "You see only the areas the dormitory office gave to you, on the days of their schedule. Ask the office if one is missing.",
 
   /* ---- More of Phase 1 ---- */
   "help.common": "Common questions",
@@ -616,6 +617,15 @@ export const en = {
   "profile.saved": "Your profile was saved.",
   "profile.password": "Password",
   "profile.password.link": "Change my password",
+
+  /* ---- My profile, for everybody who is signed in (FR-UX-38). The student's own page has the keys "profile.*". ---- */
+  "account.subtitle": "Your account in this system.",
+  "account.title": "My account",
+  "account.fixed": "The dormitory office entered these details. To change them, ask an administrator.",
+  "account.password.hint": "Use a password that you use nowhere else.",
+  "account.language.hint": "The choice is remembered in this browser.",
+  "account.more": "Help and my data",
+  "account.more.hint": "The privacy notice says what the system stores about you and who can read it.",
 
   /* ---- Phase 3: choosing one's own password ---- */
   "password.title.must": "Choose your own password",
@@ -1657,6 +1667,7 @@ export const en = {
   "manual.start.around.s1": "The buttons EN and LT at the top change the language.",
   "manual.start.around.s2": "\"{tab}\" lists what happened to your reports and what the office wrote to you. The dormitory office opens it with the bell at the top.",
   "manual.start.around.s3": "The \"?\" at the top opens \"{help}\": common questions for your role. \"{out}\" ends your visit. Use it on a shared computer.",
+  "manual.start.around.s4": "\"{profile}\" shows your account: your name, your role and where to change your password. The dormitory office finds it in the \"{more}\" menu.",
   "manual.student.title": "For students",
   "manual.student.intro": "You report a fault, follow the repair, and say yourself whether it worked.",
   "manual.student.report.title": "Report a fault",

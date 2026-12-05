@@ -168,7 +168,7 @@ export default function StudentFreePage() {
       onSignOut={() => signOut().then(() => router.push("/"))}
     >
       <PageHeader
-        title="Free stuff"
+        title={message("nav.freeStuff")}
         subtitle={`Give away things you no longer need, or reserve something another resident of ${dormitory || "your dormitory"} is giving away. Everything here is free.`}
       />
 

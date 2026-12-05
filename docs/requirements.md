@@ -131,7 +131,7 @@ answers. Nothing here is built.
 | FR-UX-22 | C1 and later | "Who can see this" notes beside every personal field, taken from the same rules the server enforces; a test shows that note and rule agree | To build |
 | FR-UX-23 | U0 | Plain words for every status with what happens next, using the report's real target time; no invented durations; stored status values and routes unchanged | Built, API-tested, pages checked in a browser. `docs/plain-words.md` |
 | FR-UX-24 | U0 | Students see "Dormitory office" where the screen says "Administrator" | Built, API-tested, pages checked in a browser. `docs/plain-words.md` |
-| FR-UX-25 | U0 | Help page behind "?" on every page: five common questions for each role, marked SAMPLE, and how to reach the office | Built, API-tested, pages checked in a browser. `docs/plain-words.md` |
+| FR-UX-25 | U0 | Help page behind "?" on every page: five common questions for each role, and how to reach the office. Until 2026-12-05 every answer was marked SAMPLE. By the owner's order (D87) the mark is gone: an answer says only what the system does, and names a button or a tab by the text the page itself shows. The office's contact details are still not entered, and the page says so | Built, API-tested, pages checked in a browser. `docs/plain-words.md`. The change of 2026-12-05 is unit-tested and was not yet seen in a browser; it is on the branch, not live |
 
 
 
@@ -153,6 +153,7 @@ Built together with FR-UX-10 as module U8.
 | FR-UX-35 | U8 | On a phone each report is shown as a card instead of a table row | Built, API-tested, pages checked in a browser. `docs/admin-main-page.md` |
 | FR-UX-36 | - | The first screen goes on below the sign-in box as a landing page: how a report goes in three steps, what each of the five roles gets, how personal data is treated, and links to the user manual and the privacy notice. The sign-in box stays first (FR-UX-01). No number, price, address or SAMPLE value | Built on 2026-12-05, unit-tested, seen in a browser at 360 px. On the branch, not on the live site. `docs/public-pages.md` |
 | FR-UX-37 | - | A user manual at `/manual`, readable without signing in: a part for everybody and a part for each role, each task as numbered steps. A step names a button or a tab by the text the page itself shows, in the reader's language. A print button; a button on the Help page | Built on 2026-12-05, unit-tested, seen in a browser at 360 px in both languages; the printed page and the button on the Help page were not seen. On the branch, not on the live site. `docs/public-pages.md` |
+| FR-UX-38 | - | Every signed-in person has "My profile". The student keeps the page of Phase 3. The technician, the warden, the cleaner and the administrator get `/profile`: their own name, e-mail address, role and dormitory as the server holds them, and the way to a new password, the language, Help, the user manual and the privacy notice. Nothing can be changed there, and the page calls no address of its own | Built and unit-tested on 2026-12-05. **Not yet seen in a browser.** On the branch, not on the live site. `docs/profile.md` |
 
 
 

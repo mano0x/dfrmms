@@ -100,10 +100,24 @@ a notification." There are separate texts for "nothing exists yet" and
 
 `/help` is linked from a "?" at the top of every signed-in page. It shows
 five common questions for the reader's own role and how to reach the
-dormitory office. Every answer is marked SAMPLE for the owner to replace.
-The contact text is SAMPLE too and contains no phone number or address: the
-real numbers come with the emergency page of module U1. The one fixed line
-is "If you are in danger, leave and call 112."
+dormitory office. The one fixed line is "If you are in danger, leave and
+call 112."
+
+**Changed on 2026-12-05 by the owner's order (decision D87).** Until then
+every answer began with "SAMPLE:" and a note above the list said that the
+office would replace the text. Now the answers are plain questions and
+answers:
+
+- An answer says only what the system does. The assistant checked each of
+  the 25 against the code and rewrote five that were no longer true.
+- An answer never types the name of a button or a tab. It has a gap, and
+  the gap is filled with the text the page itself shows, in the reader's
+  language (`HELP_WORDS` in `lib/plain-words.ts`). A unit test refuses a
+  name in quotes that is typed by hand.
+- The contact text invents nothing: it says that the office has not
+  entered its contact details yet. No phone number, no address, no hours.
+- Nobody but the assistant has read the answers. The Lithuanian ones are
+  an unchecked draft.
 
 The page asks the server for nothing except who is signed in; its content
 is text from the texts file.
@@ -151,8 +165,9 @@ the Lithuanian text by a native speaker.
 - Only the resident's status words changed. A technician still reads
   "Assigned" and "In progress".
 - Notifications already stored keep their old wording.
-- The Help answers are SAMPLE text and cannot yet be edited on a page: the
-  owner changes them in the texts file until an editing page exists.
+- The Help answers cannot yet be edited on a page: the owner changes them
+  in the texts file until an editing page exists. (Until 2026-12-05 they
+  were marked SAMPLE.)
 - Dates in older parts of the pages still follow the browser's time zone.
 
 ## How it works in ten lines
@@ -165,7 +180,7 @@ the Lithuanian text by a native speaker.
 6. Once it has passed, the sentence says that it is late.
 7. A resident reads "dormitory office", never "administrator".
 8. Every empty list says what will appear there and why.
-9. A "?" on every page opens five SAMPLE questions for the reader's role.
+9. A "?" on every page opens five questions for the reader's role; button names in the answers come from the pages.
 10. All these texts are in one file per language; the Lithuanian one is an unchecked draft.
 
 ## Questions a reviewer may ask
@@ -182,5 +197,6 @@ fails if the word appears in its text.
 target that has passed would be a false promise. The office already sees
 the report as overdue; the resident now sees the same truth.
 
-**Who wrote the Help answers?** The assistant, as SAMPLE text. They
-describe how the system works today and are for the owner to replace.
+**Who wrote the Help answers?** The assistant. They describe how the
+system works today. Until 2026-12-05 they were marked SAMPLE; the owner had
+the mark removed (D87). The office has not read or replaced them.

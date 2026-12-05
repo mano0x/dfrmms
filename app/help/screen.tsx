@@ -13,8 +13,10 @@ import { AppShell, Card, LoadingScreen, PageHeader, btn } from "@/components/ui"
  *
  * Everything here is text from lib/messages: the page asks the server for
  * nothing but who is signed in, and it shows a role only its own questions.
- * The answers are SAMPLE text for the owner to replace. The page is shown
- * in the language the reader chose.
+ * The answers say what the system does and name a button by the text the
+ * page itself shows (helpFor in lib/plain-words.ts). The contact details of
+ * the office are not entered, and the page says so. The page is shown in
+ * the language the reader chose.
  *
  * The button at the top opens the user manual (FR-UX-37): a public page
  * with the steps of every task, for each role.
@@ -34,7 +36,6 @@ export default function HelpPage() {
     <AppShell role={role} name={user.name || user.email} onSignOut={() => signOut().then(() => router.push("/"))}>
       <PageHeader title={t("help.title")} subtitle={t("help.subtitle")} action={<Link href="/manual" className={btn.secondary}>{t("public.manual")}</Link>} />
 
-      <p className="mb-4 rounded-lg border border-line-strong bg-surface-2 px-3.5 py-2.5 text-sm text-ink-2">{t("help.sample")}</p>
 
       <Card className="p-5 sm:p-6">
         <h2 className="text-base font-semibold text-ink">{t("help.common")}</h2>

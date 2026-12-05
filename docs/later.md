@@ -160,3 +160,10 @@ this page was asked about.
 - A tick "I have read the privacy notice" at the first sign-in.
 - A restore script, and one try of it in an empty second project.
 - Running the export on a schedule; an encrypted copy in a second place.
+
+## 10. My profile for staff (2026-12-05)
+
+- Changing one's own name or e-mail address (needs e-mail that works).
+- A telephone number for staff; a photo.
+- A list of one's own sign-ins; "sign out everywhere".
+- Editing the Help answers on a page.

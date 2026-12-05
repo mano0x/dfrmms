@@ -39,7 +39,7 @@ export const MANUAL: readonly ManualPart[] = [
   part("start", [
     task("start", "signin", [{ button: "signin.button" }, null, null]),
     task("start", "password", [{ title: "password.title.must" }, { link: "signin.forgot" }]),
-    task("start", "around", [null, { tab: "nav.notifications" }, { help: "shell.help", out: "shell.signOut" }]),
+    task("start", "around", [null, { tab: "nav.notifications" }, { help: "shell.help", out: "shell.signOut" }, { profile: "nav.myProfile", more: "nav.more" }]),
   ]),
   part("student", [
     task("student", "report", [

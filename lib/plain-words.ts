@@ -104,10 +104,42 @@ export function whatHappensNext(report: Progress, now: Date = new Date(), messag
 
 export const HELP_QUESTIONS = 5;
 
-/** The common questions for one role, from the texts file. Every answer is SAMPLE text for the owner to replace. */
+/**
+ * The buttons and tabs an answer names. An answer never types such a name:
+ * it has a gap, and the gap is filled with the text the page itself shows,
+ * in the reader's language (as in the user manual, lib/manual.ts). So an
+ * answer cannot name a button that does not exist, and a button that is
+ * renamed is renamed in the answer too.
+ */
+export const HELP_WORDS: Partial<Record<MessageKey, Record<string, MessageKey>>> = {
+  "help.student.a1": { section: "nav.faultReports", tab: "report.tab.submit" },
+  "help.student.a2": { mine: "report.tab.mine" },
+  "help.student.a3": { make: "visit.make" },
+  "help.student.a4": { no: "repair.no" },
+  "help.technician.a1": { jobs: "nav.workQueue" },
+  "help.technician.a3": { absent: "job.visit.noAccess" },
+  "help.technician.a4": { done: "job.done.mark" },
+  "help.technician.a5": { assigned: "status.staff.assigned" },
+  "help.admin.a2": { students: "nav.students", add: "students.add", users: "nav.users", more: "nav.more" },
+  "help.admin.a3": { assign: "queue.assign" },
+  "help.admin.a5": { events: "nav.securityEvents", more: "nav.more" },
+  "help.warden.a1": { reports: "nav.faultReports", real: "warden.check.real", not: "warden.check.notFault" },
+  "help.warden.a2": { home: "nav.myDormitory" },
+  "help.cleaner.a1": { rounds: "nav.myRounds" },
+  "help.cleaner.a2": { done: "cleaning.my.done" },
+  "help.cleaner.a3": { could: "cleaning.my.couldNot" },
+};
+
+/**
+ * The common questions for one role, from the texts file. Since 2026-12-05
+ * (the owner's order, decision D87) the answers are no longer marked SAMPLE:
+ * each says what the system does, and nothing about the dormitory that
+ * nobody has decided (no opening hours, no telephone number, no price).
+ */
 export function helpFor(role: Role, messages: Messages = en): { question: string; answer: string }[] {
-  return Array.from({ length: HELP_QUESTIONS }, (_, i) => ({
-    question: message(`help.${role}.q${i + 1}` as MessageKey, {}, messages),
-    answer: message(`help.${role}.a${i + 1}` as MessageKey, {}, messages),
-  }));
+  return Array.from({ length: HELP_QUESTIONS }, (_, i) => {
+    const answer = `help.${role}.a${i + 1}` as MessageKey;
+    const words = Object.fromEntries(Object.entries(HELP_WORDS[answer] ?? {}).map(([name, key]) => [name, message(key, {}, messages)]));
+    return { question: message(`help.${role}.q${i + 1}` as MessageKey, {}, messages), answer: message(answer, words, messages) };
+  });
 }

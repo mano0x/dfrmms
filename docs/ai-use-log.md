@@ -1812,3 +1812,29 @@ the declaration as well.
   cover.
 - That the privacy notice is a draft that no lawyer has read.
 - That the export script was not run and a restore does not exist.
+
+## 2026-12-05: Help without SAMPLE, "Donations", a profile for every role
+
+**Module:** plain words (`docs/plain-words.md`), roles, `docs/profile.md`.
+
+**What happened**
+
+- The author asked to remove the SAMPLE mark from the common questions, to
+  rename "Free stuff" to "Donations", and for a profile page for the
+  signed-in person.
+- The AI read "the sample response" as the Help answers. It left the other
+  SAMPLE marks (reaction hours, rents, privacy notice) and said so.
+- Before removing the mark, the AI checked the 25 answers against the code
+  and rewrote five. It did not invent contact details for the office.
+- The AI chose the Lithuanian name "Dovanojami daiktai" and noted that
+  "Donations" can be read as money.
+- The AI built `/profile` for the four roles without one, from data every
+  page already has. It changed ten existing tests on purpose.
+- None of this was seen in a browser.
+
+**What the author must be able to say**
+
+- Why the Help answers no longer need the SAMPLE mark, and who checked them.
+- Which SAMPLE marks remain, and why.
+- That only the shown name of the section changed, not the database.
+- Why staff cannot edit their own details.
