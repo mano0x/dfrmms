@@ -63,6 +63,7 @@ export const MANUAL: readonly ManualPart[] = [
       { profile: "nav.myProfile", save: "profile.save" },
       { payments: "nav.payments" },
       { neighbour: "nav.neighbourNotices", free: "nav.freeStuff" },
+      { requests: "nav.requests", send: "requests.send" },
     ]),
   ]),
   part("technician", [
@@ -101,6 +102,7 @@ export const MANUAL: readonly ManualPart[] = [
       { payments: "nav.payments", create: "payments.create", paid: "payments.markPaid" },
       { events: "nav.securityEvents", more: "nav.more" },
       { neighbour: "nav.neighbourNotices", free: "nav.freeStuff", more: "nav.more" },
+      { requests: "nav.requests", more: "nav.more", answer: "requests.answer" },
     ]),
   ]),
 ];

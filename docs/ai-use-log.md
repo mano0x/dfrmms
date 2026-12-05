@@ -1872,3 +1872,29 @@ and also make it possible to visualize the data in graphs".
 - Why a paid charge cannot be corrected or cancelled directly.
 - Why a cancelled charge is kept, and who still sees it.
 - That the graphs show nothing the tables do not.
+
+## 2026-12-06: a form to the office
+
+**What the author asked for:** "make it possible to submit a form to the
+admin which admin can view give a response too".
+
+**What the AI did**
+
+- The AI chose the design: students write, administrators answer once,
+  nothing is edited or deleted, a fixed list of topics. It wrote down why
+  in decision D89 and what is missing in the module document.
+- The AI wrote the rules, the server part, four addresses, two pages, 54
+  texts in two languages and the tests.
+- The AI added one line to the privacy notice and two steps to the user
+  manual.
+- The AI ran the server test with test accounts and removed the test rows
+  by a mark, also the notifications that real administrators had got.
+- The AI looked at the pages with empty lists. It sent no request by
+  hand.
+
+**What the author must be able to say**
+
+- Why the room of the sender is read on the server and stored as text.
+- Why there is only one answer.
+- Why the text of a request is not in the security event log.
+- That how long requests are kept is not decided.

@@ -169,3 +169,15 @@ this page was asked about.
 - A telephone number for staff; a photo.
 - A list of one's own sign-ins; "sign out everywhere".
 - Editing the Help answers on a page.
+
+## 11. Requests to the office (2026-12-06)
+
+- A thread: the student replies to the answer, the office answers again.
+- Attachments; an e-mail when a request is answered.
+- Correcting an answer; closing a request without an answer.
+- "Assigned to" one administrator; the warden sees the requests of their
+  dormitory.
+- Search, a filter by topic, an export, more than the newest 200.
+- Topics that the office edits on a page.
+- How long a request is kept, and deleting it after that time.
+- A count of waiting requests on the administrator's "Today".

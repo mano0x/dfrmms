@@ -109,8 +109,8 @@ const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
     { name: "nav.group.maintenance", tabs: [{ href: "/student", label: "nav.faultReports" }] },
     { name: "nav.group.community", tabs: [{ href: "/student/neighbour", label: "nav.neighbourNotices" }, { href: "/student/free", label: "nav.freeStuff" }] },
     NOTIFICATIONS,
-    // The student's own rent charges (fast mode, section 8), beside the profile.
-    { tabs: [{ href: "/student/payments", label: "nav.payments" }, { href: "/student/profile", label: "nav.myProfile" }] },
+    // The student's own rent charges (fast mode, section 8) and the form to the office (2026-12-06), beside the profile.
+    { tabs: [{ href: "/student/payments", label: "nav.payments" }, { href: "/student/requests", label: "nav.requests" }, { href: "/student/profile", label: "nav.myProfile" }] },
   ],
   technician: [
     { name: "nav.group.maintenance", tabs: [{ href: "/technician", label: "nav.workQueue" }] },
@@ -181,6 +181,8 @@ const ADMIN_MORE: readonly Tab[] = [
   { href: "/admin/neighbour", label: "nav.neighbourNotices" },
   { href: "/admin/free", label: "nav.freeStuff" },
   { href: "/admin/events", label: "nav.securityEvents" },
+  // What students wrote to the office, and the answers (2026-12-06, docs/requests.md).
+  { href: "/admin/requests", label: "nav.requests" },
   // The administrator's own account (FR-UX-38, 2026-12-05).
   { href: "/profile", label: "nav.myProfile" },
 ];
