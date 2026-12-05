@@ -1838,3 +1838,37 @@ the declaration as well.
 - Which SAMPLE marks remain, and why.
 - That only the shown name of the section changed, not the database.
 - Why staff cannot edit their own details.
+
+## 2026-12-05: graphs, a rent set on the page, corrected and cancelled charges
+
+**What the author asked for:** "make the admin be able to set the rent and
+also edit rent if necessary, make payment section have more features, can
+you improve the statistics section, make admin be able to export to csv
+and also make it possible to visualize the data in graphs".
+
+**What the AI did**
+
+- The AI told the author that the CSV export existed already and built
+  nothing for it.
+- The AI proposed and wrote four bar graphs without a chart library, and
+  replaced the test that said "no chart", saying so in the test.
+- The AI designed where the rent is stored (on the room type), the order
+  of the three sources of a rent, and the rules for correcting,
+  cancelling and restoring a charge. It wrote the rules, the server part,
+  the page, the texts in both languages and the tests.
+- The AI listed the database additions with the project ID; the author
+  approved them once. The AI ran the setup script.
+- The AI changed seven older payment tests on purpose, each with a
+  comment, because the behaviour changed.
+- The AI ran the server test with test accounts. It found that the author
+  had renamed the room types and changed the test to read the names.
+- The AI looked at the pages as the test administrator and closed every
+  question with Cancel. It set no rent and changed no real charge.
+
+**What the author must be able to say**
+
+- Why a typed amount is never turned into a decimal number.
+- Which rent a new charge gets when three sources exist.
+- Why a paid charge cannot be corrected or cancelled directly.
+- Why a cancelled charge is kept, and who still sees it.
+- That the graphs show nothing the tables do not.

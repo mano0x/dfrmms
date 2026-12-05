@@ -126,10 +126,33 @@ describe("the Statistics page", () => {
     expect(order.every((index) => index > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
-  it("FR-STA-07: numbers and tables only: no chart, no drawing, no library for one", () => {
-    expect(screenCode).not.toMatch(/<svg|<canvas|chart|recharts|d3\b/i);
+  it("FR-STA-08: the graphs are bars that the page draws itself: no library, no canvas, no colour, and every bar has its name and its number as text", () => {
+    // Changed on purpose on 2026-12-05. Until then this test was "FR-STA-07: numbers and tables only: no chart, no drawing",
+    // after the owner's order of 2026-12-01 ("No charts"). On 2026-12-05 the owner asked for graphs (decision D88).
+    // What stays: no library is added for them, and the tables are all still there.
     const packages = JSON.parse(read("package.json")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
     expect(Object.keys({ ...packages.dependencies, ...packages.devDependencies }).filter((name) => /chart|d3|plot|graph/i.test(name))).toEqual([]);
+    expect(screenCode).not.toMatch(/<svg|<canvas|recharts|d3\b/i);
+    // The drawing is in one small component.
+    const chart = read("components/BarChart.tsx");
+    const chartCode = chart.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(chartCode).toContain("const widths = barWidths(rows.map((row) => row.value));");
+    expect(chartCode.match(/<svg\b/g)).toHaveLength(1);
+    expect(chartCode).toMatch(/<svg[^>]*aria-hidden="true"/);
+    expect(chartCode).toContain("{row.label}");
+    expect(chartCode).toContain("{row.value}");
+    expect(chartCode).toContain("<section aria-labelledby={id}");
+    // Black on grey (NFR-03), and no inline style: the length of a bar is an attribute of the drawing.
+    expect(chartCode).toContain("className=\"fill-ink\"");
+    expect(chartCode).not.toMatch(/style=|<canvas|(fill|bg|text|stroke)-(red|blue|green|yellow|amber|indigo|sky|emerald|rose|orange|purple|pink|teal|cyan)-|#[0-9a-fA-F]{3,8}\b/);
+    // Four graphs, between the five numbers and the tables. Every table of FR-STA-07 is still on the page.
+    expect(screen.match(/<BarChart\s/g)).toHaveLength(4);
+    const order = ["<dl aria-label={t(\"stats.figures.label\")}", "id=\"stats-graphs\"", "id=\"stats-category\""].map((mark) => screen.indexOf(mark));
+    expect(order.every((index) => index > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(screen.match(/<table\b/g)).toHaveLength(4);
+    // The graphs get their bars from the rules, which take them from the numbers of the tables.
+    for (const name of ["outcome", "category", "dormitory", "technician"]) expect(screen).toContain(`rows={chartsOf(stats, messages).${name}}`);
   });
   it("FR-STA-07: each table has a heading it is named by, column headings and row headings; the period has a visible label", () => {
     expect(screen.match(/<table aria-labelledby="stats-(category|technician|repeat|dormitory)"/g)).toHaveLength(4);
@@ -154,7 +177,7 @@ describe("the Statistics page", () => {
   });
   it("FR-STA-07: every word of the page is in English and in the Lithuanian draft, with the same blanks, and is used", () => {
     const keys = (Object.keys(en) as MessageKey[]).filter((key) => key.startsWith("stats."));
-    expect(keys).toHaveLength(48);
+    expect(keys).toHaveLength(54); // 48 until 2026-12-05; six more for the graphs (FR-STA-08)
     const used = screen + rules;
     for (const key of keys) {
       expect(lt[key], key).toBeTruthy();

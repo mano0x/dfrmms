@@ -15,5 +15,15 @@ export const createRentCharges = (month: Month) => api<{ month: Month; created: 
 export const markChargePaid = (id: string) => api<{ paidAt: string | null }>(`/api/payments/${encodeURIComponent(id)}`, { method: "PATCH", body: { action: "paid" } });
 export const markChargeUnpaid = (id: string, reason: string) => api<{ paidAt: string | null }>(`/api/payments/${encodeURIComponent(id)}`, { method: "PATCH", body: { action: "unpaid", reason } });
 
+/** Correct the amount of one charge (whole cents), with a reason. */
+export const changeChargeAmount = (id: string, amountCents: number, reason: string) =>
+  api<{ paidAt: string | null }>(`/api/payments/${encodeURIComponent(id)}`, { method: "PATCH", body: { action: "amount", amountCents, reason } });
+/** Cancel a charge that should not exist, with a reason; or restore a cancelled one. */
+export const cancelCharge = (id: string, reason: string) => api<{ paidAt: string | null }>(`/api/payments/${encodeURIComponent(id)}`, { method: "PATCH", body: { action: "cancel", reason } });
+export const restoreCharge = (id: string) => api<{ paidAt: string | null }>(`/api/payments/${encodeURIComponent(id)}`, { method: "PATCH", body: { action: "restore" } });
+/** Set the monthly rent of a room type, in whole cents. */
+export const setRoomTypeRent = (roomTypeId: string, rentCents: number) =>
+  api<{ rentCents: number }>(`/api/payments/rents/${encodeURIComponent(roomTypeId)}`, { method: "PATCH", body: { rentCents } });
+
 /** The student's own charges. */
 export const fetchMyRent = () => api<MyRent>("/api/payments/mine");

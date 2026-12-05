@@ -6,8 +6,9 @@ import { useWords } from "@/lib/LanguageContext";
 import { fixTimeLabel } from "@/lib/queue-extras";
 import { placeLine, valueWord } from "@/lib/queue-words";
 import { errorMessage } from "@/lib/reports";
-import { DEFAULT_PERIOD, STAT_PERIODS, dormitoryLabel, isStatPeriod, percentLabel, periodLabel, ratingLabel, technicianLabel, type StatPeriod } from "@/lib/statistics";
+import { DEFAULT_PERIOD, STAT_PERIODS, chartsOf, dormitoryLabel, isStatPeriod, percentLabel, periodLabel, ratingLabel, technicianLabel, type StatPeriod } from "@/lib/statistics";
 import { exportStatistics, fetchStatistics, type Statistics } from "@/lib/statistics-client";
+import { BarChart } from "@/components/BarChart";
 import { Alert, AppShell, Card, LoadingScreen, PageHeader, Spinner, btn, cx, selectInlineCls } from "@/components/ui";
 
 type Note = { tone: "success" | "error"; text: string } | null;
@@ -130,6 +131,18 @@ export default function StatisticsScreen() {
             <Figure label={t("stats.card.sentBack")} value={stats.totals.sentBack} note={t("stats.card.sentBack.note")} />
             <Figure label={t("stats.card.rating")} value={ratingLabel(stats.totals.rating, messages)} words={stats.totals.rating === null} note={t("stats.rating.note", { count: stats.totals.ratings })} />
           </dl>
+
+          {/* Graphs (FR-STA-08): the numbers of the tables below, as bars. */}
+          <Card className="mb-5 p-4 sm:p-5">
+            <h2 id="stats-graphs" className="text-base font-semibold text-ink">{t("stats.charts.title")}</h2>
+            <p className="mt-1 text-sm text-ink-2">{t("stats.charts.lead")}</p>
+            <div className="mt-4 grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-4">
+              <BarChart id="graph-outcome" title={t("stats.chart.outcome")} rows={chartsOf(stats, messages).outcome} empty={t("stats.empty")} />
+              <BarChart id="graph-category" title={t("stats.category.title")} rows={chartsOf(stats, messages).category} empty={t("stats.empty")} />
+              <BarChart id="graph-dormitory" title={t("stats.chart.dormitory")} rows={chartsOf(stats, messages).dormitory} empty={t("stats.empty")} />
+              <BarChart id="graph-technician" title={t("stats.chart.technician")} rows={chartsOf(stats, messages).technician} empty={t("stats.technician.empty")} />
+            </div>
+          </Card>
 
           <div className="grid gap-5 xl:grid-cols-3 xl:items-start">
             <Card className="min-w-0 p-4 sm:p-5">

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Actor } from "../../lib/access";
 import {
+  PRICE_CHANGES_PER_HOUR, RENT_MAX_CENTS, centsFromText, centsToText, changeDetail, priceDetail, priceLimitProblem, rentInputSchema, rentSource,
   CHARGE_RUNS_PER_HOUR, MARKS_PER_HOUR, MONTHS_SHOWN, RENT_CENTS, RENT_DUE_DAY, canManagePayments, canSeeOwnRent, chargeRunDetail, chargeRunLimitProblem, chargeState,
   chargedStays, dayLabel, daysOverdue, dueDayOf, isMonth, markDetail, markInputSchema, markLimitProblem, markProblem, moneyLabel, monthBefore, monthInputSchema, monthLabel,
   monthOf, monthPeriod, monthProblem, monthsOffered, rentFor, staysIn, totalsOf, type ChargeFacts, type Stay,
@@ -149,9 +150,10 @@ describe("a charge", () => {
       charge({ amountCents: 14000, paidAt: "2026-12-05T09:00:00.000Z" }), charge({ amountCents: 22000, paidAt: "2026-12-12T09:00:00.000Z" }),
       charge({ amountCents: 14000 }), charge({ amountCents: 11000 }),
     ];
-    expect(totalsOf(charges, "2026-12-08")).toEqual({ expectedCents: 61000, receivedCents: 36000, overdueCents: 0, openCents: 25000, charges: 4, paid: 2, overdue: 0 });
-    expect(totalsOf(charges, "2026-12-28")).toEqual({ expectedCents: 61000, receivedCents: 36000, overdueCents: 25000, openCents: 25000, charges: 4, paid: 2, overdue: 2 });
-    expect(totalsOf([], "2026-12-28")).toEqual({ expectedCents: 0, receivedCents: 0, overdueCents: 0, openCents: 0, charges: 0, paid: 0, overdue: 0 });
+    // Changed on purpose on 2026-12-05 (FR-PAY-09): the totals also say how many charges are cancelled. The sums are as before.
+    expect(totalsOf(charges, "2026-12-08")).toEqual({ expectedCents: 61000, receivedCents: 36000, overdueCents: 0, openCents: 25000, charges: 4, paid: 2, overdue: 0, cancelled: 0 });
+    expect(totalsOf(charges, "2026-12-28")).toEqual({ expectedCents: 61000, receivedCents: 36000, overdueCents: 25000, openCents: 25000, charges: 4, paid: 2, overdue: 2, cancelled: 0 });
+    expect(totalsOf([], "2026-12-28")).toEqual({ expectedCents: 0, receivedCents: 0, overdueCents: 0, openCents: 0, charges: 0, paid: 0, overdue: 0, cancelled: 0 });
   });
   it("FR-PAY-04: a charge is marked as paid, or as not paid after all with a reason; nothing else is taken from the request", () => {
     expect(markInputSchema.parse({ action: "paid", amountCents: 1, paidAt: "2000-01-01", residentId: "s9" })).toEqual({ action: "paid" });
@@ -174,5 +176,98 @@ describe("a charge", () => {
     expect(chargeRunDetail("2026-12", 7, 2, 1)).toBe("Rent charges for 2026-12: 7 created, 2 already there, 1 without a rent for the room type.");
     expect(markDetail("paid", "2026-12", 14000)).toBe("Rent charge for 2026-12 (14000 cents) marked as paid.");
     expect(markDetail("unpaid", "2026-12", 14000)).toBe("Rent charge for 2026-12 (14000 cents) marked as not paid.");
+  });
+});
+
+/**
+ * 2026-12-05: the rent set by an administrator (FR-PAY-07), a corrected
+ * amount (FR-PAY-08) and a cancelled or restored charge (FR-PAY-09).
+ * Decision D88.
+ */
+describe("the rent set by an administrator, a corrected amount, a cancelled charge", () => {
+  it("FR-PAY-07: the rent agreed for a stay comes first, then the rent an administrator set, then the SAMPLE amount of the settings file", () => {
+    expect(rentFor("rt-double", null, 15500)).toBe(15500);
+    expect(rentFor("rt-double", 9900, 15500)).toBe(9900);
+    // Nobody has set one: the SAMPLE amount, as before.
+    expect(rentFor("rt-double", null, null)).toBe(SETTINGS.rentCentsByRoomType["rt-double"]);
+    expect(rentFor("rt-double", null)).toBe(SETTINGS.rentCentsByRoomType["rt-double"]);
+    // A room type the settings file does not know has a rent once it is set, and none before.
+    expect(rentFor("rt-made-up", null, null)).toBeNull();
+    expect(rentFor("rt-made-up", null, 18000)).toBe(18000);
+    // Free is an amount; a broken value is not.
+    expect(rentFor("rt-made-up", null, 0)).toBe(0);
+    for (const bad of [-1, 140.5, Number.NaN]) expect(rentFor("rt-made-up", null, bad)).toBeNull();
+    expect(rentSource("rt-double", 15500)).toBe("set");
+    expect(rentSource("rt-double", null)).toBe("sample");
+    expect(rentSource("rt-made-up", null)).toBe("none");
+    expect(rentSource("rt-made-up", 0)).toBe("set");
+  });
+  it("FR-PAY-07: euros are read into whole cents digit by digit, with a dot or a comma, and anything else is refused", () => {
+    expect(centsFromText("140")).toBe(14000);
+    expect(centsFromText("140.5")).toBe(14050);
+    expect(centsFromText("140,50")).toBe(14050);
+    expect(centsFromText(" 0,05 ")).toBe(5);
+    expect(centsFromText("0")).toBe(0);
+    // Amounts that a decimal number gets wrong are right here.
+    expect(centsFromText("0.29")).toBe(29);
+    expect(centsFromText("1.15")).toBe(115);
+    expect(centsFromText("4.35")).toBe(435);
+    expect(centsFromText("5000")).toBe(RENT_MAX_CENTS);
+    for (const bad of ["", " ", "abc", "-5", "140.505", "1,2,3", "1 400", "€140", "140 €", "1e3", "5000.01", "123456", ".50", "140."]) expect(centsFromText(bad), bad).toBeNull();
+    expect(centsToText(14000)).toBe("140.00");
+    expect(centsToText(5)).toBe("0.05");
+    expect(centsToText(14050)).toBe("140.50");
+    for (const cents of [0, 1, 99, 100, 14050, RENT_MAX_CENTS]) expect(centsFromText(centsToText(cents))).toBe(cents);
+  });
+  it("FR-PAY-07: a rent in a request is whole cents within the guard; nothing else is taken from the request", () => {
+    expect(rentInputSchema.parse({ rentCents: 15500, roomType: "x", rentSetById: "a9" })).toEqual({ rentCents: 15500 });
+    expect(rentInputSchema.parse({ rentCents: 0 })).toEqual({ rentCents: 0 });
+    for (const bad of [{}, { rentCents: "15500" }, { rentCents: 155.5 }, { rentCents: -1 }, { rentCents: RENT_MAX_CENTS + 1 }, { rentCents: null }, { rentCents: Number.NaN }]) {
+      expect(rentInputSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
+    expect(priceDetail("Double", null, 15500)).toBe("Monthly rent of room type \"Double\" set to 15500 cents (before: not set).");
+    expect(priceDetail("Double", 14000, 15500)).toBe("Monthly rent of room type \"Double\" set to 15500 cents (before: 14000 cents).");
+    expect(priceLimitProblem(PRICE_CHANGES_PER_HOUR - 1)).toBeNull();
+    expect(priceLimitProblem(PRICE_CHANGES_PER_HOUR)).toMatch(/^At most 30 rents and charges can be changed in an hour\./);
+  });
+  it("FR-PAY-08: an amount is corrected with a new amount in whole cents and a reason; a paid or a cancelled charge is not corrected", () => {
+    expect(markInputSchema.parse({ action: "amount", amountCents: 12000, reason: "  Agreed discount for December.  ", residentId: "s9" })).toEqual({ action: "amount", amountCents: 12000, reason: "Agreed discount for December." });
+    for (const bad of [{ action: "amount" }, { action: "amount", amountCents: 12000 }, { action: "amount", amountCents: 12000, reason: "ab" }, { action: "amount", amountCents: 120.5, reason: "A reason" },
+      { action: "amount", amountCents: -1, reason: "A reason" }, { action: "amount", amountCents: RENT_MAX_CENTS + 1, reason: "A reason" }, { action: "amount", amountCents: "12000", reason: "A reason" }]) {
+      expect(markInputSchema.safeParse(bad).success, JSON.stringify(bad).slice(0, 60)).toBe(false);
+    }
+    expect(markProblem(charge(), "amount", 12000)).toBeNull();
+    expect(markProblem(charge(), "amount", 14000)).toBe("The charge already has this amount.");
+    expect(markProblem(charge({ paidAt: "2026-12-05T09:00:00.000Z" }), "amount", 12000)).toBe("This charge is marked as paid. Mark it as not paid first.");
+    expect(markProblem(charge({ cancelledAt: "2026-12-06T09:00:00.000Z" }), "amount", 12000)).toBe("This charge is cancelled. Restore it first.");
+    expect(changeDetail("amount", "2026-12", 14000, 12000)).toBe("Rent charge for 2026-12: amount changed from 14000 to 12000 cents.");
+  });
+  it("FR-PAY-09: a charge is cancelled with a reason and can be restored; while it is cancelled nothing else can be done with it", () => {
+    expect(markInputSchema.parse({ action: "cancel", reason: "The student moved out in November." })).toEqual({ action: "cancel", reason: "The student moved out in November." });
+    expect(markInputSchema.parse({ action: "restore", reason: "ignored", amountCents: 1 })).toEqual({ action: "restore" });
+    for (const bad of [{ action: "cancel" }, { action: "cancel", reason: "ab" }, { action: "cancel", reason: "x".repeat(201) }, { action: "delete" }, { action: "remove" }]) {
+      expect(markInputSchema.safeParse(bad).success, JSON.stringify(bad).slice(0, 40)).toBe(false);
+    }
+    const cancelled = charge({ cancelledAt: "2026-12-06T09:00:00.000Z" });
+    expect(markProblem(charge(), "cancel")).toBeNull();
+    expect(markProblem(charge({ paidAt: "2026-12-05T09:00:00.000Z" }), "cancel")).toBe("This charge is marked as paid. Mark it as not paid first.");
+    expect(markProblem(cancelled, "restore")).toBeNull();
+    expect(markProblem(charge(), "restore")).toBe("This charge is not cancelled.");
+    for (const action of ["paid", "unpaid", "amount", "cancel"] as const) expect(markProblem(cancelled, action, 1), action).toBe("This charge is cancelled. Restore it first.");
+    expect(changeDetail("cancel", "2026-12", 14000)).toBe("Rent charge for 2026-12 (14000 cents) cancelled.");
+    expect(changeDetail("restore", "2026-12", 14000)).toBe("Rent charge for 2026-12 (14000 cents) restored.");
+  });
+  it("FR-PAY-09: a cancelled charge is neither due nor overdue and counts for no sum; the totals say how many there are", () => {
+    const cancelled = charge({ amountCents: 22000, cancelledAt: "2026-12-06T09:00:00.000Z" });
+    expect(chargeState(cancelled, "2026-12-08")).toBe("cancelled");
+    expect(chargeState(cancelled, "2026-12-28")).toBe("cancelled");
+    expect(daysOverdue(cancelled, "2026-12-28")).toBe(0);
+    // Cancelled wins over a "paid" mark that an older row might still carry.
+    expect(chargeState({ ...cancelled, paidAt: "2026-12-05T09:00:00.000Z" }, "2026-12-08")).toBe("cancelled");
+    const charges = [charge({ amountCents: 14000, paidAt: "2026-12-05T09:00:00.000Z" }), charge({ amountCents: 11000 }), cancelled];
+    expect(totalsOf(charges, "2026-12-28")).toEqual({ expectedCents: 25000, receivedCents: 14000, overdueCents: 11000, openCents: 11000, charges: 2, paid: 1, overdue: 1, cancelled: 1 });
+    // A charge that knows nothing of cancelling (an older row) is as it always was.
+    expect(chargeState(charge(), "2026-12-08")).toBe("due");
+    expect(chargeState(charge(), "2026-12-11")).toBe("overdue");
   });
 });

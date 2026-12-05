@@ -440,6 +440,11 @@ const TABLES = [
       text("name", 40, true),
       flag("active"),
       date("createdAt", true),
+      // The monthly rent of this room type in whole cents, set by an administrator on the Payments page
+      // (2026-12-05, FR-PAY-07). Empty until somebody sets it: then the SAMPLE amount of the settings file is used.
+      whole("rentCents"),
+      date("rentSetAt"),
+      text("rentSetById", 36),
     ],
     indexes: [
       { key: "name_unique", type: TablesDBIndexType.Unique, columns: ["name"] },
@@ -621,10 +626,47 @@ const TABLES = [
       text("unpaidReason", 200),
       date("createdAt", true),
       text("createdById", 36, true),
+      // A corrected amount (2026-12-05, FR-PAY-08): what it was before, who changed it, when and why.
+      // `amountCents` above holds the amount that counts.
+      whole("amountBeforeCents"),
+      date("amountChangedAt"),
+      text("amountChangedById", 36),
+      text("amountReason", 200),
+      // A charge that should not exist is cancelled, never deleted (FR-PAY-09): when, by whom and why.
+      date("cancelledAt"),
+      text("cancelledById", 36),
+      text("cancelReason", 200),
     ],
     indexes: [
       { key: "month", type: TablesDBIndexType.Key, columns: ["month"] },
       { key: "residentId_month", type: TablesDBIndexType.Key, columns: ["residentId", "month"] },
+    ],
+  },
+  {
+    // Requests to the dormitory office (2026-12-05, FR-REQ): a student writes to the office, an administrator
+    // answers once. A request is never deleted and its text is never changed; the answer is written once.
+    id: "office_requests",
+    name: "Requests to the office",
+    columns: [
+      // The student who wrote it. Always the caller's own account, set by the server.
+      text("senderId", 36, true),
+      // Where the student lived when they wrote, for the office: the dormitory and a label of the room.
+      text("dormitoryId", 36),
+      text("place", 120),
+      // What it is about: one of a fixed list that the server checks.
+      text("topic", 24, true),
+      text("subject", 120, true),
+      text("body", 2000, true),
+      // "open" until an administrator answers, then "answered".
+      text("status", 12, true),
+      text("answer", 2000),
+      date("answeredAt"),
+      text("answeredById", 36),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "senderId_createdAt", type: TablesDBIndexType.Key, columns: ["senderId", "createdAt"] },
+      { key: "status_createdAt", type: TablesDBIndexType.Key, columns: ["status", "createdAt"] },
     ],
   },
   {

@@ -6,6 +6,7 @@ import { CSV_BOM } from "../../lib/queue-extras";
 import { valueWord } from "../../lib/queue-words";
 import { SETTINGS } from "../../lib/settings";
 import {
+  barWidths, chartsOf, type Statistics,
   DEFAULT_PERIOD, REPEATS_SHOWN, REPEAT_DAYS, STAT_PERIODS, averageRating, canSeeStatistics, dormitoryLabel, fixedInTime, inPeriod, isRepair, isStatPeriod, percentLabel,
   percentOf, periodBounds, periodLabel, ratingLabel, repeatFaults, statisticsCsv, statisticsExportDetail, statisticsExportSchema, statisticsFileName, statisticsOf,
   statisticsQuerySchema, technicianLabel, type StatReport,
@@ -288,5 +289,64 @@ describe("the words and the exported file", () => {
     expect(statisticsFileName("all", new Date("2026-12-15T23:30:00.000Z"))).toBe("statistics-all-2026-12-16.csv");
     for (const period of STAT_PERIODS) expect(statisticsFileName(period, NOW)).toMatch(/^[A-Za-z0-9._-]+\.csv$/);
     expect(statisticsExportDetail("last-90-days")).toBe("Statistics exported: period \"last-90-days\".");
+  });
+});
+
+describe("the graphs of the statistics (FR-STA-08, 2026-12-05)", () => {
+  const stats: Statistics = {
+    period: "this-month", from: "2026-11-30T22:00:00.000Z", to: "2026-12-05T12:00:00.000Z",
+    totals: { received: 12, repaired: 8, averageFixMinutes: 90, withinTarget: 6, withinTargetPercent: 75, sentBack: 1, rating: 4.5, ratings: 4 },
+    byCategory: [
+      { category: "plumbing", reports: 7, sharePercent: 58, averageFixMinutes: 60 },
+      { category: "electrical", reports: 5, sharePercent: 42, averageFixMinutes: null },
+    ],
+    byDormitory: [
+      { dormitory: "Dormitory A", reports: 9, openNow: 2, overdueNow: 1, averageFixMinutes: 80 },
+      { dormitory: null, reports: 3, openNow: 0, overdueNow: 0, averageFixMinutes: null },
+    ],
+    technicians: [
+      { name: "Tomas Technikas", openNow: 1, fixed: 6, averageFixMinutes: 70, rating: 5, ratings: 2 },
+      { name: "", openNow: 0, fixed: 2, averageFixMinutes: null, rating: null, ratings: 0 },
+    ],
+    repeats: [], repeatDays: 30,
+  };
+
+  it("FR-STA-08: the longest bar is 100, the others in proportion; nothing is 0 and something is never too short to see", () => {
+    expect(barWidths([12, 6, 3])).toEqual([100, 50, 25]);
+    expect(barWidths([7, 5])).toEqual([100, 71]);
+    // A small number beside a large one is still a bar.
+    expect(barWidths([1000, 1, 0])).toEqual([100, 2, 0]);
+    // No reports at all: no bar, and no division by nothing.
+    expect(barWidths([0, 0])).toEqual([0, 0]);
+    expect(barWidths([])).toEqual([]);
+    // A number that is not a number draws nothing and does not spoil the others.
+    expect(barWidths([4, Number.NaN, -3, 2])).toEqual([100, 0, 0, 50]);
+    for (const width of barWidths([3, 9, 27, 81, 0.5])) expect(width >= 0 && width <= 100 && Number.isInteger(width)).toBe(true);
+  });
+  it("FR-STA-08: a graph holds no number of its own: each bar is a number of a card or a table, under the same name", () => {
+    const charts = chartsOf(stats, en);
+    expect(charts.outcome).toEqual([
+      { label: "Reports received", value: 12 },
+      { label: "Repairs done", value: 8 },
+      { label: "Fixed within target time", value: 6 },
+      { label: "Reopened by students", value: 1 },
+    ]);
+    expect(charts.category).toEqual(stats.byCategory.map((line) => ({ label: valueWord(en, "category", line.category), value: line.reports })));
+    expect(charts.dormitory).toEqual([{ label: "Dormitory A", value: 9 }, { label: dormitoryLabel(null, en), value: 3 }]);
+    expect(charts.technician).toEqual([{ label: "Tomas Technikas", value: 6 }, { label: technicianLabel("", en), value: 2 }]);
+    // The order is the order of the tables: nothing is sorted again.
+    expect(charts.category.map((row) => row.value)).toEqual(stats.byCategory.map((line) => line.reports));
+  });
+  it("FR-STA-08: the graphs are in the reader's language, and an empty period gives graphs without bars", () => {
+    const inLithuanian = chartsOf(stats, lt);
+    expect(inLithuanian.outcome.map((row) => row.label)).toEqual([lt["stats.card.received"], lt["stats.chart.repaired"], lt["stats.card.target"], lt["stats.card.sentBack"]]);
+    expect(inLithuanian.outcome.map((row) => row.value)).toEqual(chartsOf(stats, en).outcome.map((row) => row.value));
+    const empty = chartsOf({ ...stats, totals: { ...stats.totals, received: 0, repaired: 0, withinTarget: 0, sentBack: 0 }, byCategory: [], byDormitory: [], technicians: [] }, en);
+    expect(empty.category).toEqual([]);
+    expect(empty.dormitory).toEqual([]);
+    expect(empty.technician).toEqual([]);
+    expect(barWidths(empty.outcome.map((row) => row.value))).toEqual([0, 0, 0, 0]);
+    // No name of a student can be in a graph: the rules have none (FR-STA-04).
+    expect(JSON.stringify(chartsOf(stats, en))).not.toMatch(/@|studentId|studentName/);
   });
 });

@@ -4,15 +4,18 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
-import { UNPAID_REASON_MAX, UNPAID_REASON_MIN, dayLabel, isMonth, moneyLabel, monthLabel, monthOf, type ChargeLine, type Month } from "@/lib/payments";
-import { createRentCharges, fetchPayments, markChargePaid, markChargeUnpaid, type PaymentsBoard } from "@/lib/payments-client";
+import { UNPAID_REASON_MAX, UNPAID_REASON_MIN, centsFromText, centsToText, dayLabel, isMonth, moneyLabel, monthLabel, monthOf, type ChargeLine, type Month } from "@/lib/payments";
+import {
+  cancelCharge, changeChargeAmount, createRentCharges, fetchPayments, markChargePaid, markChargeUnpaid, restoreCharge, setRoomTypeRent, type PaymentsBoard,
+} from "@/lib/payments-client";
 import { momentLabel } from "@/lib/queue-words";
 import { errorMessage } from "@/lib/reports";
 import { Alert, AppShell, Card, LoadingScreen, PageHeader, Spinner, btn, cx, inputCls, selectInlineCls } from "@/components/ui";
 
 type Note = { tone: "success" | "error"; text: string } | null;
-/** Which question is open: creating the charges of the month, or marking one charge. */
-type Asking = null | { what: "create" } | { what: "paid" | "unpaid"; id: string };
+/** Which question is open: creating the charges of the month, something about one charge, or the rent of one room type. */
+type Asking = null | { what: "create" } | { what: "paid" | "unpaid" | "amount" | "cancel" | "restore"; id: string } | { what: "rent"; id: string };
+type Rent = PaymentsBoard["rents"][number];
 
 const th = "px-2.5 py-3";
 const td = "px-2.5 py-3 align-top";
@@ -25,9 +28,14 @@ const td = "px-2.5 py-3 align-top";
  * Tracking only: no money moves through this system. "Create charges"
  * makes one charge for each student who has a room in the month; "Mark as
  * paid" records that the money has arrived. Each first asks. The server
- * decides who is charged and how much (lib/server/payments.ts), from the
- * rent in the settings file, and writes every mark to the security event
- * log. What the prototype shows beyond this is listed in docs/later.md.
+ * decides who is charged and how much (lib/server/payments.ts) and writes
+ * every mark and every change to the security event log.
+ *
+ * Since 2026-12-05 the administrator sets the rent of a room type here
+ * (FR-PAY-07), corrects the amount of one charge (FR-PAY-08) and cancels
+ * or restores a charge (FR-PAY-09). An amount is typed in euros and sent
+ * as whole cents (centsFromText); the server checks it again. What the
+ * prototype shows beyond this is listed in docs/later.md.
  */
 export default function PaymentsScreen() {
   const { user, role, loading, signOut } = useAuth();
@@ -39,6 +47,8 @@ export default function PaymentsScreen() {
   const [loadError, setLoadError] = useState(false);
   const [asking, setAsking] = useState<Asking>(null);
   const [reason, setReason] = useState("");
+  /** An amount in euros, as it is typed: the new amount of a charge, or the rent of a room type. */
+  const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
 
@@ -68,9 +78,10 @@ export default function PaymentsScreen() {
     setAsking(null);
     setMonth(value);
   };
-  const ask = (next: Asking) => {
+  const ask = (next: Asking, startAmount = "") => {
     setNote(null);
     setReason("");
+    setAmount(startAmount);
     setAsking(next);
   };
   const run = async (work: () => Promise<string>) => {
@@ -99,9 +110,28 @@ export default function PaymentsScreen() {
 
   const stale = !!board && board.month !== month && !loadError;
   const money = (cents: number) => moneyLabel(cents, dates);
+  /** The typed amount in whole cents, or null while it is not an amount. Nothing is sent while it is null. */
+  const typedCents = centsFromText(amount);
+  const reasonGiven = reason.trim().length >= UNPAID_REASON_MIN;
+  const change = (charge: ChargeLine, what: "amount" | "cancel" | "restore") => run(async () => {
+    if (what === "amount") {
+      if (typedCents === null) throw new Error(t("payments.amount.invalid"));
+      await changeChargeAmount(charge.id, typedCents, reason.trim());
+      return t("payments.done.amount", { name: charge.studentName, amount: money(typedCents) });
+    }
+    if (what === "cancel") await cancelCharge(charge.id, reason.trim());
+    else await restoreCharge(charge.id);
+    return t(what === "cancel" ? "payments.done.cancelled" : "payments.done.restored", { name: charge.studentName });
+  });
+  const saveRent = (rent: Rent) => run(async () => {
+    if (typedCents === null) throw new Error(t("payments.amount.invalid"));
+    await setRoomTypeRent(rent.id, typedCents);
+    return t("payments.prices.done", { type: rent.roomType, amount: money(typedCents) });
+  });
   const monthName = monthLabel(month, dates);
   /** The state of a charge in words, as the prototype writes it. */
   const stateWords = (charge: ChargeLine): string => {
+    if (charge.state === "cancelled") return t("payments.state.cancelled");
     if (charge.state === "paid") return t("payments.state.paid", { date: charge.paidAt ? momentLabel(charge.paidAt, dates).split(",")[0] : "" });
     if (charge.state === "overdue") return t(charge.daysOverdue === 1 ? "payments.state.overdue.one" : "payments.state.overdue.many", { days: charge.daysOverdue });
     return t("payments.state.due", { date: dayLabel(charge.dueDate, dates) });
@@ -109,7 +139,10 @@ export default function PaymentsScreen() {
   const totals = board?.totals;
   const tiles = totals
     ? [
-        { label: t("payments.card.expected"), value: money(totals.expectedCents), note: t("payments.card.charges", { count: totals.charges }), strong: false },
+        {
+          label: t("payments.card.expected"), value: money(totals.expectedCents), strong: false,
+          note: t("payments.card.charges", { count: totals.charges }) + (totals.cancelled > 0 ? ` · ${t("payments.card.cancelled", { count: totals.cancelled })}` : ""),
+        },
         { label: t("payments.card.received"), value: money(totals.receivedCents), note: t("payments.card.paid", { count: totals.paid }), strong: false },
         { label: t("payments.card.open"), value: money(totals.openCents), note: undefined, strong: false },
         { label: t("payments.card.overdue"), value: money(totals.overdueCents), note: t("payments.card.overdue.note", { count: totals.overdue }), strong: totals.overdue > 0 },
@@ -192,17 +225,72 @@ export default function PaymentsScreen() {
                     </thead>
                     <tbody className="divide-y divide-line">
                       {board.charges.map((charge) => {
-                        const question = asking && asking.what !== "create" && asking.id === charge.id ? asking.what : null;
+                        const question = asking && asking.what !== "create" && asking.what !== "rent" && asking.id === charge.id ? asking.what : null;
                         return (
-                          <tr key={charge.id} className={cx(charge.state === "overdue" && "bg-surface-2")}>
-                            <th scope="row" className={cx(td, "break-words text-left font-semibold text-ink")}>{charge.studentName || t("payments.student.unknown")}</th>
+                          <tr key={charge.id} className={cx(charge.state === "overdue" && "bg-surface-2", charge.state === "cancelled" && "text-muted")}>
+                            <th scope="row" className={cx(td, "break-words text-left font-semibold", charge.state === "cancelled" ? "text-muted" : "text-ink")}>{charge.studentName || t("payments.student.unknown")}</th>
                             <td className={cx(td, "break-words")}>{charge.place}</td>
                             <td className={cx(td, "break-words")}>{charge.roomType}</td>
-                            <td className={cx(td, "text-right tabular-nums")}>{money(charge.amountCents)}</td>
-                            <td className={cx(td, charge.state === "due" ? "text-ink-2" : "font-semibold text-ink")}>{stateWords(charge)}</td>
+                            <td className={cx(td, "text-right tabular-nums")}>
+                              {money(charge.amountCents)}
+                              {/* A corrected amount says what it was before, and why. */}
+                              {charge.amountBeforeCents !== null && (
+                                <span className="mt-0.5 block text-xs text-muted">{t("payments.amount.was", { amount: money(charge.amountBeforeCents) })}{charge.amountReason ? ` ${charge.amountReason}` : ""}</span>
+                              )}
+                            </td>
+                            <td className={cx(td, charge.state === "due" || charge.state === "cancelled" ? "text-ink-2" : "font-semibold text-ink")}>
+                              {stateWords(charge)}
+                              {charge.cancelReason && <span className="mt-0.5 block break-words text-xs font-normal text-muted">{charge.cancelReason}</span>}
+                            </td>
                             <td className={td}>
-                              {!question && charge.state !== "paid" && <button type="button" className={btn.primary} disabled={busy} onClick={() => ask({ what: "paid", id: charge.id })}>{t("payments.markPaid")}</button>}
+                              {!question && (charge.state === "due" || charge.state === "overdue") && (
+                                <div className="flex flex-wrap gap-2">
+                                  <button type="button" className={btn.primary} disabled={busy} onClick={() => ask({ what: "paid", id: charge.id })}>{t("payments.markPaid")}</button>
+                                  <button type="button" className={btn.secondary} disabled={busy} onClick={() => ask({ what: "amount", id: charge.id }, centsToText(charge.amountCents))}>{t("payments.amount.change")}</button>
+                                  <button type="button" className={cx(btn.ghost, "underline underline-offset-4")} disabled={busy} onClick={() => ask({ what: "cancel", id: charge.id })}>{t("payments.cancel")}</button>
+                                </div>
+                              )}
+                              {!question && charge.state === "cancelled" && <button type="button" className={cx(btn.ghost, "underline underline-offset-4")} disabled={busy} onClick={() => ask({ what: "restore", id: charge.id })}>{t("payments.restore")}</button>}
                               {!question && charge.state === "paid" && <button type="button" className={cx(btn.ghost, "underline underline-offset-4")} disabled={busy} onClick={() => ask({ what: "unpaid", id: charge.id })}>{t("payments.markUnpaid")}</button>}
+                              {/* A corrected amount: the new amount and the reason, then "yes". The server takes whole cents. */}
+                              {question === "amount" && (
+                                <form
+                                  role="alertdialog" aria-labelledby={`amount-${charge.id}`} className="min-w-56 rounded-lg border-2 border-ink p-3"
+                                  onSubmit={(e) => { e.preventDefault(); if (!busy && typedCents !== null && reasonGiven) change(charge, "amount"); }}
+                                >
+                                  <p id={`amount-${charge.id}`} className="text-sm font-semibold text-ink">{t("payments.amount.confirm", { name: charge.studentName, month: monthName })}</p>
+                                  <label htmlFor={`amount-new-${charge.id}`} className="mb-1.5 mt-3 block text-sm font-medium text-ink">{t("payments.amount.label")}</label>
+                                  <input id={`amount-new-${charge.id}`} inputMode="decimal" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} maxLength={9} className={inputCls} aria-describedby={`amount-hint-${charge.id}`} />
+                                  <p id={`amount-hint-${charge.id}`} className="mt-1 text-xs text-muted">{t(amount.trim() && typedCents === null ? "payments.amount.invalid" : "payments.amount.hint")}</p>
+                                  <label htmlFor={`amount-reason-${charge.id}`} className="mb-1.5 mt-3 block text-sm font-medium text-ink">{t("payments.markUnpaid.reason")}</label>
+                                  <input id={`amount-reason-${charge.id}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={UNPAID_REASON_MAX} className={inputCls} />
+                                  <div className="mt-3 flex flex-wrap gap-2">
+                                    <button type="submit" className={btn.primary} disabled={busy || typedCents === null || !reasonGiven}>{busy ? <Spinner /> : t("payments.amount.yes")}</button>
+                                    <button type="button" className={btn.ghost} disabled={busy} onClick={() => setAsking(null)}>{t("queue.confirm.cancel")}</button>
+                                  </div>
+                                </form>
+                              )}
+                              {question === "cancel" && (
+                                <div role="alertdialog" aria-labelledby={`cancel-${charge.id}`} className="min-w-56 rounded-lg border-2 border-ink p-3">
+                                  <p id={`cancel-${charge.id}`} className="text-sm font-semibold text-ink">{t("payments.cancel.confirm", { name: charge.studentName, month: monthName })}</p>
+                                  <p className="mt-1 text-sm text-ink-2">{t("payments.cancel.note")}</p>
+                                  <label htmlFor={`cancel-reason-${charge.id}`} className="mb-1.5 mt-3 block text-sm font-medium text-ink">{t("payments.markUnpaid.reason")}</label>
+                                  <input id={`cancel-reason-${charge.id}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={UNPAID_REASON_MAX} className={inputCls} />
+                                  <div className="mt-3 flex flex-wrap gap-2">
+                                    <button type="button" className={btn.primary} disabled={busy || !reasonGiven} onClick={() => change(charge, "cancel")}>{busy ? <Spinner /> : t("payments.cancel.yes")}</button>
+                                    <button type="button" className={btn.ghost} disabled={busy} onClick={() => setAsking(null)}>{t("queue.confirm.cancel")}</button>
+                                  </div>
+                                </div>
+                              )}
+                              {question === "restore" && (
+                                <div role="alertdialog" aria-labelledby={`restore-${charge.id}`} className="min-w-56 rounded-lg border-2 border-ink p-3">
+                                  <p id={`restore-${charge.id}`} className="text-sm font-semibold text-ink">{t("payments.restore.confirm", { name: charge.studentName, month: monthName })}</p>
+                                  <div className="mt-3 flex flex-wrap gap-2">
+                                    <button type="button" autoFocus className={btn.primary} disabled={busy} onClick={() => change(charge, "restore")}>{busy ? <Spinner /> : t("payments.restore.yes")}</button>
+                                    <button type="button" className={btn.ghost} disabled={busy} onClick={() => setAsking(null)}>{t("queue.confirm.cancel")}</button>
+                                  </div>
+                                </div>
+                              )}
                               {/* Each mark first asks. Nothing is sent before "yes". */}
                               {question === "paid" && (
                                 <div role="alertdialog" aria-labelledby={`paid-${charge.id}`} className="min-w-56 rounded-lg border-2 border-ink p-3">
@@ -243,19 +331,44 @@ export default function PaymentsScreen() {
                     <tr className="border-b border-line text-left text-xs font-semibold uppercase tracking-wide text-muted">
                       <th scope="col" className={th}>{t("payments.col.roomType")}</th>
                       <th scope="col" className={cx(th, "text-right")}>{t("payments.col.rent")}</th>
+                      <th scope="col" className={th}>{t("payments.col.action")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {board.rents.map((rent) => (
-                      <tr key={rent.roomType}>
+                      <tr key={rent.id}>
                         <th scope="row" className={cx(td, "break-words text-left font-medium text-ink")}>{rent.roomType}</th>
-                        <td className={cx(td, "text-right tabular-nums", rent.cents === null && "font-semibold text-ink")}>{rent.cents === null ? t("payments.prices.none") : money(rent.cents)}</td>
+                        <td className={cx(td, "text-right tabular-nums", rent.cents === null && "font-semibold text-ink")}>
+                          {rent.cents === null ? t("payments.prices.none") : money(rent.cents)}
+                          {/* An amount nobody has set yet is the SAMPLE one of the settings file, and says so. */}
+                          {rent.sample && <span className="mt-0.5 block text-xs font-semibold text-ink">{t("payments.prices.sampleTag")}</span>}
+                        </td>
+                        <td className={td}>
+                          <button type="button" className={btn.secondary} disabled={busy} onClick={() => ask({ what: "rent", id: rent.id }, rent.cents === null || rent.sample ? "" : centsToText(rent.cents))}>{t("payments.prices.change")}</button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <p className="mt-4 rounded-lg border border-line-strong bg-surface-2 px-3.5 py-2.5 text-sm text-ink-2">{t("payments.prices.sample")}</p>
+              {/* Setting a rent first asks, and says what happens to the charges that exist. */}
+              {board.rents.filter((rent) => asking?.what === "rent" && asking.id === rent.id).map((rent) => (
+                <form
+                  key={rent.id} role="alertdialog" aria-labelledby="rent-confirm" className="mt-4 rounded-lg border-2 border-ink p-3"
+                  onSubmit={(e) => { e.preventDefault(); if (!busy && typedCents !== null) saveRent(rent); }}
+                >
+                  <p id="rent-confirm" className="text-sm font-semibold text-ink">{t("payments.prices.confirm", { type: rent.roomType })}</p>
+                  <p className="mt-1 text-sm text-ink-2">{t("payments.prices.confirm.note")}</p>
+                  <label htmlFor="rent-amount" className="mb-1.5 mt-3 block text-sm font-medium text-ink">{t("payments.prices.label")}</label>
+                  <input id="rent-amount" inputMode="decimal" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} maxLength={9} className={inputCls} aria-describedby="rent-hint" />
+                  <p id="rent-hint" className="mt-1 text-xs text-muted">{t(amount.trim() && typedCents === null ? "payments.amount.invalid" : "payments.amount.hint")}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="submit" className={btn.primary} disabled={busy || typedCents === null}>{busy ? <Spinner /> : t("payments.prices.yes")}</button>
+                    <button type="button" className={btn.ghost} disabled={busy} onClick={() => setAsking(null)}>{t("queue.confirm.cancel")}</button>
+                  </div>
+                </form>
+              ))}
+              {board.rents.some((rent) => rent.sample) && <p className="mt-4 rounded-lg border border-line-strong bg-surface-2 px-3.5 py-2.5 text-sm text-ink-2">{t("payments.prices.sample")}</p>}
             </Card>
           </div>
         </div>

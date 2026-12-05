@@ -13,6 +13,9 @@ new in the database. On the live site since 2026-12-02.
 technician, repeat faults, export. No charts." The simplest version that
 really works; extras go into `docs/later.md`.
 
+On 2026-12-05 the owner asked for graphs after all ("make it possible to
+visualize the data in graphs"). They are section 11.
+
 ## 2. The page and the period (FR-STA-01, FR-STA-07)
 
 The page "Statistics" (`/admin/statistics`) is for administrators only.
@@ -166,6 +169,50 @@ answered "is not a function". The build was never affected.
 - No period chosen by date, no comparison with the period before.
 - The Lithuanian text is an unchecked draft.
 - Left out on purpose: see `docs/later.md`, section 6.
+
+## 11. Graphs (FR-STA-08, added on 2026-12-05)
+
+Four bar graphs stand between the five numbers and the tables:
+
+| Graph | Bars |
+|---|---|
+| What happened to the reports | received, repairs done, fixed within the target time, reopened by students |
+| Reports by category | one bar for each category that has a report |
+| Reports by dormitory | one bar for each dormitory, also one with no report |
+| Repairs by technician | one bar for each technician |
+
+- **No new data and no server change.** The graphs are made from the
+  answer the page already has (`chartsOf` in `lib/statistics.ts`). They
+  show the same numbers as the tables.
+- **No library.** A bar is two SVG rectangles: a grey one for the full
+  width and a black one for the value (`components/BarChart.tsx`). The
+  longest bar of a graph is its largest number (`barWidths`); a value
+  that is not zero never gets a bar thinner than 2 % of the width, so it
+  can be seen.
+- **Nothing is said by the drawing alone.** Each bar has its label and
+  its number as text. The drawing is hidden from screen readers
+  (`aria-hidden`), which read the label and the number.
+- Black and grey on white (NFR-03). No inline style, so the content
+  security policy stays as it is.
+- "Export report" (FR-STA-06) is unchanged: the file has the numbers, not
+  the graphs.
+
+**Tests:** three new unit tests of the rules in
+`tests/unit/statistics.test.ts` and one of the page in
+`tests/unit/statistics-pages.test.ts`. The older test "numbers and tables
+only: no chart" was **replaced on purpose**: the owner's "No charts" no
+longer holds. `npm test` on 2026-12-05: 1059 of 1059 in 47 files.
+
+**Browser:** seen on 2026-12-05 on the local server as the test
+administrator, with the real reports, read only: "This month" (1 report)
+and "All time" (7 reports: 4 electrical, 2 furniture, 1 plumbing; all 7
+in one dormitory), at desktop width and at 360 px without sideways
+scrolling. Not seen: Lithuanian, 1440 px, a graph of repairs with a value
+(no real report has a stored repair time).
+
+**Limits:** bars only, no lines over time and no pie. A graph of one bar
+says little. With today's real data three of the four bars of the first
+graph are empty.
 
 ## How it works in ten lines
 

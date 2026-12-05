@@ -8,9 +8,13 @@
  * and its due day, and the administrator marks a charge as paid when the
  * money has arrived. The student sees what is due.
  *
- * The rent of a room type and the day it is due come from the settings
- * file, where they are SAMPLE values until the owner sets the real ones.
- * No deposits, no deductions and no refunds.
+ * The rent of a room type is set by an administrator on the Payments page
+ * (2026-12-05, FR-PAY-07). Until somebody sets it, the amount of the
+ * settings file is used, and the page marks it SAMPLE. The day rent is due
+ * is still a SAMPLE value of the settings file. An administrator can
+ * correct the amount of one charge and cancel a charge that should not
+ * exist, each with a reason (FR-PAY-08, FR-PAY-09). No deposits, no
+ * deductions and no refunds.
  *
  * Money is whole cents, always. Nothing here divides or rounds an amount.
  */
@@ -33,6 +37,10 @@ export const MARKS_PER_HOUR = SETTINGS.rentMarksPerHour;
 export const PAYMENT_WINDOW_MS = 60 * 60 * 1000;
 export const UNPAID_REASON_MIN = 3;
 export const UNPAID_REASON_MAX = 200;
+/** How often one administrator can set a rent, or correct, cancel or restore a charge, in any 60 minutes. */
+export const PRICE_CHANGES_PER_HOUR = 30;
+/** The largest rent or amount that is taken, in whole cents. A guard against a slip of the hand (a missing comma), not a price. */
+export const RENT_MAX_CENTS = 500_000;
 /** How many months of their own charges a student is shown. */
 export const MY_MONTHS_SHOWN = 24;
 
@@ -92,11 +100,35 @@ const isCents = (value: unknown): value is number => typeof value === "number" &
  * their own stay when there is one, otherwise the rent of the room type.
  * Null when no rent is set for the room type: no charge is made up.
  */
-export function rentFor(roomTypeId: string | null | undefined, overrideCents?: number | null): number | null {
+export function rentFor(roomTypeId: string | null | undefined, overrideCents?: number | null, setCents?: number | null): number | null {
   if (isCents(overrideCents)) return overrideCents;
+  // The rent an administrator set for the room type comes before the SAMPLE amount of the settings file.
+  if (isCents(setCents)) return setCents;
   const rent = roomTypeId ? RENT_CENTS[roomTypeId] : undefined;
   return isCents(rent) ? rent : null;
 }
+
+/** Where the rent of a room type comes from: an administrator set it, or it is the SAMPLE amount of the settings file, or there is none. */
+export type RentSource = "set" | "sample" | "none";
+export function rentSource(roomTypeId: string, setCents?: number | null): RentSource {
+  if (isCents(setCents)) return "set";
+  return isCents(RENT_CENTS[roomTypeId]) ? "sample" : "none";
+}
+
+/**
+ * Euros as a person types them ("140", "140.5", "140,50") in whole cents,
+ * or null for anything else. The text is read digit by digit: no decimal
+ * number is made on the way, so nothing can be rounded wrongly.
+ */
+export function centsFromText(text: string): number | null {
+  const match = /^\s*(\d{1,5})(?:[.,](\d{1,2}))?\s*$/.exec(text);
+  if (!match) return null;
+  const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return cents <= RENT_MAX_CENTS ? cents : null;
+}
+
+/** Whole cents as the text of a field: 14000 is "140.00". */
+export const centsToText = (cents: number): string => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
 
 /** An amount in whole cents as money, "€140.00" or "140,00 €", in the way of the given language. The only place cents become a decimal number, and only to be shown. */
 export const moneyLabel = (cents: number, dateLocale = "en-GB"): string => new Intl.NumberFormat(dateLocale, { style: "currency", currency: "EUR" }).format(cents / 100);
@@ -130,43 +162,59 @@ export function chargedStays<S extends Stay>(stays: readonly S[], month: Month):
 /* A charge                                                            */
 /* ------------------------------------------------------------------ */
 
-export type ChargeFacts = { month: Month; amountCents: number; dueDate: Day; paidAt: string | null };
-export type ChargeState = "paid" | "due" | "overdue";
+/** `cancelledAt` is set while the charge is cancelled (FR-PAY-09); it is left out by code that knows no cancelled charge. */
+export type ChargeFacts = { month: Month; amountCents: number; dueDate: Day; paidAt: string | null; cancelledAt?: string | null };
+export type ChargeState = "paid" | "due" | "overdue" | "cancelled";
 
-/** Where a charge stands today: paid, still due, or overdue once its due day has passed. */
-export function chargeState(charge: Pick<ChargeFacts, "dueDate" | "paidAt">, today: Day): ChargeState {
+/** Where a charge stands today: cancelled, paid, still due, or overdue once its due day has passed. */
+export function chargeState(charge: Pick<ChargeFacts, "dueDate" | "paidAt" | "cancelledAt">, today: Day): ChargeState {
+  if (charge.cancelledAt) return "cancelled";
   if (charge.paidAt) return "paid";
   return today > charge.dueDate ? "overdue" : "due";
 }
 
 /** How many whole days a charge is overdue; 0 when it is not. */
-export function daysOverdue(charge: Pick<ChargeFacts, "dueDate" | "paidAt">, today: Day): number {
+export function daysOverdue(charge: Pick<ChargeFacts, "dueDate" | "paidAt" | "cancelledAt">, today: Day): number {
   if (chargeState(charge, today) !== "overdue") return 0;
   return Math.round((new Date(`${today}T00:00:00.000Z`).getTime() - new Date(`${charge.dueDate}T00:00:00.000Z`).getTime()) / (24 * 60 * 60 * 1000));
 }
 
-export type Totals = { expectedCents: number; receivedCents: number; overdueCents: number; openCents: number; charges: number; paid: number; overdue: number };
+export type Totals = { expectedCents: number; receivedCents: number; overdueCents: number; openCents: number; charges: number; paid: number; overdue: number; cancelled: number };
 
-/** The numbers at the top of the page: sums of whole cents. */
-export function totalsOf(charges: readonly ChargeFacts[], today: Day): Totals {
+/** The numbers at the top of the page: sums of whole cents. A cancelled charge counts for nothing; only how many there are is told. */
+export function totalsOf(all: readonly ChargeFacts[], today: Day): Totals {
+  const charges = all.filter((charge) => !charge.cancelledAt);
   const sum = (list: readonly ChargeFacts[]) => list.reduce((total, charge) => total + charge.amountCents, 0);
   const paid = charges.filter((charge) => chargeState(charge, today) === "paid");
   const overdue = charges.filter((charge) => chargeState(charge, today) === "overdue");
   return {
     expectedCents: sum(charges), receivedCents: sum(paid), overdueCents: sum(overdue), openCents: sum(charges) - sum(paid),
-    charges: charges.length, paid: paid.length, overdue: overdue.length,
+    charges: charges.length, paid: paid.length, overdue: overdue.length, cancelled: all.length - charges.length,
   };
 }
 
-/** What the administrator sends to mark a charge: paid, or not paid after all, with a reason. */
+const reasonOf = (missing: string) =>
+  z.string({ message: missing }).trim().min(UNPAID_REASON_MIN, `Give a reason of at least ${UNPAID_REASON_MIN} characters.`).max(UNPAID_REASON_MAX, `The reason must be at most ${UNPAID_REASON_MAX} characters.`);
+/** An amount of money in a request: whole cents, never a decimal number, never negative, never beyond the guard. */
+const centsOf = (missing: string) =>
+  z.number({ message: missing }).int("Give the amount in whole cents.").min(0, "The amount cannot be less than nothing.").max(RENT_MAX_CENTS, `The amount can be at most ${RENT_MAX_CENTS / 100} euros.`);
+
+/**
+ * What the administrator sends about one charge: paid; not paid after all,
+ * with a reason; a corrected amount, with a reason (FR-PAY-08); cancelled,
+ * with a reason; or restored (FR-PAY-09).
+ */
 export const markInputSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("paid") }),
-  z.object({
-    action: z.literal("unpaid"),
-    reason: z.string({ message: "Say why the charge is not paid after all." }).trim().min(UNPAID_REASON_MIN, `Give a reason of at least ${UNPAID_REASON_MIN} characters.`).max(UNPAID_REASON_MAX, `The reason must be at most ${UNPAID_REASON_MAX} characters.`),
-  }),
-], { message: "Choose \"paid\" or \"not paid\"." });
+  z.object({ action: z.literal("unpaid"), reason: reasonOf("Say why the charge is not paid after all.") }),
+  z.object({ action: z.literal("amount"), amountCents: centsOf("Enter the new amount."), reason: reasonOf("Say why the amount is changed.") }),
+  z.object({ action: z.literal("cancel"), reason: reasonOf("Say why the charge is cancelled.") }),
+  z.object({ action: z.literal("restore") }),
+], { message: "Choose what to do with the charge." });
 export type MarkInput = z.infer<typeof markInputSchema>;
+
+/** What the administrator sends to set the rent of a room type: whole cents a month. */
+export const rentInputSchema = z.object({ rentCents: centsOf("Enter the rent.") });
 
 /** The month for which charges are created. The server also checks that it is one the page offers. */
 export const monthInputSchema = z.object({ month: z.string({ message: "Choose a month." }).refine(isMonth, "Choose a month.") });
@@ -174,10 +222,18 @@ export const monthInputSchema = z.object({ month: z.string({ message: "Choose a 
 /** Why charges cannot be created for this month, or null: only for the present month and the ones the page offers, never for a month to come. */
 export const monthProblem = (month: Month, now: Date = new Date()): string | null => (monthsOffered(now).includes(month) ? null : "Choose a month from the list.");
 
-/** Why this charge cannot be marked this way, or null. */
-export function markProblem(charge: Pick<ChargeFacts, "paidAt">, action: MarkInput["action"]): string | null {
+/**
+ * Why this cannot be done with the charge, or null. A cancelled charge can
+ * only be restored. A paid charge is not corrected or cancelled: the "paid"
+ * mark is taken back first, so that the log shows each step.
+ */
+export function markProblem(charge: Pick<ChargeFacts, "paidAt" | "cancelledAt"> & { amountCents?: number }, action: MarkInput["action"], amountCents?: number): string | null {
+  if (action === "restore") return charge.cancelledAt ? null : "This charge is not cancelled.";
+  if (charge.cancelledAt) return "This charge is cancelled. Restore it first.";
   if (action === "paid" && charge.paidAt) return "This charge is already marked as paid.";
   if (action === "unpaid" && !charge.paidAt) return "This charge is not marked as paid.";
+  if ((action === "amount" || action === "cancel") && charge.paidAt) return "This charge is marked as paid. Mark it as not paid first.";
+  if (action === "amount" && amountCents === charge.amountCents) return "The charge already has this amount.";
   return null;
 }
 
@@ -185,19 +241,36 @@ export const chargeRunLimitProblem = (runsInLastHour: number): string | null =>
   runsInLastHour >= CHARGE_RUNS_PER_HOUR ? `Charges can be created at most ${CHARGE_RUNS_PER_HOUR} times in an hour. Please try again later.` : null;
 export const markLimitProblem = (marksInLastHour: number): string | null =>
   marksInLastHour >= MARKS_PER_HOUR ? `At most ${MARKS_PER_HOUR} charges can be marked in an hour. Please try again later.` : null;
+export const priceLimitProblem = (changesInLastHour: number): string | null =>
+  changesInLastHour >= PRICE_CHANGES_PER_HOUR ? `At most ${PRICE_CHANGES_PER_HOUR} rents and charges can be changed in an hour. Please try again later.` : null;
 
 /** What is written to the security event log. Amounts and counts, no name of a person. */
 export const chargeRunDetail = (month: Month, created: number, existing: number, noRent: number): string =>
   `Rent charges for ${month}: ${created} created, ${existing} already there, ${noRent} without a rent for the room type.`;
 export const markDetail = (action: MarkInput["action"], month: Month, amountCents: number): string =>
   `Rent charge for ${month} (${amountCents} cents) marked as ${action === "paid" ? "paid" : "not paid"}.`;
+/** A corrected amount, a cancelled charge or a restored one, for the log. The reason is in the charge itself, not in the log. */
+export function changeDetail(action: "amount" | "cancel" | "restore", month: Month, amountCents: number, newCents?: number): string {
+  if (action === "amount") return `Rent charge for ${month}: amount changed from ${amountCents} to ${newCents} cents.`;
+  return `Rent charge for ${month} (${amountCents} cents) ${action === "cancel" ? "cancelled" : "restored"}.`;
+}
+/** A rent set for a room type, for the log. `beforeCents` is null when no administrator had set one. */
+export const priceDetail = (roomType: string, beforeCents: number | null, cents: number): string =>
+  `Monthly rent of room type "${roomType}" set to ${cents} cents (before: ${beforeCents === null ? "not set" : `${beforeCents} cents`}).`;
 
 /* ------------------------------------------------------------------ */
 /* What the pages get                                                  */
 /* ------------------------------------------------------------------ */
 
 /** One charge as the administrator's page shows it. The student is a name; the ID is that of the charge. */
-export type ChargeLine = { id: string; studentName: string; place: string; roomType: string; amountCents: number; dueDate: Day; paidAt: string | null; state: ChargeState; daysOverdue: number };
+export type ChargeLine = {
+  id: string; studentName: string; place: string; roomType: string; amountCents: number; dueDate: Day; paidAt: string | null; state: ChargeState; daysOverdue: number;
+  /** What the amount was before it was corrected, and why; null when it never was. */
+  amountBeforeCents: number | null;
+  amountReason: string | null;
+  /** Why the charge is cancelled; null when it is not. */
+  cancelReason: string | null;
+};
 export type PaymentsBoard = {
   month: Month;
   months: Month[];
@@ -209,7 +282,8 @@ export type PaymentsBoard = {
   withoutCharge: number;
   /** Of those, the students whose room type has no rent in the settings file: no charge can be created for them. */
   withoutRent: number;
-  rents: { roomType: string; cents: number | null }[];
+  /** The rent of each room type. `id` is that of the room type. `sample` is true while no administrator has set it and the amount is the SAMPLE one of the settings file. */
+  rents: { id: string; roomType: string; cents: number | null; sample: boolean }[];
 };
 /** One of the student's own charges. No ID: a student changes nothing about a charge. */
 export type MyCharge = { month: Month; amountCents: number; dueDate: Day; paidAt: string | null; state: ChargeState; daysOverdue: number };

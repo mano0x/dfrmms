@@ -278,6 +278,43 @@ export const statisticsFileName = (period: StatPeriod, now: Date = new Date()): 
 /** What is written to the security event log for one export. */
 export const statisticsExportDetail = (period: StatPeriod): string => `Statistics exported: period "${period}".`;
 
+/* ------------------------------------------------------------------ */
+/* Graphs (FR-STA-08, 2026-12-05)                                      */
+/* ------------------------------------------------------------------ */
+
+/** One bar of a graph: its name and its number. */
+export type ChartRow = { label: string; value: number };
+export type StatCharts = { outcome: ChartRow[]; category: ChartRow[]; dormitory: ChartRow[]; technician: ChartRow[] };
+
+/**
+ * How long each bar is, in percent of the longest bar of the same graph.
+ * Nothing is 0. Something is never under 2, so that a small number beside a
+ * large one is still seen as a bar.
+ */
+export function barWidths(values: readonly number[]): number[] {
+  const most = Math.max(0, ...values.filter((value) => Number.isFinite(value)));
+  return values.map((value) => (most <= 0 || !Number.isFinite(value) || value <= 0 ? 0 : Math.max(2, Math.round((value / most) * 100))));
+}
+
+/**
+ * The graphs of the page. They hold no number of their own: each bar is a
+ * number that the page also shows in a table or a card, with the same name.
+ */
+export function chartsOf(stats: Statistics, messages: Messages): StatCharts {
+  const t = (key: Parameters<typeof message>[0]) => message(key, {}, messages);
+  return {
+    outcome: [
+      { label: t("stats.card.received"), value: stats.totals.received },
+      { label: t("stats.chart.repaired"), value: stats.totals.repaired },
+      { label: t("stats.card.target"), value: stats.totals.withinTarget },
+      { label: t("stats.card.sentBack"), value: stats.totals.sentBack },
+    ],
+    category: stats.byCategory.map((line) => ({ label: valueWord(messages, "category", line.category), value: line.reports })),
+    dormitory: stats.byDormitory.map((line) => ({ label: dormitoryLabel(line.dormitory, messages), value: line.reports })),
+    technician: stats.technicians.map((line) => ({ label: technicianLabel(line.name, messages), value: line.fixed })),
+  };
+}
+
 /**
  * The page as one file: the five numbers, then the four tables, each under
  * its own heading. The cells are made safe for a spreadsheet program by

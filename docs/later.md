@@ -99,7 +99,8 @@ this page was asked about.
 
 ## 6. Statistics
 
-- Charts (the owner: "No charts").
+- Lines over time and other kinds of graph. (Bar graphs were built on
+  2026-12-05, FR-STA-08, after the owner asked for graphs.)
 - "Suggested action" for a repeat fault.
 - A period chosen by date, and a comparison with the period before.
 - A filter by dormitory ("all dormitories" is the only view).
@@ -132,8 +133,9 @@ this page was asked about.
 
 ## 8. Payments
 
-- Real rents (the amounts in the settings file are SAMPLE), and "Edit
-  prices" on the page.
+- Real rents: the owner enters them on the page (built on 2026-12-05,
+  FR-PAY-07; nobody has entered one yet). The due day on the page.
+  "Apply the new rent to the charges of this month".
 - Deposits, "Deposits held", deductions for damage from fault reports and
   refunds at move-out (the owner: "not yet").
 - "Student says paid, to confirm", and a receipt.
@@ -142,8 +144,8 @@ this page was asked about.
 - Telling the student when a charge is created or marked.
 - Part of a month for a student who moves in or out, and a rule for
   which room is charged after a move.
-- Correcting the amount of a charge, and cancelling a charge that should
-  not exist.
+- (Built on 2026-12-05, FR-PAY-08 and FR-PAY-09: correcting the amount
+  of a charge, cancelling and restoring a charge.)
 - Bank details for the student (none are stored).
 - Creating the charges by themselves at the start of each month.
 - The history of the marks of one charge on the page (it is in the

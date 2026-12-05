@@ -22,6 +22,10 @@ office has marked as paid.
 
 ## 2. The rent (FR-PAY-01)
 
+> **Changed on 2026-12-05:** an administrator now sets the real rent on
+> the page (section 10). The amounts below are the SAMPLE amounts that
+> are used until then.
+
 The rent of a room type and the day it is due are in the settings file
 (`lib/settings.ts`), by the ID of the room type:
 
@@ -101,8 +105,9 @@ many. "Monthly rent per room type" shows the amounts of the settings file.
   characters) and takes the mark back; the charge and its amount stay.
 - Each mark is written to the security event log in the same transaction
   as the change. Limit: 200 marks an hour for one administrator.
-- Nothing else about a charge can be changed, and a charge is never
-  deleted.
+- A charge is never deleted. (Until 2026-12-05: "nothing else about a
+  charge can be changed". Since then an amount can be corrected and a
+  charge cancelled, sections 10 and 11.)
 
 ## 6. What the student sees (FR-PAY-05)
 
@@ -174,21 +179,21 @@ test administrator.
 
 ## 9. Limitations and not implemented
 
-- **The rents are SAMPLE amounts.** Real prices must be put into the
-  settings file before the page is used.
+- **The rents are SAMPLE amounts until an administrator sets real ones**
+  on the page (section 10). On 2026-12-05 nobody had set one: all three
+  room types showed "SAMPLE amount".
 - While trying the page on 2026-12-02 the owner created the charges of
   December and of November (14, with SAMPLE amounts, 4 of them for two
   students who are not test accounts) and marked 3 as paid. All 14 were
   listed and removed the same day with the owner's word; their entries
   in the security event log stay.
-- The rent is set in a file, by somebody who can change the code. The
-  administrator cannot change it on the page ("Edit prices" of the
-  prototype is not built).
+- The day rent is due (the 10th) is still a SAMPLE setting in a file.
+  Only the amount can be set on the page.
 - A student who has a room for one day of a month is charged the whole
   month. There are no part months and no rule for moving in or out.
 - A charge shows the amount of the day it was created. A later change of
-  the rent does not change it, and a charge cannot be corrected: a wrong
-  amount stays until somebody changes the row by hand.
+  the rent does not change it; an administrator corrects it charge by
+  charge (section 11). There is no "apply the new rent to this month".
 - The system does not know whether money really arrived. "Paid" means an
   administrator said so.
 - The student is not told when a charge is created or marked. There are
@@ -199,9 +204,123 @@ test administrator.
   draft.
 - Left out on purpose: see `docs/later.md`, section 8.
 
+## 10. Setting the rent on the page (FR-PAY-07, added on 2026-12-05)
+
+The owner asked: "make the admin be able to set the rent and also edit
+rent if necessary". Decision D88.
+
+- The table "Monthly rent per room type" has a button "Change" for each
+  room type. It asks for the rent a month in euros and then "Yes, set
+  it". Nothing is sent before the answer.
+- **Typed euros become whole cents digit by digit** (`centsFromText`):
+  "140", "140.5" and "140,50" are 14000, 14050 and 14050. No decimal
+  number is ever used, so there is no rounding. Anything else is refused,
+  also an amount above €5,000.00 (a guard against a typing mistake).
+- The server stores the rent on the room type: `rentCents`,
+  `rentSetAt`, `rentSetById`. Only an administrator can do it; the
+  request names the room type and the amount and nothing else.
+- **Which rent a new charge gets**, in this order (`rentFor`): the rent
+  agreed for the stay; the rent an administrator set for the room type;
+  the SAMPLE amount of the settings file; none.
+- A room type whose rent is still the SAMPLE amount is marked "SAMPLE
+  amount" in the table. The note under the table is shown only while one
+  is left.
+- **Charges that exist keep their amount.** The question says so.
+- The change is written to the security event log in the same
+  transaction, with the amount before and after (type
+  `rent-price-set`). Limit: 30 changes of rents and charges an hour for
+  one administrator.
+
+## 11. Correcting, cancelling and restoring a charge (FR-PAY-08, FR-PAY-09, added on 2026-12-05)
+
+Two things `docs/later.md` had listed as left out. Each asks first, each
+needs a reason of 3 to 200 characters, each is logged in the same
+transaction (type `rent-charge-changed`), and nothing is deleted.
+
+| Button | What it does | What the row keeps |
+|---|---|---|
+| Change amount | A new amount for this one charge | The amount before, who changed it, when, why. The page shows "Before: ..." |
+| Cancel charge | The charge should not exist | Who cancelled it, when, why. The page shows the reason while it is cancelled |
+| Restore charge | The cancelling was a mistake | Who had cancelled it and why stay in the row; only the mark is taken away |
+
+Rules (`markProblem` in `lib/payments.ts`):
+
+- A charge **marked as paid** is neither corrected nor cancelled. The
+  mark is taken back first. So a payment the office recorded cannot
+  disappear in one step.
+- A **cancelled** charge can only be restored. It is not due, not
+  overdue, counts for no sum, and the student does not see it. The sums
+  of the month say how many are cancelled.
+- "Create charges" does not make a second charge for a student whose
+  charge is cancelled: the row is still there.
+- The same amount again is refused ("The charge already has this
+  amount.").
+
+**Data added on 2026-12-05** (all empty at first; nothing existing was
+changed): `room_types.rentCents`, `rentSetAt`, `rentSetById`;
+`rent_charges.amountBeforeCents`, `amountChangedAt`,
+`amountChangedById`, `amountReason`, `cancelledAt`, `cancelledById`,
+`cancelReason`. The owner saw the list with the project ID and chose
+"Yes, live. Add them". `npm run appwrite:check` afterwards: 380 present,
+0 missing (this count includes the table of section "Requests to the
+office", which was added in the same step).
+
+**Tests.** Unit: 6 new tests of the rules in `tests/unit/payments.test.ts`
+(19 now) and 2 new tests of the server part and the page in
+`tests/unit/payments-pages.test.ts` (13 now). **Seven older tests were
+changed on purpose**, each with a comment and the date: they said that an
+amount is never changed, that the rents come from the settings file
+alone, and how many texts and questions the page has. `npm test` on
+2026-12-05: **1059 of 1059 in 47 files**; lint, types pass.
+
+Server: `tests/api/payments.test.ts`, 14 tests (7 new), run on
+2026-12-05 through the local server against the live project, test
+accounts as callers: **14 of 14.** The rent was set on a room type the
+file created for itself and removed again; the rents of the real room
+types were read before and after and were the same. The amount of a test
+student's charge of November was corrected, the charge cancelled,
+"Create charges" pressed again, the charge restored and marked as paid.
+As on 2026-12-02 the run created the November charges of every student
+with a room, also of students who are not test accounts, and removed
+exactly those afterwards. Read back: 9 rent charges before and after
+(the real ones of December), 3 room types, no rent set.
+
+Two older checks of this file were changed for a reason outside the
+code: the owner renamed the room types on 2026-12-04 ("Double (SAMPLE)"
+is now "Double Space"), and the file had the old names written in it. It
+now reads the names and the rent from the table. A first run on
+2026-12-05 failed on exactly these two checks (12 of 14).
+
+During the first run the clean-up of the test script removed 2
+notifications addressed to test accounts. They did not come from the
+tests: a real person had posted neighbour notices on 2026-12-04 and
+2026-12-05, and test students living in the same dormitory had been told.
+The script removes every notification of a test account by design; this
+is said here because the rows were not test rows.
+
+Browser: `/admin/payments` seen in a browser on 2026-12-05 on the local server as the test administrator, with the real charges of December, at desktop width and at 360 px, in English. Seen: the nine real charges of
+December with the three buttons each; the table of rents with "SAMPLE
+amount" and "Change"; the question for a new rent (an invalid amount
+keeps "Yes, set it" switched off); the question for a corrected amount on
+a test student's charge. **Every question was closed with Cancel: no real
+rent and no real charge was changed by hand.** At 360 px the page does
+not scroll sideways (the table scrolls inside its box) and no button is
+lower than 44 px. Not seen: a saved rent, a corrected or a cancelled
+charge on the page (the server test did these), Lithuanian, 1440 px.
+
+**Limits.**
+
+- A rent has no history on the page: the log has each change.
+- No "apply the new rent to the charges of this month".
+- A corrected amount keeps only the amount before the last change; older
+  ones are in the log.
+- The student is not told that an amount changed or a charge was
+  cancelled.
+- The hourly limit of 30 was checked by a unit test, not on the server.
+
 ## How it works in ten lines
 
-1. The rent of each room type is in the settings file, in whole cents.
+1. An administrator sets the rent of each room type on the page, in whole cents (until then: a SAMPLE amount).
 2. The administrator chooses a month and presses "Create charges".
 3. The server finds every student who has a room in that month.
 4. It makes one charge for each, with the rent of their room type.
@@ -209,7 +328,7 @@ test administrator.
 6. The page shows the sums and each student's charge with its state.
 7. "Mark as paid" asks, then stores who marked it and when.
 8. "Mark as not paid" takes a mistake back, with a reason.
-9. Each mark is written to the security event log with the change.
+9. An amount can be corrected and a charge cancelled, with a reason; every mark and change is logged.
 10. The student sees their own charges and can change nothing.
 
 ## Questions a reviewer may ask
