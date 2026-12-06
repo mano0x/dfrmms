@@ -6,8 +6,9 @@
  * Needs the test warden (npm run appwrite:test-users -- --add-missing) and
  * the database additions of Phase 1 (npm run appwrite:setup).
  */
-import { Query } from "node-appwrite";
+import { ID, Query } from "node-appwrite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ACCOUNTS_PER_HOUR, ACCOUNT_WINDOW_MS, USERS_PAGE_MARK, accountCreatedDetail } from "../../lib/account-limit";
 import { BASE, RUN_STARTED, account, call, removeTestEvents, signIn, tablesDB, users } from "./helpers";
 
 const PASSWORD = process.env.TEST_USER_PASSWORD!;
@@ -148,6 +149,46 @@ describe("the warden's dormitory", () => {
     const body = newWarden("forged");
     expect((await call("/api/users", { method: "POST", cookie: cookie.admin, origin: "https://evil.example", body })).status).toBe(403);
     expect(await accountsWithEmail(body.email)).toBe(0);
+  });
+  it("SEC-13: a new account beyond the hourly limit of the page Users is refused and logged, and no account is created", async () => {
+    const events = { databaseId: DB, tableId: "security_events" };
+    const sinceAnHour = new Date(Date.now() - ACCOUNT_WINDOW_MS).toISOString();
+    // The same question the server asks: lines of this administrator, of this page, of the last hour.
+    const counted = async () => (await tablesDB.listRows({ ...events, queries: [Query.equal("type", "account-created"), Query.equal("actorId", "test-admin"), Query.startsWith("detail", USERS_PAGE_MARK), Query.greaterThan("createdAt", sinceAnHour), Query.limit(1)] })).total;
+    const madeUp: string[] = [];
+    const line = async (detail: string) => {
+      const row = await tablesDB.createRow({ ...events, rowId: ID.unique(), permissions: [], data: { type: "account-created", outcome: "ok", actorId: "test-admin", actorRole: "admin", targetType: "account", detail, createdAt: new Date().toISOString() } });
+      madeUp.push(row.$id);
+    };
+    try {
+      const done = await counted();
+      expect(done).toBeLessThan(ACCOUNTS_PER_HOUR - 1);
+      // Creating 30 real accounts would be slow, so the log is filled with made-up lines of the test administrator: one as
+      // the page "Students" writes it, which must not count, and lines of this page up to one below the limit.
+      await line("Role: student.");
+      for (let n = done + 1; n < ACCOUNTS_PER_HOUR; n++) await line(accountCreatedDetail("technician"));
+      expect(await counted()).toBe(ACCOUNTS_PER_HOUR - 1);
+
+      // The last account within the limit is a real one. Its own line carries the mark and is counted.
+      const last = newWarden(`limit-${Date.now().toString(36)}`);
+      const created = await call("/api/users", { method: "POST", cookie: cookie.admin, body: last });
+      expect(created.status).toBe(201);
+      createdUserIds.push(created.data.user.id);
+      expect(await counted()).toBe(ACCOUNTS_PER_HOUR);
+
+      const body = newWarden(`over-${Date.now().toString(36)}`);
+      const over = await call("/api/users", { method: "POST", cookie: cookie.admin, body });
+      expect(over.status).toBe(429);
+      expect(over.data.error).toBe("At most 30 accounts can be created on this page in one hour. Please try again later.");
+      expect(await accountsWithEmail(body.email)).toBe(0);
+      expect(await counted()).toBe(ACCOUNTS_PER_HOUR);
+      const refused = (await tablesDB.listRows({ ...events, queries: [Query.equal("type", "rate-limited"), Query.equal("targetType", "account"), Query.greaterThan("createdAt", RUN_STARTED), Query.limit(10)] })).rows;
+      expect(refused).toHaveLength(1);
+      expect(refused[0]).toMatchObject({ outcome: "refused", actorId: "test-admin", actorRole: "admin", detail: "Hourly limit of 30 new accounts reached." });
+    } finally {
+      // The made-up lines are removed at once, so that nothing after this test is refused because of them.
+      for (const id of madeUp) await tablesDB.deleteRow({ ...events, rowId: id }).catch(() => {});
+    }
   });
 });
 

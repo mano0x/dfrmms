@@ -2139,3 +2139,27 @@ shared passwords and to replace the server key.
 - Decide whether the limit for new accounts is added.
 - The estimates in section 3 are the AI's own; the thesis should call
   them estimates.
+
+## 2026-12-06: the unfinished list, step 3, the one fix (a limit for new accounts)
+
+**What the author asked for:** asked "Add a limit of 30 new accounts an
+hour on the Users page?", the author answered "Yes, add it".
+
+**What the AI did**
+
+- It wrote the rule (30 accounts an hour for one administrator), the check
+  in the address that creates accounts, six unit tests and one server
+  test.
+- It chose how the count works: lines of the security event log that start
+  with a fixed mark, so that students added on the page "Students" do not
+  use up the limit. The author did not choose this; it is decision D92.
+- It ran the unit tests (1090 of 1090) and four server test files (105 of
+  105 tests) with test accounts. It did not run the other 28 server test
+  files again.
+
+**What the author has to check**
+
+- Whether 30 an hour is enough for a real office.
+- The limit is on the development branch only. The public address does
+  not have it until the author says so.
+- The message of the refusal is in English only.

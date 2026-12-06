@@ -161,6 +161,8 @@ export const SETTINGS = {
 
   /** Students all administrators together can add in any 60 minutes. Far above normal use; it stops a runaway script or a stolen session. */
   studentsAddedPerHour: 300,
+  /** Accounts one administrator can create on the page "Users" in any 60 minutes. Students added on the page "Students" are counted by the limit above, not by this one. */
+  accountsPerHour: 30,
   /** Staff notes one administrator can add in any 60 minutes. */
   staffNotesPerHour: 120,
   /** How often one administrator can look at students' telephone and emergency contact in any 60 minutes. Every look is logged; this stops reading them all in one go. */

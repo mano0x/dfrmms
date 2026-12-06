@@ -219,6 +219,23 @@ numbers are far above normal use. They stop a runaway script or a stolen
 session; the third also stops one person from reading everybody's telephone
 number in one go. A refusal is written to the security event log.
 
+**The page "Users" (D92, 2026-12-06).** One administrator can create at most
+30 accounts there in any 60 minutes (`lib/account-limit.ts`, setting
+`accountsPerHour`). This count is not read from stored profiles but from the
+security event log: every account created on that page writes an "Account
+created" line whose detail starts with "Added on the page Users.", and the
+server counts the lines of the asking administrator that start so. A student
+added on the page "Students" writes the line without that beginning, so the
+students of this section do not use up the limit of the page "Users". The
+count and the new account run under a lock row for each administrator
+(`oneAtATime`), so two requests at the same moment cannot both pass. The
+31st is answered with 429 and written to the log as "rate-limited"; no
+account is created. Tests: 6 unit tests (`tests/unit/account-limit.test.ts`)
+and one server test (`tests/api/roles.test.ts`, named "SEC-13"). Two things
+this limit does not do: a line that the log could not store is not counted,
+and an administrator who is refused here can still add students on the page
+"Students", up to that page's own limit.
+
 ## 10. Who may do what
 
 | | Student | Technician | Warden | Administrator |
