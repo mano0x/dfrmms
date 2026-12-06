@@ -2110,3 +2110,32 @@ test student.
   dormitory": the thesis must say that these values are not real.
 - Whether the two made-up addresses and the floors of the six rooms may be
   written into the live database.
+
+## 2026-12-06: the unfinished list, step 2 finished and step 3 (security)
+
+**What the author asked for:** asked "Write the 2 addresses and 6 room
+floors to the live project?", the author answered "Yes, write them". Then
+step 3: for the five security requirements that are partly met, say what
+is missing, how long a fix takes and what could break; fix only what is
+small and safe, each with the author's word; give steps to change the
+shared passwords and to replace the server key.
+
+**What the AI did**
+
+- It wrote the two made-up addresses and the six floors through the
+  application's own routes, as the test administrator, and read them
+  back. Nothing else in the database changed.
+- It read the code of the five requirements and wrote section 3 of
+  `docs/limitations.md`. It fixed nothing.
+- It wrote a small script that gives all 14 test accounts a new random
+  password at once, with five unit tests. It ran the script only in the
+  mode that changes nothing.
+- It wrote the steps for the passwords and for the server key. It typed
+  no password and saw no key.
+
+**What the author has to check**
+
+- Change the shared passwords and replace the server key, by the steps.
+- Decide whether the limit for new accounts is added.
+- The estimates in section 3 are the AI's own; the thesis should call
+  them estimates.

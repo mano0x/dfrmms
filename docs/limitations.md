@@ -11,7 +11,7 @@ the conclusions.
 "Not verified" means: the part is built, but nobody has shown that it works
 in that situation. It does not mean that the part is broken.
 
-The file grows in four steps. Steps 1 and 2 are written.
+The file grows in four steps. Steps 1, 2 and 3 are written.
 
 ## 1. What was checked, and what is not verified
 
@@ -88,3 +88,23 @@ Left empty on purpose, because only a real dormitory can fill them in:
   how to make a request.
 - Dormitory rules, deposits, bank details and guest rules are not in the
   system.
+
+## 3. Security requirements that are only partly met
+
+Five security requirements are marked "Partly" in `docs/requirements.md`.
+For each one: what is built, what is missing, and why it is not fixed now.
+The times are the developer's estimates.
+
+| Requirement | What is built | What is missing | Why it is not fixed now |
+|---|---|---|---|
+| **SEC-02** Protection against password guessing | After 5 wrong passwords within 15 minutes, sign-in with that e-mail address is blocked for 15 minutes. Wrong and blocked attempts are written to the security event log. The answer never says whether an address has an account | The count is kept for each e-mail address only. (1) Somebody who knows a person's address can keep that person locked out by typing wrong passwords. (2) There is no limit for one network address, so one computer can try many addresses | The fix changes the sign-in, the one part every user depends on. Estimate: 4 to 6 hours with tests. What could break: a limit for one network address can lock out a whole dormitory, because the residents of one building often share one address; a mistake in the sign-in locks out everybody |
+| **SEC-09** Content security policy without inline scripts | The security headers are set. Scripts, styles, pictures and connections are allowed from the application's own address only. The site cannot be shown inside another site. There is no script, font or analytics of a third party | The policy still allows inline scripts and inline styles. If an attacker managed to put a script into a page, this policy would not stop it | The fix gives every page a fresh random value for its scripts, and then every page is built on the server for each request. Estimate: half a day to one day, and then all 36 pages must be opened and checked. What could break: pages that stay empty, and slower pages. The application never shows HTML that a user typed, so this gap is a second line of defence, not the first |
+| **SEC-13** Limits on every address that creates something | Limits exist for fault reports, photos, visit codes, messages, "Me too", neighbour notices, donations, office notices, requests, rooms and stays, students, staff notes, looks at contact details, cleaning, payments and exports | Creating an account on the page "Users" has no limit (administrators only). The request for a password-reset e-mail has no limit of its own; it relies on the limit of the database service, which was not checked | A limit for new accounts is a small change (estimate: one and a half hours with tests); on 6 December it waited for the author's word. A limit of our own for the reset request would need a place to count requests of visitors who are not signed in; it is left to the database service |
+| **SEC-17** Privacy | Answers hold only what the viewer needs. The data is stored in the European Union (Frankfurt). A draft of the privacy notice is at `/privacy`. `docs/personal-data.md` lists the personal data of every part | The notice is a draft that no lawyer has read, and three of its parts are empty. Nothing is deleted after a time, because no retention periods are decided. A person's data cannot be erased on request: an account can only be suspended, and "remove" only sets a mark. There is no export of one person's data | It needs decisions that only the organisation running a dormitory can make: who is responsible, and how long each kind of data is kept. Deleting cannot be undone, so it must not be built on a guess. Estimate: several days |
+| **SEC-16 and FR-04** Closing an account | An administrator suspends a student: sign-in is blocked and every session ends. A password typed by an administrator must be changed at the first sign-in, for every role | A technician, a warden, a cleaner or an administrator cannot be suspended in the application. An administrator cannot edit a staff profile or start a password reset for somebody else there | Estimate: 3 to 5 hours with pages in two languages and tests. What could break: an administrator could lock out the last administrator; the jobs of a suspended technician would stay with that technician. What can be done today: mark the person as "on leave", so that no new work arrives, and block the account in the console of the database service (this was not tried for a staff account) |
+
+Test accounts: the live project holds 14 test accounts for the server
+tests, one of them an administrator. They share one password, which is
+kept outside the repository; `npm run appwrite:test-password:write`
+replaces it on all of them at once. They must be removed before real
+people use the system.

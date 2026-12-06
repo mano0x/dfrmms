@@ -15,6 +15,8 @@
     "appwrite:check": "node --env-file=.env.local scripts/appwrite-setup.mjs --check",
     "appwrite:verify": "node --env-file=.env.local scripts/appwrite-verify.mjs",
     "appwrite:test-users": "node --env-file=.env.local scripts/appwrite-test-users.mjs",
+    "appwrite:test-password": "node --env-file=.env.local scripts/test-users-password.mjs",
+    "appwrite:test-password:write": "node --env-file=.env.local scripts/test-users-password.mjs --write",
     "seed:demo": "node --env-file=.env.local scripts/seed-demo.mjs",
     "beds:create": "node --env-file=.env.local scripts/beds-create.mjs",
     "reference:dry": "node --env-file=.env.local scripts/reference-migrate.mjs",
