@@ -1943,3 +1943,44 @@ every section please make it submision ready".
 - Have a Lithuanian reader check the Santrauka.
 - Make the declaration on the use of AI (appendix 4) true and complete,
   and sign it.
+
+## 2026-12-06: the thesis brought into line with the guidelines of 2026
+
+**What the author asked for:** the author gave the AI the faculty's
+methodological guidelines of 2026 ("this is the guideline").
+
+**What the AI did**
+
+- The AI compared the thesis with the guidelines point by point and
+  rebuilt it. The entry above describes the first version; this entry
+  replaces its statements about structure, layout and page count.
+- New order: one title page, contents, lists of tables, figures and
+  abbreviations, the abstract in Lithuanian and in English (one page
+  each), introduction, four chapters, conclusions and recommendations,
+  references, appendices.
+- The technical task became a specification (chapter 2) that follows the
+  template of the guidelines. Testing and evaluation became a chapter of
+  their own (chapter 4). No fact about the system was changed.
+- The AI wrote new text for these parts: acceptance criteria, risks, the
+  key mechanisms and their place in the code, third-party components, the
+  code produced with an AI tool, and a paragraph on the use of AI in the
+  introduction. It checked each statement about the code in the
+  repository before writing it.
+- Captions of tables and figures, headings, the contents and the lists
+  follow the layout of the guidelines. Two screenshots were taken out.
+- Appendix 4 is now the faculty's declaration form on the use of AI. The
+  AI filled it in as a draft from this log.
+- Result: 73 pages, of which 52 from the introduction to the
+  conclusions; 29 tables, 17 figures, 53 references.
+
+**What the author must do before handing in**
+
+- Everything in the list above still holds, except two points: the
+  comparison with the guidelines of 2026 is done, and chapter 2 is a
+  specification, to be agreed with the supervisor.
+- Check the state code of the study programme. The guidelines show two
+  different codes in their own examples.
+- In appendix 4, complete the column on how each result was checked and
+  the part on the author's own contribution, then date and sign it.
+- Keep the key prompts and outputs of the AI until the defence, as the
+  declaration promises.
