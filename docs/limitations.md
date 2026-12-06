@@ -1,7 +1,10 @@
 # Limitations of DFRMMS
 
-State: 6 December 2026. The checks of section 1 were made on code version
-`8d2cada`, the version on the public address.
+State: 6 December 2026, evening. The public address runs the code of
+version `f9837af`. The checks of section 1 were made on version `8d2cada`,
+which was on the public address until that evening, except the last full
+run of the server tests, which was made on `e58f0fc`. Between `e58f0fc`
+and `f9837af` only documents and the titles of six unit tests changed.
 
 This file says, in simple words, what was **not** shown to work, which
 values are **not** real, and what the system does **not** do. It is written
@@ -171,4 +174,4 @@ is sent by the database service, not by the application.
 | Backup and restore (NFR-08) | A script that exports every table is written and unit-tested (`npm run backup:export`). It was not run. Restore is not built | The export waits for the author's word. A restore needs a second, empty project to write into |
 | One server test can fail by chance | The test of the neighbour notices named in section 1.1 looks for the digits "204" in the whole answer of the server, also in the random ID of a row. When an ID holds these digits, the test fails although nothing is wrong. This happened once, on 6 December 2026 | The test was not changed after the last full run, so that the tested version is the published one. The repair is small: look at every field but the ID |
 | Acceptance by the author | For the pages built since 1 December 2026 the author's acceptance is not on record. On 6 December 2026 the author got one list of the 25 pages to open | Only the author can look at the pages and accept them |
-| The version on the public address | The public address runs version `8d2cada`. The changes made later on 6 December 2026 are on the development branch only: the mark "NOT CONFIRMED" in place of "SAMPLE" in the settings file, the script for the password of the test accounts, and the limit of 30 new accounts an hour (section 3) | The public address changes only with the author's word |
+| The version on the public address after the last change | Since 6 December 2026, 15:26 UTC, the public address runs the code of version `f9837af`, with the author's word. It holds the changes of that day: the mark "NOT CONFIRMED" in place of "SAMPLE" in the settings file, the script for the password of the test accounts, and the limit of 30 new accounts an hour (section 3). After the change the public address was checked from outside only, with the same read-only requests to 22 addresses as before it: the health address, the pages without sign-in, the forwarding of a visitor to the first screen and the refusal of a visitor by the server. Nothing differed. The first screen was opened in a browser and shows the sign-in box | Nobody signed in on the public address after the change. The AI assistant types no password there (section 1.2, line 1) |

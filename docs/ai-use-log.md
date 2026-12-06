@@ -2189,3 +2189,29 @@ that are English only, and write the rest into `docs/limitations.md`.
 - Whether the work on the development branch goes to the public address.
 - The thesis must use the new number FR-BED-15 if it names that
   requirement.
+
+## 2026-12-06: the last full test run and the go-live
+
+**What the author asked for:** asked "Put the branch on the live site,
+after one more full run of the server tests?", the author answered "Yes,
+test and go live". After the run the AI asked again with the numbers; the
+author answered "Yes, go live" and, for one log line that a test left
+behind, "Yes, remove it".
+
+**What the AI did**
+
+- It ran all 680 server tests. 678 passed and 2 failed. It read both
+  failures, found a cause outside the system for each, and ran the two
+  files again: 51 of 51 passed.
+- It did not go live on its own after the failures. It showed the author
+  the numbers first.
+- It removed the one log line with the author's word and read the counts
+  back.
+- It moved the main branch to the tested version and checked the public
+  address from outside, before and after, without signing in.
+
+**What the author has to check**
+
+- Sign in on the public address and open a page of each role.
+- The thesis must say "678 of 680 in the full run, the rest in a second
+  run", not "all tests passed in one run", for the final version.

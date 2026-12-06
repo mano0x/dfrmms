@@ -16,8 +16,9 @@ States:
 code on 2026-11-21. When a module starts, each of its requirements is checked
 again against the code before work begins.
 
-**State of this file: 6 December 2026.** The version on the public address
-is `8d2cada`. What was not shown to work, which values no dormitory
+**State of this file: 6 December 2026.** The public address runs the code of
+version `f9837af` (since 2026-12-06, 15:26 UTC; commits after it change
+documents only). What was not shown to work, which values no dormitory
 confirmed and what is not built is collected in `docs/limitations.md`.
 
 **Language.** Wherever a row says "English and Lithuanian" or "both
