@@ -2044,3 +2044,34 @@ live site now?", the author answered "Yes, go live".
 
 - Sign in on the live site with an own account and look at the pages,
   above all the payments page and the report form.
+
+## 2026-12-06: the unfinished list, step 1 (verify)
+
+**What the author asked for:** to finish the list "Built but not finished"
+of the status report in four steps, with no new features, and to write
+everything that cannot be finished into one file, `docs/limitations.md`.
+Step 1: run all server tests once; check cleaning, statistics, staff, the
+daily job and the browsers with test accounts only; write what cannot be
+checked as "not verified".
+
+**What the AI did**
+
+- It ran all server tests in one run on the author's computer, with test
+  accounts: 679 of 679 in 32 files passed. Before and after the run it
+  counted the rows of every table; the numbers were the same.
+- It read from the security event log that the daily job ran on the live
+  site every night from 1 to 6 December.
+- It opened 31 pages of the five roles in Chrome and in Edge, at a wide
+  and at a phone-sized screen, signed in as test accounts, and pressed
+  nothing.
+- It wrote `docs/limitations.md` with what was checked and twelve points
+  that are not verified, each with the reason.
+- It did not sign in on the live site and changed no code and no data.
+
+**What the author has to check**
+
+- Sign in on the live site as the test student, technician, warden and
+  cleaner and look at the pages. The AI gave the steps.
+- That the twelve "not verified" points are said in the thesis as they
+  are: Chrome and Edge are one engine, not two; no phone, no Firefox, no
+  Safari, no measurement of speed, no test with residents.
