@@ -2163,3 +2163,29 @@ hour on the Users page?", the author answered "Yes, add it".
 - The limit is on the development branch only. The public address does
   not have it until the author says so.
 - The message of the refusal is in English only.
+
+## 2026-12-06: the unfinished list, step 4 (loose ends)
+
+**What the author asked for:** bring the progress file and the requirements
+file up to date, check that the tester's e-mail address is out of the
+public documents, put the missing document commits on the main branch, mark
+the Lithuanian text as a draft wherever it is described, list the pages
+that are English only, and write the rest into `docs/limitations.md`.
+
+**What the AI did**
+
+- It corrected both files against the facts of 6 December and changed no
+  code.
+- It searched the code of every page for English words and wrote the list
+  of English-only pages. It did not read the pages one by one in
+  Lithuanian.
+- It found that two requirements carried the same number (FR-BED-12) and
+  gave the older one the number FR-BED-15.
+- It wrote sections 4 and 5 of `docs/limitations.md`.
+
+**What the author has to check**
+
+- The list of English-only pages, by choosing Lithuanian and opening them.
+- Whether the work on the development branch goes to the public address.
+- The thesis must use the new number FR-BED-15 if it names that
+  requirement.

@@ -1,7 +1,9 @@
 # Rooms and beds
 
 Thesis material for Phase 2 of the upgrade (`docs/dfrmms-upgrade.md`) on the
-branch `dfrmms-upgrade`: requirements FR-BED-01 to FR-BED-12. Everything
+branch `dfrmms-upgrade`: requirements FR-BED-01 to FR-BED-11 and FR-BED-15
+(the script that creates the beds; until 2026-12-06 it carried the number
+FR-BED-12, which names the second language of the page, section 11). Everything
 under a heading exists in the code. Section 9 says exactly which tests were
 run and what was not tested.
 
@@ -87,7 +89,7 @@ the first n letters. Nobody types a bed in.
 - The rooms that existed before this phase get their beds from a one-time
   script, `npm run beds:create`. It is a dry run unless the command names
   the project, it only creates beds that are missing, and it gives no
-  resident a bed (FR-BED-12).
+  resident a bed (FR-BED-15; until 2026-12-06 numbered FR-BED-12).
 
 ## 4. Free, occupied, blocked (FR-BED-02 to FR-BED-05)
 
@@ -306,7 +308,9 @@ are in `docs/later.md`.
   made from old room numbers were written in English in the page itself.
   All their words are now in the two language files (70 texts), and the
   page reads none of them directly. The kinds of fault and the names of
-  shared areas are now said in the reader's language too.
+  shared areas are now said in the reader's language too. The Lithuanian
+  text is an unchecked draft written by the AI assistant; no native speaker
+  has read it (D44).
 - **A question on the page (FR-BED-13).** Cancelling a coming stay used
   the browser's own box, in English. It now asks on the page, like every
   other change: the button opens the question, and only "Yes, cancel it"

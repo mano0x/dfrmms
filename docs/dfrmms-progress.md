@@ -11,6 +11,24 @@ every decision is in its section 3 (D1 to D62). **The owner's prototype of
 the administrator's pages is in `docs/prototype/admin` (kept on the owner's
 computer, not in git): look at the picture of a page before building it.**
 
+**Status on 2026-12-06 (the newest; the paragraph below is kept as it was
+written).** Everything in "The order" and in "Fast mode" below is built.
+The live site runs `main` at `8d2cada` since 2026-12-06, with the owner's
+word ("Yes, go live"). The branch `dfrmms-upgrade` holds the work of the
+owner's order in four steps of 2026-12-06 (finish the list "Built but not
+finished"): the mark "NOT CONFIRMED" in place of "SAMPLE" in the settings
+file, a script for the password of the test accounts, a limit of 30 new
+accounts an hour on the page "Users" (D92), and documents. That work is
+**not** on the live site; it waits for the owner's word. Tests: `npm test`
+1090 of 1090 in 51 files (2026-12-06); all server tests, 679 of 679 in 32
+files in one run, on 2026-12-06 at `8d2cada`; after the later changes only
+four server test files were run again (105 of 105). **Open:** the boxes
+"The owner looked at the pages" below and the headings of Phases 5 and 7
+stay unticked, because the owner's acceptance is not on record; a list of
+the 25 pages to open was given to the owner on 2026-12-06. What was not
+shown to work, which values no dormitory confirmed and what is not built
+is collected in `docs/limitations.md`.
+
 Status on 2026-11-29: the order is set and U8 is approved. **Phase 1 is
 written** (the owner said "OK Phase 1" on 2026-11-29); unit tests, lint,
 type-check and build pass. The database additions are made and the test
@@ -251,8 +269,10 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
   2026-12-01 and made the same day with the owner's word ("Database and
   merge, no tests"); read back (284 present, 0 missing; no existing report
   changed).
-- [ ] Server tests run. **Not run:** the owner chose to update the live
-  site without them.
+- [x] Server tests run. Not run at the time: the owner chose to update the
+  live site without them. **Run later:** the file of this step is part of
+  the full runs of 2026-12-04 (all 664 tests passed, across three runs)
+  and of 2026-12-06 (679 of 679 in one run).
 - [ ] The pages tried with a real test report. Not done; only one
   read-only look at the box of messages.
 - [ ] The owner looked at the pages.
@@ -306,11 +326,12 @@ Plan: see "Plan for Phase 4" below. **Accepted by the owner on 2026-12-01
   them"); read back (295 present, 0 missing; no existing report changed).
 - [x] Server tests of this step run on 2026-12-01: 14 of 14 (in one run
   with the file of Step C, 33 of 33).
-- [ ] The other server tests: Step B's file (22 tests) has never been run,
+- [x] The other server tests: Step B's file (22 tests) has never been run,
   and the seventeen older files have not been run since Step A.
   **Later on 2026-12-01 (Phase 5, Step B1): Step B's file ran, 22 of 22,
-  and seven of the older files ran and passed.** Thirteen files have still
-  not been run since Step A.
+  and seven of the older files ran and passed.** Thirteen files had still
+  not been run since Step A. **2026-12-06: all 32 files ran in one run,
+  679 of 679.**
 - [ ] The owner looked at the pages of Steps A to D.
 
 With Step D all four steps of the plan for Phase 4 are written, in the
@@ -470,11 +491,13 @@ the statistics of B6; the monthly summary without names (FR-UX-15).
 ### [ ] 7. Documents for what exists
 
 - [ ] Threat model (`docs/threat-model.md`).
-- [ ] Privacy notice. *(2026-12-05: a draft is at `/privacy`, on the
-  branch. Three sections are marked SAMPLE and nobody with legal knowledge
-  has read it, so the box stays empty. `docs/public-pages.md`)*
+- [ ] Privacy notice. *(2026-12-05: a draft is at `/privacy`; on the live
+  site since 2026-12-06. Three sections say "Not entered yet" or "Not
+  decided yet" (until 2026-12-06 they were marked SAMPLE) and nobody with
+  legal knowledge has read it, so the box stays empty.
+  `docs/public-pages.md`)*
 - [ ] User guide for each role. *(2026-12-05: a first version is at
-  `/manual`, on the branch: one part for each role, text only, no
+  `/manual`, on the live site since 2026-12-06: one part for each role, text only, no
   pictures. The owner has not yet read the steps against the pages, so the
   box stays empty. `docs/public-pages.md`)*
 
@@ -700,7 +723,7 @@ decision D81; `docs/office-notices.md`; left out: `docs/later.md`.
 06; decision D85; `docs/payments.md`; left out: `docs/later.md`.
 
 - [x] Rent per room type and the due day in the settings file, as SAMPLE
-  amounts.
+  amounts. *(Since 2026-12-06 the mark is NOT CONFIRMED, D91.)*
 - [x] "Create charges": one charge per student per month; never twice.
 - [x] The page "Payments": a month, four sums, "Rent by student",
   "Monthly rent per room type".
@@ -714,12 +737,18 @@ decision D81; `docs/office-notices.md`; left out: `docs/later.md`.
   present, 0 missing).
 - [x] Server tests at the end of the section (7 of 7, see the log below).
 - [x] The administrator's page seen in a browser. Not seen: the
-  student's page.
-- [ ] Real rents in the settings file (the owner's).
+  student's page. *(The student's page was seen on 2026-12-06 with a test
+  student; see the log.)*
+- [ ] Real rents in the settings file (the owner's). *(2026-12-06, D91: no
+  dormitory took part. The amounts are the developer's choice, marked NOT
+  CONFIRMED and listed in `docs/limitations.md`, section 2. The box stays
+  empty.)*
 - [x] On the live site since 2026-12-02 (`main` at `b6fa452`), with the owner's word ("Everything, nothing hidden").
 
 **All eight sections of the owner's order of 2026-12-01 are built.** All
-of them are on the live site since 2026-12-02 (`main` at `b6fa452`). The owner's approval of each section is not on record.
+of them are on the live site since 2026-12-02 (`main` at `b6fa452`). The owner's approval of each section is not on record. Since 2026-12-06
+`main` is at `8d2cada`; a list of the pages to look at was given to the
+owner on that day.
 
 ## Plan for Phase 5
 
@@ -1083,3 +1112,4 @@ is its own step.
 | 2026-12-06 | The owner, asked "Write the 2 addresses and 6 room floors to the live project 6afa1cbf000cec97cead?": "Yes, write them" | **Written to the live database, 8 changes, through the application's own routes as the test administrator:** the address of Dormitory A is "Taikos pr. 12, Kaunas" and of Dormitory B "Taikos pr. 14, Kaunas" (made up; before: "VU KNF DORMITORY A" and "B"); the rooms 001, 204, 310 and 412 of Dormitory A have the floors 0, 2, 3 and 4, the rooms 117 and 306 B of Dormitory B the floors 1 and 3; none of the six carries "To check" any more. **Read back** from the server and from the database: all eight stored; type "Double Space", 2 places, 2 beds and the stays of each room unchanged. Of the 28 tables only the security event log grew, from 152 lines in the morning to 174: 8 lines for these changes and 14 for sign-ins and sign-outs of test accounts during today's checks. The first try failed before anything was written, because the local server had stopped; it was started again. `docs/limitations.md` and D91 say that the values are written |
 | 2026-12-06 | The owner's order in four steps, **Step 3, security requirements that are partly met**: "For each of the five, tell me in simple words: what is missing, how long a fix takes, and what could break. Fix only what is small and safe, and only after my OK for each one" | **Read in the code** for SEC-02, SEC-09, SEC-13, SEC-17 and SEC-16 with FR-04, and written as section 3 of `docs/limitations.md`: what is built, what is missing, the estimate, what could break. Four are not small: the sign-in block (per e-mail address only), the content policy (inline scripts allowed), privacy (no retention, no erasure) and closing a staff account. One part is small: a limit for new accounts on the page "Users"; **nothing was fixed**, it waits for the owner's word. **New, for the owner's instructions:** `scripts/test-users-password.mjs` with `npm run appwrite:test-password` (shows the 14 test accounts, changes nothing) and `npm run appwrite:test-password:write` (new random password on all of them, sessions ended, `.env.local` updated, password never shown); 5 new unit tests. The assistant ran only the first command. `npm test`: **1084 of 1084 in 50 files**; type check and lint clean. The owner got the steps to change the shared passwords and to replace the server key; the owner does both personally |
 | 2026-12-06 | The owner, asked "Add a limit of 30 new accounts an hour on the Users page?": "Yes, add it" (Step 3, the one small fix) | **Built (D92, SEC-13):** `lib/account-limit.ts`, the setting `accountsPerHour` (30) and the check in `POST /api/users`. One administrator can create 30 accounts in any 60 minutes on the page "Users"; the 31st is answered with 429, written to the log as "rate-limited", and no account is created. The count is read from the security event log: the "Account created" line of this page now starts with "Added on the page Users.", so students added on the page "Students" do not use up the limit. The count and the new account run under a lock row for each administrator. **No database change.** **Tests run:** `npx tsc --noEmit` and `npm run lint` clean; `npm test`: **1090 of 1090 in 51 files** (6 new); `npm run test:api -- tests/api/roles.test.ts`: **27 of 27** (1 new, "SEC-13"); `npm run test:api -- tests/api/auth.test.ts tests/api/accommodation.test.ts tests/api/events.test.ts`: **78 of 78 in 3 files** (the three other files that create accounts on this address). Both runs used test accounts only, on project `6afa1cbf000cec97cead`; the clean-up found nothing left behind, and each of the 28 tables had the same number of rows after the runs as before (security events 174, users 23). The other 28 server test files were **not** run again after this change. **Not done:** a limit of our own for the request of a password-reset e-mail, so SEC-13 stays "Partly". On the branch only: the live site is still `8d2cada`, without this limit, until the owner's word |
+| 2026-12-06 | The owner's order in four steps, **Step 4, loose ends** ("Yes, start Step 4"): bring the progress file and the requirements file up to date; take the tester's e-mail address out of the two public documents; put the two missing document commits on `main`; mark the Lithuanian text as a draft wherever it is described and list the pages that are English only; write the rest into `docs/limitations.md` | **Progress file:** a status paragraph of 2026-12-06 at the top; two boxes about server tests ticked (all 32 files ran in one run on 2026-12-06); the notes on the privacy notice, the user guide, the rents and the student's page "Payments" corrected. **Requirements file:** a line on its state and one on language at the top; FR-02, FR-04 (was "To build"; part of it exists for students since Phase 3), FR-28 (the daily job runs every night on the live site; a daily message about overdue reports is not built), FR-UX-04, NFR-09, NFR-01 to NFR-04, SEC-02, SEC-09 and FR-UX-14 brought up to date; seven rows that name Lithuanian now say "unchecked draft". **A mistake in the numbering found and corrected:** two rows carried the number FR-BED-12; the older one (the script that creates the beds) is now FR-BED-15. **Tester's address:** no tracked file holds it (`git grep`, 0 files; it was taken out of both documents on 2026-12-04). **The two document commits** (`39b04a8`, `a045c0a`) are on `main` since the owner's "Yes, go live" of 2026-12-06 (checked with `git merge-base --is-ancestor`). **Language:** a search through the code of every page: nine pages are English only or almost so, and everything the server writes is English only; the list is section 4 of `docs/limitations.md`. **Limitations file:** new sections 4 (language) and 5 (password reset by e-mail not proven, no separate database for tests, the script for demo data never run with the write flag, the photo before and after a repair not built, backup not run and restore not built, the owner's acceptance not on record, what is on the branch only). **No code changed in this step.** `npm test`: **1090 of 1090 in 51 files**; type check and lint clean. The status report with its part on risks stays outside the repository |

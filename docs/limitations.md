@@ -1,7 +1,7 @@
 # Limitations of DFRMMS
 
-State: 6 December 2026. Code version `8d2cada`, the version on the public
-address.
+State: 6 December 2026. The checks of section 1 were made on code version
+`8d2cada`, the version on the public address.
 
 This file says, in simple words, what was **not** shown to work, which
 values are **not** real, and what the system does **not** do. It is written
@@ -11,7 +11,10 @@ the conclusions.
 "Not verified" means: the part is built, but nobody has shown that it works
 in that situation. It does not mean that the part is broken.
 
-The file grows in four steps. Steps 1, 2 and 3 are written.
+The file has five sections: what was checked and what is not verified (1),
+the values that no dormitory confirmed (2), the security requirements that
+are only partly met (3), language (4), and other parts that are not
+finished or not proven (5).
 
 ## 1. What was checked, and what is not verified
 
@@ -108,3 +111,62 @@ tests, one of them an administrator. They share one password, which is
 kept outside the repository; `npm run appwrite:test-password:write`
 replaces it on all of them at once. They must be removed before real
 people use the system.
+
+## 4. Language
+
+The interface has two languages, English and Lithuanian. Each language file
+holds 1,780 texts.
+
+**The Lithuanian text is a draft.** The AI assistant wrote it. No native
+speaker has read it. When Lithuanian is chosen, every page says so in
+Lithuanian. The thesis must not call it a finished translation.
+
+**Pages that are English only.** These pages do not take their words from
+the language files. They show English also when Lithuanian is chosen.
+
+| Page | Who uses it | Address |
+|---|---|---|
+| Security events | Administrator | `/admin/events` |
+| Neighbour notices (the office's view) | Administrator | `/admin/neighbour` |
+| Donations (the office's view) | Administrator | `/admin/free` |
+| Users | Administrator | `/admin/users`. Only the words for the warden and the cleaner are in both languages; everything else on the page is English |
+| Notifications | Every role | `/notifications` |
+| Neighbour notices | Student | `/student/neighbour` |
+| Donations | Student | `/student/free` |
+| Forgot password | Anybody, before signing in | `/forgot-password` |
+| Reset password | Anybody, before signing in | `/reset-password` |
+
+**English inside pages that are otherwise in both languages:**
+
+- the box "Emergency entry" in the reports queue;
+- the line "Response from the dormitory office" under a neighbour notice;
+- one tooltip in the timeline of a report, and the label "Remove photo"
+  that a screen reader reads out.
+
+**Everything the server writes is English only:**
+
+- every refusal and every error message, for example "At most 30 accounts
+  can be created on this page in one hour";
+- the titles and the texts of notifications, for example "You have been
+  given a room".
+
+How this list was made: by a search through the code of every page on
+6 December 2026. The search asked which pages take their words from the
+language files, and where English words are written directly into a page.
+The pages were not read one by one in Lithuanian, so a single English word
+in another page can have been missed.
+
+Not checked: the language of the e-mail for a password reset. That e-mail
+is sent by the database service, not by the application.
+
+## 5. Other parts that are not finished or not proven
+
+| Part | State | Why it stays so |
+|---|---|---|
+| Password reset by e-mail (FR-02) | The two pages and the request are built. Nobody has ever received the e-mail and followed its link. On 4 December 2026 the domain of the site had no mail record, so an address at that domain cannot receive mail | It needs a test account with a working mail address, and the mail settings of the database service. What works today for a student: an administrator sets a new starting password, and the student must change it at the first sign-in |
+| A separate database for tests | It does not exist. Every server test runs against the live database, with the 14 test accounts | A second project was never set up; its settings file does not exist. What follows from it: the test accounts show up in real lists (for example "Assign to" and "Staff"); a test file that stops half-way can leave rows behind (this happened on 2 and on 4 December 2026; the rows were found and removed); and a test with a large amount of made-up data is not possible (see NFR-01 in section 1.2) |
+| The script for demo data (`npm run seed:demo`) | Written and unit-tested. It was run once, on 29 November 2026, in the mode that only lists what it would create. It has never written anything | The author's rule: no demo data in the live project, and there is no other project. So the system has never been seen with many students, rooms and reports |
+| The technician's phone screen (FR-UX-14) | Built: the page "My jobs", the most urgent job first, large buttons. Not built: a photo before and after the repair (FR-16) | No new features were built after 4 December 2026 |
+| Backup and restore (NFR-08) | A script that exports every table is written and unit-tested (`npm run backup:export`). It was not run. Restore is not built | The export waits for the author's word. A restore needs a second, empty project to write into |
+| Acceptance by the author | For the pages built since 1 December 2026 the author's acceptance is not on record. On 6 December 2026 the author got one list of the 25 pages to open | Only the author can look at the pages and accept them |
+| The version on the public address | The public address runs version `8d2cada`. The changes made later on 6 December 2026 are on the development branch only: the mark "NOT CONFIRMED" in place of "SAMPLE" in the settings file, the script for the password of the test accounts, and the limit of 30 new accounts an hour (section 3) | The public address changes only with the author's word |
