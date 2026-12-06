@@ -288,8 +288,10 @@ Changed on purpose, with their tests:
   the version that is live until the merge.
 - There is no page for a resident to see their allocations yet; the route
   exists and the profile module (C1) will show them.
-- Room types and addresses are `SAMPLE` values until the real ones are
-  entered.
+- Room types and addresses are placeholder values until the real ones are
+  entered. Since 2026-12-06 a new install names them "Single", "Double",
+  "Triple" and "Address not entered yet", without the word SAMPLE (D90).
+  Rows that already exist are not changed by this.
 - No rent is attached to rooms or allocations yet (module D1).
 
 ## How it works in ten lines

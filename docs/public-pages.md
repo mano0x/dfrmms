@@ -53,9 +53,11 @@ code alone. What is left, and who has to do it, is in section 6.
   `docs/data-inventory.md`.
 - The page says at its top that it is a **draft** that no lawyer and no
   data protection officer has checked.
-- Three sections cannot be written by the system and are marked SAMPLE:
-  who is responsible, how long data is kept, how to make a request. A unit
-  test keeps the mark until they are filled in.
+- Three sections cannot be written by the system and begin with "Not
+  entered yet" or "Not decided yet": who is responsible, how long data is
+  kept, how to make a request. A unit test keeps that wording until they
+  are filled in. Until 2026-12-06 they were marked SAMPLE (changed by the
+  owner's order, D90).
 - It holds no legal wording: no legal basis, no article of a law, no
   period that was not decided.
 
@@ -77,7 +79,7 @@ code alone. What is left, and who has to do it, is in section 6.
 
 | File | Tests | What |
 |---|---|---|
-| `tests/unit/public-pages.test.ts` | 19 | Public addresses; text only, nothing from other websites; black, white and grey; 44 px; both languages; the landing part; the manual (parts, keys, words from the interface, every tab named, nothing invented); the privacy draft (draft mark, SAMPLE marks, sections, facts against the data inventory) |
+| `tests/unit/public-pages.test.ts` | 19 | Public addresses; text only, nothing from other websites; black, white and grey; 44 px; both languages; the landing part; the manual (parts, keys, words from the interface, every tab named, nothing invented); the privacy draft (draft mark, the "not entered yet" marks, sections, facts against the data inventory) |
 | `tests/unit/backup.test.ts` | 5 | Read-only; no password hash; paging; the folder and the ignore rule; what is printed |
 
 Run on 2026-12-05: `npm test`: **1040 of 1040 in 46 files**. Lint, type
@@ -102,7 +104,7 @@ Only the owner can do these:
    project for the tests first (the `tp:` commands exist since November).
 4. The mail record of the domain, so that password reset by e-mail works.
 5. A Lithuanian reader for all texts.
-6. The three SAMPLE sections of the privacy notice, and a check by somebody
+6. The three sections of the privacy notice that are not filled in, and a check by somebody
    who knows the law.
 7. The decision what to do about the public repository and its history.
 

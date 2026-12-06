@@ -1,6 +1,6 @@
 // Demo data for showing the site: a demo dormitory with two rooms, two demo
 // residents, a demo technician and a demo warden. All made up; every name
-// says SAMPLE or Demo, every address ends in @example.com, every ID starts
+// says Demo, every address ends in @example.com, every ID starts
 // with "seed-". The list itself is in lib/seed-plan.ts.
 //
 // THIS SCRIPT WRITES NOTHING UNLESS YOU NAME THE PROJECT.

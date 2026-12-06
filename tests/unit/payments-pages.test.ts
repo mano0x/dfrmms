@@ -131,9 +131,9 @@ describe("the two pages", () => {
     expect(board.match(/<th scope="col"/g)).toHaveLength(6 + 3); // the prices have a column for "Change" since 2026-12-05
     expect(board).toContain("<label htmlFor=\"payments-month\"");
     expect(board).toContain("<select id=\"payments-month\"");
-    // An amount nobody has set is said to be SAMPLE on the page itself: by a tag beside it and by a note under the table.
+    // An amount nobody has set says so on the page itself: by the tag "Default amount" beside it and by a note under the table. Changed on purpose on 2026-12-06 (D90): until then the tag and the note said SAMPLE.
     // Changed on purpose on 2026-12-05 (FR-PAY-07): the note is shown only while such an amount is left.
-    expect(en["payments.prices.sample"]).toMatch(/^Amounts marked SAMPLE are not real prices: nobody has set them yet\./);
+    for (const messages of [en, lt]) expect(messages["payments.prices.sample"] + messages["payments.prices.sampleTag"]).not.toMatch(/SAMPLE/); expect(en["payments.prices.sampleTag"]).toBe("Default amount"); expect(en["payments.prices.sample"]).toMatch(/^An amount marked "Default amount" comes from the settings of the system: nobody has set it on this page yet\./);
     expect(board).toContain("{board.rents.some((rent) => rent.sample) && <p");
     expect(board).toContain("{t(\"payments.prices.sample\")}");
     expect(board).toContain("{rent.sample && <span className=\"mt-0.5 block text-xs font-semibold text-ink\">{t(\"payments.prices.sampleTag\")}</span>}");
@@ -179,7 +179,7 @@ describe("the two pages", () => {
     const types = setup.slice(setup.indexOf("id: \"room_types\","), setup.indexOf("\n  },\n", setup.indexOf("id: \"room_types\",")));
     for (const column of ["whole(\"rentCents\")", "date(\"rentSetAt\")", "text(\"rentSetById\", 36)"]) expect(types, column).toContain(column);
     expect(SECURITY_EVENT_LABEL["rent-price-set"]).toBe("Monthly rent of a room type set");
-    // The page: a button for each room type, a question first, a field with a visible label, and the SAMPLE tag.
+    // The page: a button for each room type, a question first, a field with a visible label, and the tag of a default amount.
     expect(board).toContain("onClick={() => ask({ what: \"rent\", id: rent.id }, rent.cents === null || rent.sample ? \"\" : centsToText(rent.cents))}");
     expect(board).toContain("<label htmlFor=\"rent-amount\"");
     expect(board).toContain("if (!busy && typedCents !== null) saveRent(rent);");

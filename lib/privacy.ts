@@ -4,8 +4,8 @@
  * The notice is a draft that states facts of the system, taken from
  * docs/data-inventory.md. Three sections cannot be written by the system:
  * who is responsible, how long data is kept, and how to make a request.
- * Their texts start with "SAMPLE", and a unit test keeps it that way until
- * the organisation that runs the system fills them in.
+ * Their texts start with "Not entered yet" or "Not decided yet" (since
+ * 2026-12-06 no longer with "SAMPLE"), and a unit test keeps it that way.
  */
 import type { MessageKey } from "./messages/en";
 
@@ -25,5 +25,5 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
   { id: "rights", points: ["privacy.rights.body"] },
 ];
 
-/** The sections only the organisation can write. Until it does, their text is marked SAMPLE. */
+/** The sections only the organisation can write. Until it does, their text says that it is not entered or not decided yet. */
 export const PRIVACY_TO_FILL_IN: readonly string[] = ["who", "long", "rights"];

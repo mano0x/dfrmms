@@ -11,7 +11,7 @@ import { PublicPage } from "@/components/PublicPage";
  *
  * It is a DRAFT and says so at the top. It states what the system does. It
  * holds no legal wording: who is responsible, the periods and the way to
- * make a request are marked SAMPLE for the organisation to fill in.
+ * make a request are marked "not entered yet" for the organisation to fill in.
  */
 export default function PrivacyScreen() {
   const { t } = useWords();

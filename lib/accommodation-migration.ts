@@ -56,9 +56,9 @@ export type MigrationPlan = {
 
 /** Placeholder values for rooms the migration creates. An administrator corrects them afterwards. */
 export const SAMPLE_ROOM_TYPES = [
-  { id: "rt-single", name: "Single (SAMPLE)" },
-  { id: "rt-double", name: "Double (SAMPLE)" },
-  { id: "rt-triple", name: "Triple (SAMPLE)" },
+  { id: "rt-single", name: "Single" },
+  { id: "rt-double", name: "Double" },
+  { id: "rt-triple", name: "Triple" },
 ];
 export const MIGRATED_ROOM_TYPE_ID = "rt-double";
 export const MIGRATED_ROOM_CAPACITY = 2;

@@ -85,9 +85,11 @@ The three stored values are the same as before (`normal`, `urgent`,
 words changed: "Maintenance classification", "Routine", "Priority" are no
 longer on the student's page.
 
-- **The times are SAMPLE values.** They come from `responseHours` in the
-  settings file (1, 8 and 48 hours), which is listed there as not decided
-  by the owner. Each card says "(SAMPLE value)" until the owner decides.
+- **The times are values nobody has decided.** They come from
+  `responseHours` in the settings file (1, 8 and 48 hours), which is listed
+  there as not decided by the owner. Until 2026-12-06 each card said
+  "(SAMPLE value)"; by the owner's order (D90) a card now shows the time
+  without a mark.
 - **The examples are the assistant's wording**, not a rule of the
   dormitory. The office may see some of them differently.
 
@@ -200,7 +202,9 @@ the "Call" button was not pressed.
 
 ## 10. Limitations and not implemented
 
-- The times of the first reaction are SAMPLE values and are shown as such.
+- The times of the first reaction are values nobody has decided. Since
+  2026-12-06 the form no longer says so (the owner's order, D90): a
+  dormitory office must set its own times before real use.
 - The examples on the urgency cards are the assistant's wording.
 - Most students have no bed set, so "my bed area" is greyed out for them
   until the administrator sets the bed.

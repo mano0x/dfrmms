@@ -26,22 +26,22 @@ describe("the demo seed", () => {
   it("FR-SEED-01: the seed only creates; it never changes or deletes anything", () => {
     expect(script).not.toMatch(/deleteRow|updateRow|upsertRow|users\.delete|deleteTable|deleteColumn|updateEmail|updatePassword/);
   });
-  it("FR-SEED-01: every demo person is made up and says so: SAMPLE in the name, an address at example.com, an ID that starts with seed-", () => {
+  it("FR-SEED-01: every demo person is made up and says so: Demo in the name (not SAMPLE, since 2026-12-06, D90), an address at example.com, an ID that starts with seed-", () => {
     expect(SEED_ACCOUNTS.length).toBeGreaterThanOrEqual(4);
     for (const a of SEED_ACCOUNTS) {
       expect(a.id.startsWith(SEED_PREFIX), a.id).toBe(true);
       expect(a.email, a.id).toMatch(/^dfrmms\.seed\.[a-z0-9]+@example\.com$/);
-      expect(a.name, a.id).toMatch(/SAMPLE/);
+      expect(a.name, a.id).toMatch(/^Demo (?!.*SAMPLE)/);
       expect(ROLES).toContain(a.role);
     }
     expect(new Set(SEED_ACCOUNTS.map((a) => a.id)).size).toBe(SEED_ACCOUNTS.length);
     expect(new Set(SEED_ACCOUNTS.map((a) => a.email)).size).toBe(SEED_ACCOUNTS.length);
   });
-  it("FR-SEED-01: the demo dormitory, its room type and its rooms say SAMPLE and carry the seed prefix", () => {
+  it("FR-SEED-01: the demo dormitory, its room type and its rooms say Demo and carry the seed prefix", () => {
     for (const thing of [SEED_DORMITORY, SEED_ROOM_TYPE, ...SEED_ROOMS]) expect(thing.id.startsWith(SEED_PREFIX), thing.id).toBe(true);
-    expect(SEED_DORMITORY.name).toMatch(/SAMPLE/);
-    expect(SEED_DORMITORY.address).toMatch(/SAMPLE/);
-    expect(SEED_ROOM_TYPE.name).toMatch(/SAMPLE/);
+    expect(SEED_DORMITORY.name).toMatch(/^Demo (?!.*SAMPLE)/);
+    expect(SEED_DORMITORY.address).toMatch(/^Demo (?!.*SAMPLE)/);
+    expect(SEED_ROOM_TYPE.name).toMatch(/^Demo (?!.*SAMPLE)/);
   });
   it("FR-SEED-01: the seed creates no administrator", () => {
     expect(SEED_ACCOUNTS.some((a) => a.role === "admin")).toBe(false);

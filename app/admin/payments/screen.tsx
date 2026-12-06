@@ -340,7 +340,7 @@ export default function PaymentsScreen() {
                         <th scope="row" className={cx(td, "break-words text-left font-medium text-ink")}>{rent.roomType}</th>
                         <td className={cx(td, "text-right tabular-nums", rent.cents === null && "font-semibold text-ink")}>
                           {rent.cents === null ? t("payments.prices.none") : money(rent.cents)}
-                          {/* An amount nobody has set yet is the SAMPLE one of the settings file, and says so. */}
+                          {/* An amount nobody has set yet is the default one of the settings file, and says so ("Default amount"). */}
                           {rent.sample && <span className="mt-0.5 block text-xs font-semibold text-ink">{t("payments.prices.sampleTag")}</span>}
                         </td>
                         <td className={td}>

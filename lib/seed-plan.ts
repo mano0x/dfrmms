@@ -28,18 +28,18 @@ export type SeedAccount = {
   wardenOfDemoDormitory?: boolean;
 };
 
-export const SEED_DORMITORY = { id: "seed-dormitory", name: "SAMPLE Demo Dormitory", address: "SAMPLE address - replace with the real one" };
-export const SEED_ROOM_TYPE = { id: "seed-room-type", name: "SAMPLE double room" };
+export const SEED_DORMITORY = { id: "seed-dormitory", name: "Demo Dormitory", address: "Demo address - replace with the real one" };
+export const SEED_ROOM_TYPE = { id: "seed-room-type", name: "Demo double room" };
 export const SEED_ROOMS = [
   { id: "seed-room-101", number: "101", capacity: 2 },
   { id: "seed-room-102", number: "102", capacity: 2 },
 ];
 
 export const SEED_ACCOUNTS: SeedAccount[] = [
-  { id: "seed-student-1", email: "dfrmms.seed.student1@example.com", name: "Demo Student One (SAMPLE)", role: "student", roomNumber: "101" },
-  { id: "seed-student-2", email: "dfrmms.seed.student2@example.com", name: "Demo Student Two (SAMPLE)", role: "student", roomNumber: "102" },
-  { id: "seed-technician", email: "dfrmms.seed.technician@example.com", name: "Demo Technician (SAMPLE)", role: "technician", specialization: "SAMPLE: general repairs" },
-  { id: "seed-warden", email: "dfrmms.seed.warden@example.com", name: "Demo Warden (SAMPLE)", role: "warden", wardenOfDemoDormitory: true },
+  { id: "seed-student-1", email: "dfrmms.seed.student1@example.com", name: "Demo Student One", role: "student", roomNumber: "101" },
+  { id: "seed-student-2", email: "dfrmms.seed.student2@example.com", name: "Demo Student Two", role: "student", roomNumber: "102" },
+  { id: "seed-technician", email: "dfrmms.seed.technician@example.com", name: "Demo Technician", role: "technician", specialization: "General repairs (demo)" },
+  { id: "seed-warden", email: "dfrmms.seed.warden@example.com", name: "Demo Warden", role: "warden", wardenOfDemoDormitory: true },
 ];
 
 /** One line per thing the seed would create, for the dry run. */

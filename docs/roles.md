@@ -230,7 +230,7 @@ cannot quietly live in two places.
 
 `scripts/seed-demo.mjs` creates a demo dormitory with two rooms, two demo
 residents, a demo technician and a demo warden. The list is in
-`lib/seed-plan.ts`. Every name says SAMPLE, every address ends in
+`lib/seed-plan.ts`. Every name says Demo (until 2026-12-06: SAMPLE), every address ends in
 `@example.com`, every ID starts with `seed-`.
 
 - `npm run seed:demo` is a **dry run**: it shows the project and the list,

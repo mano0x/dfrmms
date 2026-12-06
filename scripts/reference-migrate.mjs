@@ -24,7 +24,7 @@ import { applyPlan, planReferenceMigration, planSize } from "../lib/accommodatio
 
 const RUN = process.argv.includes("--run");
 const DATABASE_ID = "dfrmms";
-const SAMPLE_ADDRESS = "SAMPLE address - replace with the real one";
+const SAMPLE_ADDRESS = "Address not entered yet";
 
 const { NEXT_PUBLIC_APPWRITE_ENDPOINT: endpoint, NEXT_PUBLIC_APPWRITE_PROJECT_ID: projectId, APPWRITE_API_KEY: apiKey } = process.env;
 if (!endpoint || !projectId || !apiKey) {

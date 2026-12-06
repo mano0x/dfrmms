@@ -209,14 +209,14 @@ describe("the privacy notice", () => {
     expect(privacyPage.indexOf("t(\"privacy.draft\")")).toBeLessThan(privacyPage.indexOf("PRIVACY_SECTIONS.map("));
     expect(read("app/privacy/page.tsx")).toContain("Privacy notice (draft)");
   });
-  it("SEC-17: who is responsible, how long data is kept and how to make a request are marked SAMPLE, and nothing else is", () => {
+  it("SEC-17: who is responsible, how long data is kept and how to make a request say that they are not entered or not decided yet, and nothing else does; the word SAMPLE is not shown", () => {
     // These three cannot be written by the system. Nothing here invents an organisation, a period or a legal sentence.
     expect([...PRIVACY_TO_FILL_IN]).toEqual(["who", "long", "rights"]);
     for (const section of PRIVACY_SECTIONS) {
       for (const point of section.points) {
         for (const messages of both) {
-          if (PRIVACY_TO_FILL_IN.includes(section.id)) expect(messages[point], point).toMatch(/^SAMPLE: /);
-          else expect(messages[point], point).not.toMatch(/SAMPLE/);
+          if (PRIVACY_TO_FILL_IN.includes(section.id)) expect(messages[point], point).toMatch(/^(Not entered yet|Not decided yet|Dar neįrašyta|Dar nenuspręsta): (?!.*SAMPLE)/); // changed on purpose on 2026-12-06 (D90): until then "SAMPLE: "
+          else expect(messages[point], point).not.toMatch(/SAMPLE|^(Not entered yet|Not decided yet|Dar neįrašyta|Dar nenuspręsta): /);
         }
       }
     }

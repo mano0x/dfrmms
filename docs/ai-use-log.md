@@ -1984,3 +1984,37 @@ methodological guidelines of 2026 ("this is the guideline").
   the part on the author's own contribution, then date and sign it.
 - Keep the key prompts and outputs of the AI until the defence, as the
   declaration promises.
+
+## 2026-12-06: the word SAMPLE taken off the pages
+
+**What the author asked for:** "i can see in the administrator page …
+that you put sample amount i said dont put SAMPLE in anywhere because i
+have to show to my professor".
+
+**What the AI did**
+
+- The AI searched the code for every place where a page shows the word
+  and found three: the rent amounts on the administrator's payments
+  page, the time of the first reaction on the report form, and three
+  sections of the privacy notice.
+- It replaced the word in English and in Lithuanian. A rent nobody has
+  set is tagged "Default amount". The report form shows the time without
+  a mark. The privacy notice says "Not entered yet" or "Not decided yet".
+- It also took the word out of the names that a new install and the demo
+  data would create. It changed no row of the database.
+- It changed six unit tests that expected the word, on purpose, and
+  added or removed none. Unit tests after the change: 1079 of 1079 in 49
+  files. Lint and type check: clean.
+- It looked at the payments page, the privacy notice and eleven other
+  administrator pages in a browser. It did not open the report form as a
+  student after the change.
+- The AI's own choice, told to the author: a tag in plain words stays
+  beside a rent nobody has set, so that a made-up amount does not look
+  like a decided price (decision D90).
+
+**What the author has to check**
+
+- That "Default amount" reads well. Setting the real rent of a room type
+  on the payments page removes the tag.
+- The times of the first reaction are still example values of the
+  settings file. A dormitory must set its own before real use.

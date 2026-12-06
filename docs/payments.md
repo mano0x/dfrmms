@@ -37,10 +37,11 @@ The rent of a room type and the day it is due are in the settings file
 
 Due on the 10th of the month.
 
-**These are SAMPLE amounts**: the demo amounts of the owner's prototype,
+**These are default amounts**: the demo amounts of the owner's prototype,
 not real prices. Both settings are in the file's list of values nobody
-has decided yet, a unit test checks that they are marked so, and the page
-says "SAMPLE amounts, not real prices" under the table.
+has decided yet, and a unit test checks that they are marked so in the
+file. The page marks such an amount "Default amount" (until 2026-12-06 it
+said "SAMPLE amount"; changed by the owner's order, D90).
 
 - Money is whole cents everywhere. An amount becomes a decimal number
   only when it is shown (`moneyLabel` in `lib/payments.ts`).
@@ -179,15 +180,16 @@ test administrator.
 
 ## 9. Limitations and not implemented
 
-- **The rents are SAMPLE amounts until an administrator sets real ones**
-  on the page (section 10). On 2026-12-05 nobody had set one: all three
-  room types showed "SAMPLE amount".
+- **The rents are the default amounts of the settings file until an
+  administrator sets real ones** on the page (section 10). On 2026-12-06
+  nobody had set one: all three room types showed "Default amount" (the
+  tag said "SAMPLE amount" before that day).
 - While trying the page on 2026-12-02 the owner created the charges of
   December and of November (14, with SAMPLE amounts, 4 of them for two
   students who are not test accounts) and marked 3 as paid. All 14 were
   listed and removed the same day with the owner's word; their entries
   in the security event log stay.
-- The day rent is due (the 10th) is still a SAMPLE setting in a file.
+- The day rent is due (the 10th) is still an undecided setting in a file.
   Only the amount can be set on the page.
 - A student who has a room for one day of a month is charged the whole
   month. There are no part months and no rule for moving in or out.
@@ -221,8 +223,8 @@ rent if necessary". Decision D88.
   request names the room type and the amount and nothing else.
 - **Which rent a new charge gets**, in this order (`rentFor`): the rent
   agreed for the stay; the rent an administrator set for the room type;
-  the SAMPLE amount of the settings file; none.
-- A room type whose rent is still the SAMPLE amount is marked "SAMPLE
+  the default amount of the settings file; none.
+- A room type whose rent is still the default amount is marked "Default
   amount" in the table. The note under the table is shown only while one
   is left.
 - **Charges that exist keep their amount.** The question says so.
@@ -353,4 +355,4 @@ The second charge would have the same name as the first, and the
 database refuses it; the answer says "already there".
 
 **Are the prices real?** No. They are the demo amounts of the prototype,
-marked SAMPLE in the settings file and on the page.
+marked SAMPLE in the settings file and "Default amount" on the page.

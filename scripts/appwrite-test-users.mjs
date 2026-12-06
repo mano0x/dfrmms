@@ -26,7 +26,7 @@ const client = new Client().setEndpoint(endpoint).setProject(projectId).setKey(a
 const users = new Users(client);
 const tablesDB = new TablesDB(client);
 const DATABASE_ID = "dfrmms";
-const SAMPLE_ADDRESS = "SAMPLE address - replace with the real one";
+const SAMPLE_ADDRESS = "Address not entered yet";
 
 export const TEST_USERS = [
   { id: "test-admin", email: "dfrmms.test.admin@example.com", name: "Test Administrator", role: "admin" },
