@@ -98,8 +98,10 @@ Left empty on purpose, because only a real dormitory can fill them in:
 
 ## 3. Security requirements that are only partly met
 
-Five security requirements are marked "Partly" in `docs/requirements.md`.
-For each one: what is built, what is missing, and why it is not fixed now.
+Four security requirements are marked "Partly" in `docs/requirements.md`
+(SEC-02, SEC-09, SEC-13 and SEC-17). A fifth, SEC-16, is marked "Built for
+students": for staff accounts it is not built. For each of the five: what is
+built, what is missing, and why it is not fixed now.
 The times are the developer's estimates.
 
 | Requirement | What is built | What is missing | Why it is not fixed now |
@@ -174,4 +176,4 @@ is sent by the database service, not by the application.
 | Backup and restore (NFR-08) | A script that exports every table is written and unit-tested (`npm run backup:export`). It was not run. Restore is not built | The export waits for the author's word. A restore needs a second, empty project to write into |
 | One server test can fail by chance | The test of the neighbour notices named in section 1.1 looks for the digits "204" in the whole answer of the server, also in the random ID of a row. When an ID holds these digits, the test fails although nothing is wrong. This happened once, on 6 December 2026 | The test was not changed after the last full run, so that the tested version is the published one. The repair is small: look at every field but the ID |
 | Acceptance by the author | For the pages built since 1 December 2026 the author's acceptance is not on record. On 6 December 2026 the author got one list of the 25 pages to open | Only the author can look at the pages and accept them |
-| The version on the public address after the last change | Since 6 December 2026, 15:26 UTC, the public address runs the code of version `f9837af`, with the author's word. It holds the changes of that day: the mark "NOT CONFIRMED" in place of "SAMPLE" in the settings file, the script for the password of the test accounts, and the limit of 30 new accounts an hour (section 3). After the change the public address was checked from outside only, with the same read-only requests to 22 addresses as before it: the health address, the pages without sign-in, the forwarding of a visitor to the first screen and the refusal of a visitor by the server. Nothing differed. The first screen was opened in a browser and shows the sign-in box | Nobody signed in on the public address after the change. The AI assistant types no password there (section 1.2, line 1) |
+| The version on the public address after the last change | Since 6 December 2026, 15:26 UTC, the public address runs the code of version `f9837af`, with the author's word. It holds the changes of that day: the mark "NOT CONFIRMED" in place of "SAMPLE" in the settings file, the script for the password of the test accounts, and the limit of 30 new accounts an hour (section 3). After the change the public address was checked from outside only, with the same read-only requests to 22 addresses as before it: the health address, the pages without sign-in, the forwarding of a visitor to the first screen and the refusal of a visitor by the server. Nothing differed. The first screen was opened in a browser and shows the sign-in box. One of the requests asks for the address of the daily job without its secret; the server refused it both times and wrote each refusal into the security event log, as it is built to do. These two lines stay in the log | Nobody signed in on the public address after the change. The AI assistant types no password there (section 1.2, line 1) |
