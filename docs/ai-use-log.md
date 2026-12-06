@@ -2018,3 +2018,29 @@ have to show to my professor".
   on the payments page removes the tag.
 - The times of the first reaction are still example values of the
   settings file. A dormitory must set its own before real use.
+
+## 2026-12-06: the final version put on the live site
+
+**What the author asked for:** asked "Put the development branch on the
+live site now?", the author answered "Yes, go live".
+
+**What the AI did**
+
+- Before: it compared the settings the two versions read (the same), ran
+  the read-only check of the database (nothing missing) and made sure
+  the checks on GitHub had passed for the commit.
+- It moved `main` forward to that commit, without force. The hosting
+  platform built and published it.
+- After: it checked the live site from outside, without signing in: the
+  health address, the first page, the two new public pages, that pages
+  of the roles and server routes refuse a visitor who is not signed in,
+  and the security headers.
+- It did not sign in on the live site and changed nothing in the
+  database.
+- It then updated two sentences and three numbers of the thesis that
+  said which version is public.
+
+**What the author has to check**
+
+- Sign in on the live site with an own account and look at the pages,
+  above all the payments page and the report form.
