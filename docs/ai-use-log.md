@@ -2075,3 +2075,38 @@ checked as "not verified".
 - That the twelve "not verified" points are said in the thesis as they
   are: Chrome and Edge are one engine, not two; no phone, no Firefox, no
   Safari, no measurement of speed, no test with residents.
+
+## 2026-12-06: the unfinished list, step 2 (placeholder content)
+
+**What the author asked for:** real Help answers for every role; realistic
+values, chosen by the AI without asking, for everything still marked
+SAMPLE (response times, rents, the due day, room types, dormitory
+addresses, the six rooms); a table of every chosen value in
+`docs/limitations.md`; and a look at the student's Payments page with a
+test student.
+
+**What the AI did**
+
+- It read the Help pages of four roles in a browser and the texts of the
+  fifth: every role has five real answers since 5 December. Nothing had to
+  be written again.
+- It kept the three values of the settings file (first reaction 1, 8 and
+  48 hours; rents of EUR 220, 140 and 110; due on the 10th) and wrote down
+  why. It looked up on the web what Lithuanian university dormitories
+  charge, read only the search results, and did not take a price from
+  them.
+- In the settings file it changed the mark SAMPLE to NOT CONFIRMED, and
+  changed three names in the code. No value and no behaviour changed. It
+  changed nine unit tests on purpose and ran all 1,079.
+- It chose two made-up addresses and the floors of six rooms, wrote them
+  into the table, and did **not** write them into the database: that
+  needs the author's word.
+- It opened the student's Payments page as the test student and described
+  what it shows.
+
+**What the author has to check**
+
+- The table "Values chosen by the developer, not confirmed by a
+  dormitory": the thesis must say that these values are not real.
+- Whether the two made-up addresses and the floors of the six rooms may be
+  written into the live database.

@@ -294,7 +294,7 @@ describe("correcting a student's details", () => {
     expect(route).toContain("updateStudent(guard.caller, id, { name: body.name, studentNumber: body.studentNumber, university: body.university }, request)");
   });
   it("FR-STU-15: all three fields are sent every time, and each has the limits of the form for a new student", () => {
-    const good = { name: "Jonas Jonaitis", studentNumber: "S-1001", university: "SAMPLE University" };
+    const good = { name: "Jonas Jonaitis", studentNumber: "S-1001", university: "Demo University" };
     expect(studentEditSchema.safeParse(good).success).toBe(true);
     expect(studentEditSchema.safeParse({ ...good, studentNumber: null, university: null }).success).toBe(true);
     for (const bad of [
@@ -314,7 +314,7 @@ describe("correcting a student's details", () => {
     expect(changedFields(stored, { ...stored })).toEqual([]);
     expect(changedFields(stored, { ...stored, university: "" })).toEqual([]);
     expect(changedFields(stored, { ...stored, name: "Jonas Jonaitis-Petraitis" })).toEqual(["name"]);
-    expect(changedFields(stored, { name: "Jonas J.", studentNumber: "S-1002", university: "SAMPLE University" })).toEqual(["name", "studentNumber", "university"]);
+    expect(changedFields(stored, { name: "Jonas J.", studentNumber: "S-1002", university: "Demo University" })).toEqual(["name", "studentNumber", "university"]);
     expect(changedFields({ ...stored, studentNumber: null }, { ...stored, studentNumber: "S-1001" })).toEqual(["studentNumber"]);
   });
   it("FR-STU-15: saving what is already stored writes nothing", () => {

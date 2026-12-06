@@ -441,7 +441,7 @@ const TABLES = [
       flag("active"),
       date("createdAt", true),
       // The monthly rent of this room type in whole cents, set by an administrator on the Payments page
-      // (2026-12-05, FR-PAY-07). Empty until somebody sets it: then the SAMPLE amount of the settings file is used.
+      // (2026-12-05, FR-PAY-07). Empty until somebody sets it: then the default amount of the settings file is used.
       whole("rentCents"),
       date("rentSetAt"),
       text("rentSetById", 36),

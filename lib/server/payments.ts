@@ -14,7 +14,7 @@
  * written to the security event log in the same transaction.
  *
  * The rent of a room type is the one an administrator set on the Payments
- * page; until then it is the SAMPLE amount of the settings file.
+ * page; until then it is the default amount of the settings file.
  */
 import { createHash } from "node:crypto";
 import { Query } from "node-appwrite";
@@ -90,7 +90,7 @@ async function staysAndRooms() {
   // The rent an administrator set for each room type; null where nobody has.
   const typeRent = new Map<string, number | null>(types.map((row) => [row.$id, typeof row.rentCents === "number" ? row.rentCents : null]));
   const room = new Map(rooms.map((row) => [row.$id, { roomTypeId: String(row.roomTypeId ?? ""), label: `${dormitoryName.get(row.dormitoryId) ?? ""} · ${row.number ?? ""}` }]));
-  /** The rent of one stay: agreed for the stay, or set for the room type, or the SAMPLE amount of the settings file. */
+  /** The rent of one stay: agreed for the stay, or set for the room type, or the default amount of the settings file. */
   const rentOf = (stay: Stay): number | null => {
     const roomTypeId = room.get(stay.roomId)?.roomTypeId;
     return rentFor(roomTypeId, stay.rentOverrideCents, roomTypeId ? typeRent.get(roomTypeId) : null);

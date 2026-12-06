@@ -9,7 +9,7 @@ import {
   EMERGENCY_NUMBER, URGENCY_ORDER, asksAboutEntry, callLink, emptyReportForm, reportFormProblem, reportRequest, responseHours, showsEmergencyWarning, studentCounts,
   type ReportFormValues,
 } from "../../lib/report-form";
-import { SETTINGS, UNDECIDED_SETTINGS } from "../../lib/settings";
+import { SETTINGS, UNCONFIRMED_SETTINGS } from "../../lib/settings";
 
 /**
  * Phase 4 of the upgrade, Step A: the student's report form
@@ -186,8 +186,8 @@ describe("how urgent it is", () => {
     expect(cards).toContain("t(\"report.urgency.response\", { hours: String(responseHours(urgency)) })");
     for (const word of words("report.urgency.response")) expect(placeholdersOf(word)).toEqual(["hours"]);
   });
-  it("FR-REP-04: the times of the first reaction are still undecided values of the settings file; the form shows the time without the word SAMPLE", () => {
-    expect(UNDECIDED_SETTINGS.map((s) => s.name)).toContain("responseHours");
+  it("FR-REP-04: the times of the first reaction are values no dormitory has confirmed; the form shows the time without the word SAMPLE", () => {
+    expect(UNCONFIRMED_SETTINGS.map((s) => s.name)).toContain("responseHours");
     for (const word of words("report.urgency.response")) expect(word).not.toMatch(/SAMPLE/); // changed on purpose on 2026-12-06 (D90): until then each card said "(SAMPLE value)"
   });
   it("FR-REP-04: the form says that staff may change the urgency", () => {

@@ -55,7 +55,7 @@ export type MigrationPlan = {
 };
 
 /** Placeholder values for rooms the migration creates. An administrator corrects them afterwards. */
-export const SAMPLE_ROOM_TYPES = [
+export const DEFAULT_ROOM_TYPES = [
   { id: "rt-single", name: "Single" },
   { id: "rt-double", name: "Double" },
   { id: "rt-triple", name: "Triple" },
@@ -87,7 +87,7 @@ export function planReferenceMigration(input: MigrationInput): MigrationPlan {
   };
 
   /* ---- Room types ---- */
-  for (const type of SAMPLE_ROOM_TYPES) {
+  for (const type of DEFAULT_ROOM_TYPES) {
     if (!input.roomTypes.some((t) => t.id === type.id)) plan.createRoomTypes.push(type);
   }
 

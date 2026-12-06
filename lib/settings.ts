@@ -10,9 +10,9 @@
  * Three kinds of value:
  *   1. DECIDED: chosen by the owner, with the decision number of
  *      docs/build-plan.md.
- *   2. SAMPLE: a placeholder nobody has decided yet. Each is named in
- *      `UNDECIDED_SETTINGS` below, so the list of what is still to fill in
- *      can be printed and checked by a test.
+ *   2. NOT CONFIRMED: chosen by the developer, not confirmed by a dormitory.
+ *      Each is named in `UNCONFIRMED_SETTINGS` below (checked by a test)
+ *      and in the table of docs/limitations.md.
  *   3. PARKED: belongs to a phase that is not being built. No value is
  *      invented for it; see the note at the end of this file.
  *
@@ -37,8 +37,8 @@ export const SETTINGS = {
   targetHours: { critical: 4, high: 24, medium: 72, low: 168 },
 
   /**
-   * SAMPLE. Hours within which the dormitory office first reacts to a report
-   * of each urgency. Shown to residents from Phase 4. Not decided by the owner.
+   * NOT CONFIRMED. Hours within which the dormitory office first reacts to a report
+   * of each urgency. Shown to residents on the report form. Chosen by the developer.
    */
   responseHours: { emergency: 1, urgent: 8, normal: 48 },
 
@@ -142,13 +142,13 @@ export const SETTINGS = {
   /* ---------------- Payments (fast mode, section 8, D85) ---------------- */
 
   /**
-   * SAMPLE. The monthly rent of each room type in whole cents, by the ID of
-   * the room type. The amounts are the demo amounts of the owner's
-   * prototype, not real prices. A room type that is not listed has no
+   * NOT CONFIRMED. The monthly rent of each room type in whole cents, by the ID of
+   * the room type. The amounts were chosen by the developer; they are not
+   * the prices of a dormitory. A room type that is not listed has no
    * rent, and no charge is created for its students.
    */
   rentCentsByRoomType: { "rt-single": 22000, "rt-double": 14000, "rt-triple": 11000 },
-  /** SAMPLE. The day of the month on which rent is due. From the first to the twenty-eighth, so that every month has it. */
+  /** NOT CONFIRMED. The day of the month on which rent is due. From the first to the twenty-eighth, so that every month has it. */
   rentDueDay: 10,
   /** How many months the Payments page offers: the present month and the ones before it. */
   rentMonthsShown: 12,
@@ -180,12 +180,12 @@ export const SETTINGS = {
 export type SettingName = keyof typeof SETTINGS;
 
 /**
- * The settings that are still SAMPLE values. When the owner decides one,
- * its value above is changed and its line here is removed.
+ * The settings no dormitory has confirmed: the developer chose each value
+ * (docs/limitations.md). A dormitory that confirms one removes its line here.
  */
-export const UNDECIDED_SETTINGS: { name: SettingName; needs: string }[] = [
+export const UNCONFIRMED_SETTINGS: { name: SettingName; needs: string }[] = [
   { name: "responseHours", needs: "How fast the dormitory office promises to react to a report of each urgency." },
-  { name: "rentCentsByRoomType", needs: "The real monthly rent of each room type. The amounts in the file are the demo amounts of the prototype." },
+  { name: "rentCentsByRoomType", needs: "The real monthly rent of each room type. The amounts in the file were chosen by the developer." },
   { name: "rentDueDay", needs: "The day of the month on which rent is due." },
 ];
 
@@ -193,7 +193,7 @@ export const UNDECIDED_SETTINGS: { name: SettingName; needs: string }[] = [
  * PARKED, no value yet (Part 7 of docs/dfrmms-upgrade.md, phases 9 and 10):
  * the deposit for each room type, the bank details shown to students,
  * guest visiting hours, the most overnight stays in a month, the warden's
- * desk hours and telephone. They are added here, as SAMPLE values, when
+ * desk hours and telephone. They are added here, as NOT CONFIRMED values, when
  * their phase is built. (The rent of a room type and the day it is due
- * were added, as SAMPLE values, with fast mode, section 8.)
+ * were added, as NOT CONFIRMED values, with fast mode, section 8.)
  */

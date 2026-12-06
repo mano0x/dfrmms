@@ -289,7 +289,7 @@ describe("the usual number of beds of a room type", () => {
     expect(usualPlaces("Single", [2, 2])).toBe(2);
   });
   it("FR-BED-08: a type without rooms is read from its name, and an unknown name suggests nothing", () => {
-    expect(usualPlaces("Single (SAMPLE)", [])).toBe(1);
+    expect(usualPlaces("Single Space", [])).toBe(1);
     expect(usualPlaces("double room", [])).toBe(2);
     expect(usualPlaces("Triple", [])).toBe(3);
     expect(usualPlaces("Quad", [])).toBe(4);

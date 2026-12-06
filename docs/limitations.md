@@ -11,7 +11,7 @@ the conclusions.
 "Not verified" means: the part is built, but nobody has shown that it works
 in that situation. It does not mean that the part is broken.
 
-The file grows in four steps. This is step 1.
+The file grows in four steps. Steps 1 and 2 are written.
 
 ## 1. What was checked, and what is not verified
 
@@ -47,3 +47,44 @@ The file grows in four steps. This is step 1.
 The server tests are not part of the automatic checks on GitHub. They need
 the database and the test accounts, so they are started by hand on the
 author's computer.
+
+## 2. Values chosen by the developer, not confirmed by a dormitory
+
+No dormitory took part in this work. Every value below was chosen by the
+developer so that the system can be shown. Each is realistic, and none is a
+rule, a price or an address of a real dormitory. A dormitory that uses the
+system must replace or confirm every one of them.
+
+| # | Value | Chosen | Where it is | Why this value |
+|---|---|---|---|---|
+| 1 | First reaction of the office to an **emergency** report | 1 hour | Settings file, `responseHours`. Shown on the report form | An emergency cannot wait. It is shorter than the repair target such a report starts with (4 hours) |
+| 2 | First reaction to an **urgent** report | 8 hours | The same | One working day. It is shorter than the repair target such a report starts with (24 hours) |
+| 3 | First reaction to a **normal** report | 48 hours | The same | Two days. It is shorter than the repair target such a report starts with (168 hours, one week) |
+| 4 | Monthly rent of a **single** room | EUR 220.00 | Settings file, `rentCentsByRoomType`. Shown on the Payments page with the tag "Default amount" until an administrator sets a rent there | An amount of realistic size for a student dormitory in Lithuania. It was not taken from a price list |
+| 5 | Monthly rent of a place in a **double** room | EUR 140.00 | The same | The same. A shared room costs less for each student than a single room |
+| 6 | Monthly rent of a place in a **triple** room | EUR 110.00 | The same | The same |
+| 7 | The day rent is due | The 10th of each month | Settings file, `rentDueDay` | A day in the first half of the month that every month has |
+| 8 | Names of the room types | "Single Space", "Double Space", "Triple Space" | Live database. Named by the author on 4 December 2026. A new installation creates "Single", "Double" and "Triple" | One name for each number of places |
+| 9 | Address of Dormitory A | "Taikos pr. 12, Kaunas" | Live database. **Not written yet:** it changes a row of the live database and waits for the author's word. Today the field holds "VU KNF DORMITORY A", typed by the author | A made-up address on a real street of Kaunas. It was not taken from a dormitory |
+| 10 | Address of Dormitory B | "Taikos pr. 14, Kaunas" | Live database. **Not written yet:** it changes a row of the live database and waits for the author's word. Today the field holds "VU KNF DORMITORY B", typed by the author | The same |
+| 11 | The six rooms that were created from old free-text room numbers (001, 204, 310, 412 in Dormitory A; 117, 306 B in Dormitory B) | Each keeps its type "Double Space" and its 2 places. The floor is read from the first digit of the room number: 0, 2, 3 and 4 in Dormitory A; 1 and 3 in Dormitory B. The mark "To check" is taken away | Live database. **Not written yet:** it changes a row of the live database and waits for the author's word. Today the six rooms have no floor and carry the mark "To check" | The old data held only a room number. The type and the 2 places came from the migration; they fit the 2 beds of each room and the students who live there |
+
+In the settings file the values 1 to 7 are marked "NOT CONFIRMED" and are
+named in one list (`UNCONFIRMED_SETTINGS`); a unit test checks that the
+marks and the list agree. Until 6 December 2026 the mark was "SAMPLE".
+
+The other values of the settings file were set during the work and are not
+marked: for example the repair targets (4, 24, 72 and 168 hours), the 7 days
+after which a repaired report closes by itself, and the limits against
+misuse. No dormitory confirmed them either.
+
+Left empty on purpose, because only a real dormitory can fill them in:
+
+- The Help page gives no telephone number and no opening hours of an
+  office. It says that the office has not entered its contact details. The
+  only number in the system is the emergency number 112.
+- The privacy notice is a draft. Three parts say "Not entered yet" or "Not
+  decided yet": who is responsible for the data, how long data is kept, and
+  how to make a request.
+- Dormitory rules, deposits, bank details and guest rules are not in the
+  system.

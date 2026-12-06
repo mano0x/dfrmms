@@ -24,7 +24,7 @@ import { applyPlan, planReferenceMigration, planSize } from "../lib/accommodatio
 
 const RUN = process.argv.includes("--run");
 const DATABASE_ID = "dfrmms";
-const SAMPLE_ADDRESS = "Address not entered yet";
+const ADDRESS_NOT_ENTERED = "Address not entered yet";
 
 const { NEXT_PUBLIC_APPWRITE_ENDPOINT: endpoint, NEXT_PUBLIC_APPWRITE_PROJECT_ID: projectId, APPWRITE_API_KEY: apiKey } = process.env;
 if (!endpoint || !projectId || !apiKey) {
@@ -83,7 +83,7 @@ function print(plan, input, names) {
     for (const item of items) console.log(`  ${line(item)}`);
   };
   list("Room types to create", plan.createRoomTypes, (t) => `${t.id.padEnd(12)} "${t.name}"`);
-  list("Dormitories to create", plan.createDormitories, (d) => `${d.id.padEnd(20)} "${d.name}"  address: "${SAMPLE_ADDRESS}"`);
+  list("Dormitories to create", plan.createDormitories, (d) => `${d.id.padEnd(20)} "${d.name}"  address: "${ADDRESS_NOT_ENTERED}"`);
   list("Rooms to create (all marked: needs review)", plan.createRooms, (r) => `${r.id.padEnd(26)} ${r.dormitoryName}, room ${r.number}: type ${r.roomTypeId}, capacity ${r.capacity}, named by ${r.sharedBy} resident(s)`);
   list("Room capacities to raise", plan.raiseCapacity, (r) => `${r.roomId}  ${r.dormitoryName}, room ${r.number}: ${r.from} -> ${r.to}`);
   list(`Allocations to create (first day ${input.today}, no last day)`, plan.createAllocations, (a) => `${a.id.padEnd(36)} ${who(a.residentId)} -> ${a.roomId}`);
@@ -148,7 +148,7 @@ async function main() {
   const fill = (tableId, rowId, data) => tablesDB.updateRow({ databaseId: DATABASE_ID, tableId, rowId, data });
 
   for (const t of plan.createRoomTypes) await step(`room type ${t.id}`, () => create("room_types", t.id, { name: t.name, active: true, createdAt: now }));
-  for (const d of plan.createDormitories) await step(`dormitory ${d.id}`, () => create("dormitories", d.id, { name: d.name, address: SAMPLE_ADDRESS, active: true, createdAt: now, updatedAt: now }));
+  for (const d of plan.createDormitories) await step(`dormitory ${d.id}`, () => create("dormitories", d.id, { name: d.name, address: ADDRESS_NOT_ENTERED, active: true, createdAt: now, updatedAt: now }));
   for (const r of plan.createRooms) {
     await step(`room ${r.id}`, () => create("rooms", r.id, {
       dormitoryId: r.dormitoryId, number: r.number, numberKey: r.number.trim().toLowerCase(), roomTypeId: r.roomTypeId,

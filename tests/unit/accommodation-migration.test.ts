@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  MIGRATED_ROOM_CAPACITY, MIGRATED_ROOM_TYPE_ID, SAMPLE_ROOM_TYPES, applyPlan, migrationId, planReferenceMigration, planSize,
+  MIGRATED_ROOM_CAPACITY, MIGRATED_ROOM_TYPE_ID, DEFAULT_ROOM_TYPES, applyPlan, migrationId, planReferenceMigration, planSize,
   type MigrationInput,
 } from "../../lib/accommodation-migration";
 
@@ -31,9 +31,9 @@ const before: MigrationInput = {
 describe("planning the move to reference data", () => {
   it("FR-24.10: creates the three sample room types once", () => {
     const plan = planReferenceMigration(before);
-    expect(plan.createRoomTypes).toEqual(SAMPLE_ROOM_TYPES);
+    expect(plan.createRoomTypes).toEqual(DEFAULT_ROOM_TYPES);
     expect(plan.createRoomTypes.every((t) => !t.name.includes("SAMPLE"))).toBe(true); // changed on purpose on 2026-12-06 (D90): until then every name said SAMPLE
-    expect(planReferenceMigration({ ...before, roomTypes: SAMPLE_ROOM_TYPES }).createRoomTypes).toEqual([]);
+    expect(planReferenceMigration({ ...before, roomTypes: DEFAULT_ROOM_TYPES }).createRoomTypes).toEqual([]);
   });
   it("FR-24.10: creates one dormitory for each name found in the data", () => {
     const plan = planReferenceMigration(before);

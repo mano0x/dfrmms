@@ -5,7 +5,7 @@ import { NEW_HOURS } from "../../lib/admin-today";
 import { AUTO_CLOSE_DAYS, MAX_NOT_FIXED } from "../../lib/confirmation";
 import { CATEGORY_VALUES, CLASSIFICATION_VALUES, PRIORITY_VALUES, TARGET_HOURS, dueDate } from "../../lib/maintenance";
 import { NOTICE_AREA_VALUES } from "../../lib/neighbour";
-import { SETTINGS, UNDECIDED_SETTINGS } from "../../lib/settings";
+import { SETTINGS, UNCONFIRMED_SETTINGS } from "../../lib/settings";
 import { CODE_TTL_MINUTES, MAX_CODES_PER_HOUR, MAX_WRONG_ATTEMPTS } from "../../lib/visit";
 
 const source = readFileSync("lib/settings.ts", "utf8");
@@ -60,21 +60,21 @@ describe("the one settings file", () => {
     // Nothing that looks like a telephone number (seven or more digits, with or without spaces) is written anywhere in the file.
     expect(source).not.toMatch(/\+?\d[\d ()-]{6,}\d/);
   });
-  it("FR-SET-01: every value nobody has decided is named in the list of undecided settings and marked SAMPLE in the file", () => {
-    expect(UNDECIDED_SETTINGS.length).toBeGreaterThan(0);
-    for (const entry of UNDECIDED_SETTINGS) {
+  it("FR-SET-01: every value no dormitory has confirmed is named in the list of unconfirmed settings and marked NOT CONFIRMED in the file", () => {
+    expect(UNCONFIRMED_SETTINGS.length).toBeGreaterThan(0);
+    for (const entry of UNCONFIRMED_SETTINGS) {
       expect(entry.name in SETTINGS, entry.name).toBe(true);
       expect(entry.needs.length).toBeGreaterThan(10);
-      // The comment right above the value says SAMPLE.
+      // The comment right above the value says NOT CONFIRMED. Changed on purpose on 2026-12-06 (D91): until then the mark was SAMPLE.
       const at = source.indexOf(`  ${entry.name}:`);
       expect(at, entry.name).toBeGreaterThan(0);
-      expect(source.slice(source.lastIndexOf("/**", at), at), entry.name).toContain("SAMPLE");
+      expect(source.slice(source.lastIndexOf("/**", at), at), entry.name).toContain("NOT CONFIRMED");
     }
   });
-  it("FR-SET-01: no setting is marked SAMPLE without being in the list of undecided settings", () => {
+  it("FR-SET-01: no setting is marked NOT CONFIRMED without being in the list of unconfirmed settings", () => {
     const body = source.slice(source.indexOf("export const SETTINGS"), source.indexOf("} as const;"));
-    const marked = [...body.matchAll(/\/\*\*(?:(?!\*\/)[\s\S])*SAMPLE(?:(?!\*\/)[\s\S])*\*\/\s*(\w+):/g)].map((m) => m[1]);
-    expect(marked.sort()).toEqual(UNDECIDED_SETTINGS.map((entry) => entry.name).sort());
+    const marked = [...body.matchAll(/\/\*\*(?:(?!\*\/)[\s\S])*NOT CONFIRMED(?:(?!\*\/)[\s\S])*\*\/\s*(\w+):/g)].map((m) => m[1]);
+    expect(marked.sort()).toEqual(UNCONFIRMED_SETTINGS.map((entry) => entry.name).sort());
   });
   it("FR-SET-01: the file holds no secret and reads none: it imports nothing and does not touch the environment", () => {
     expect(source).not.toMatch(/^\s*import\s/m);
@@ -86,13 +86,13 @@ describe("the one settings file", () => {
     // settings", so "rent" is no longer in this list. Deposits, bank details and the guest rules stay out.
     for (const word of ["deposit", "bank", "iban", "guest", "overnight", "deskHours"]) expect(body.toLowerCase(), word).not.toContain(word.toLowerCase());
   });
-  it("FR-PAY-01: the rent of a room type and the day it is due are in the settings file, in whole cents, and marked as SAMPLE", () => {
+  it("FR-PAY-01: the rent of a room type and the day it is due are in the settings file, in whole cents, and marked as NOT CONFIRMED", () => {
     expect(SETTINGS.rentCentsByRoomType).toEqual({ "rt-single": 22000, "rt-double": 14000, "rt-triple": 11000 });
     for (const cents of Object.values(SETTINGS.rentCentsByRoomType)) expect(Number.isInteger(cents) && cents > 0).toBe(true);
     // A day every month has.
     expect(SETTINGS.rentDueDay).toBeGreaterThanOrEqual(1);
     expect(SETTINGS.rentDueDay).toBeLessThanOrEqual(28);
-    // Nobody has decided the real amounts: both values are in the list of what is still to fill in.
-    expect(UNDECIDED_SETTINGS.map((entry) => entry.name)).toEqual(expect.arrayContaining(["rentCentsByRoomType", "rentDueDay"]));
+    // No dormitory has confirmed the amounts: both values are in the list of unconfirmed settings.
+    expect(UNCONFIRMED_SETTINGS.map((entry) => entry.name)).toEqual(expect.arrayContaining(["rentCentsByRoomType", "rentDueDay"]));
   });
 });

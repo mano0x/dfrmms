@@ -20,7 +20,7 @@ import { SETTINGS } from "./settings";
 /** The three choices in the order they are shown: the calmest first, the emergency last. */
 export const URGENCY_ORDER: readonly Classification[] = ["normal", "urgent", "emergency"];
 
-/** Hours within which the dormitory office first reacts to a report of this urgency. From the settings file, where the values are still SAMPLE. */
+/** Hours within which the dormitory office first reacts to a report of this urgency. From the settings file; no dormitory has confirmed the values. */
 export const responseHours = (urgency: Classification): number => SETTINGS.responseHours[urgency];
 
 /** The number a resident is told to call when somebody is in danger. From the settings file. */

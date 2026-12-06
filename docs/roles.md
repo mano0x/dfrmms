@@ -217,9 +217,11 @@ the visit code, and the emergency number. The older modules now read these
 values from it; a test checks that they are the same objects, so a number
 cannot quietly live in two places.
 
-- A value nobody has decided is marked `SAMPLE` and named in
-  `UNDECIDED_SETTINGS`. Today that is one: the response time for each
-  urgency, which Phase 4 will show to residents.
+- A value no dormitory has confirmed is marked `NOT CONFIRMED` and named in
+  `UNCONFIRMED_SETTINGS` (until 2026-12-06: `SAMPLE` and
+  `UNDECIDED_SETTINGS`; D91). Today these are three: the time of the first
+  reaction for each urgency, the default rent of each room type and the day
+  rent is due. The developer chose them; `docs/limitations.md` lists them.
 - For the parked phases (rent, bank details, guest hours, the warden's desk)
   no value is invented.
 - The only telephone number in the file is 112.
@@ -250,7 +252,7 @@ this phase:
 | File | Tests | What |
 |------|-------|------|
 | `tests/unit/roles.test.ts` | 28 | the four roles; first pages; who may open which page, including crooked paths; that every page has the server check; the tabs; the warden's dormitory; that a warden can do nothing with reports and that no route lets a warden in |
-| `tests/unit/settings.test.ts` | 10 | the rules read from the settings file; sensible values; only 112; SAMPLE values are listed; no secret; nothing invented for parked phases |
+| `tests/unit/settings.test.ts` | 11 (10 until the rent was added) | the rules read from the settings file; sensible values; only 112; the values that are not confirmed are listed; no secret; nothing invented for parked phases |
 | `tests/unit/locale.test.ts` | 13 | the two languages; a bad stored choice falls back to English; only the language is stored; the draft note; the first screen sends no role |
 | `tests/unit/seed.test.ts` | 10 | dry run by default; writes only for the named project; creates only; made-up people; no password in the file |
 | `tests/unit/page-rules.test.ts` | 8 | contrast of every text colour on every background is at least 4.5 to 1; shared controls are at least 44 px tall; every colour is a grey |

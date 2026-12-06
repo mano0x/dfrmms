@@ -10,8 +10,8 @@
  *
  * The rent of a room type is set by an administrator on the Payments page
  * (2026-12-05, FR-PAY-07). Until somebody sets it, the amount of the
- * settings file is used, and the page marks it SAMPLE. The day rent is due
- * is still a SAMPLE value of the settings file. An administrator can
+ * settings file is used, and the page marks it "Default amount". The day rent
+ * is due is a value of the settings file, too. An administrator can
  * correct the amount of one charge and cancel a charge that should not
  * exist, each with a reason (FR-PAY-08, FR-PAY-09). No deposits, no
  * deductions and no refunds.
@@ -102,13 +102,13 @@ const isCents = (value: unknown): value is number => typeof value === "number" &
  */
 export function rentFor(roomTypeId: string | null | undefined, overrideCents?: number | null, setCents?: number | null): number | null {
   if (isCents(overrideCents)) return overrideCents;
-  // The rent an administrator set for the room type comes before the SAMPLE amount of the settings file.
+  // The rent an administrator set for the room type comes before the default amount of the settings file.
   if (isCents(setCents)) return setCents;
   const rent = roomTypeId ? RENT_CENTS[roomTypeId] : undefined;
   return isCents(rent) ? rent : null;
 }
 
-/** Where the rent of a room type comes from: an administrator set it, or it is the SAMPLE amount of the settings file, or there is none. */
+/** Where the rent of a room type comes from: an administrator set it, or it is the default amount of the settings file, or there is none. */
 export type RentSource = "set" | "sample" | "none";
 export function rentSource(roomTypeId: string, setCents?: number | null): RentSource {
   if (isCents(setCents)) return "set";
@@ -282,7 +282,7 @@ export type PaymentsBoard = {
   withoutCharge: number;
   /** Of those, the students whose room type has no rent in the settings file: no charge can be created for them. */
   withoutRent: number;
-  /** The rent of each room type. `id` is that of the room type. `sample` is true while no administrator has set it and the amount is the SAMPLE one of the settings file. */
+  /** The rent of each room type. `id` is that of the room type. `sample` is true while no administrator has set it and the amount is the default one of the settings file. */
   rents: { id: string; roomType: string; cents: number | null; sample: boolean }[];
 };
 /** One of the student's own charges. No ID: a student changes nothing about a charge. */

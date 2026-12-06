@@ -14,7 +14,7 @@
 // The password comes from TEST_USER_PASSWORD in .env.local. It is never
 // written in this file, because this repository is public.
 import { Client, Query, TablesDB, Users } from "node-appwrite";
-import { MIGRATED_ROOM_CAPACITY, MIGRATED_ROOM_TYPE_ID, SAMPLE_ROOM_TYPES, migrationId } from "../lib/accommodation-migration.ts";
+import { MIGRATED_ROOM_CAPACITY, MIGRATED_ROOM_TYPE_ID, DEFAULT_ROOM_TYPES, migrationId } from "../lib/accommodation-migration.ts";
 
 const { NEXT_PUBLIC_APPWRITE_ENDPOINT: endpoint, NEXT_PUBLIC_APPWRITE_PROJECT_ID: projectId, APPWRITE_API_KEY: apiKey, TEST_USER_PASSWORD: password } = process.env;
 if (!endpoint || !projectId || !apiKey || !password) {
@@ -26,7 +26,7 @@ const client = new Client().setEndpoint(endpoint).setProject(projectId).setKey(a
 const users = new Users(client);
 const tablesDB = new TablesDB(client);
 const DATABASE_ID = "dfrmms";
-const SAMPLE_ADDRESS = "Address not entered yet";
+const ADDRESS_NOT_ENTERED = "Address not entered yet";
 
 export const TEST_USERS = [
   { id: "test-admin", email: "dfrmms.test.admin@example.com", name: "Test Administrator", role: "admin" },
@@ -67,11 +67,11 @@ async function ensure(tableId, rowId, data) {
 /** The room and the allocation of a test resident. */
 async function place(u) {
   const now = new Date().toISOString();
-  const type = SAMPLE_ROOM_TYPES.find((t) => t.id === MIGRATED_ROOM_TYPE_ID);
+  const type = DEFAULT_ROOM_TYPES.find((t) => t.id === MIGRATED_ROOM_TYPE_ID);
   const dormitoryId = migrationId("dorm", u.dormitory);
   const roomId = migrationId("room", u.dormitory, u.roomNumber);
   await ensure("room_types", type.id, { name: type.name, active: true, createdAt: now });
-  await ensure("dormitories", dormitoryId, { name: u.dormitory, address: SAMPLE_ADDRESS, active: true, createdAt: now, updatedAt: now });
+  await ensure("dormitories", dormitoryId, { name: u.dormitory, address: ADDRESS_NOT_ENTERED, active: true, createdAt: now, updatedAt: now });
   await ensure("rooms", roomId, {
     dormitoryId, number: u.roomNumber, numberKey: u.roomNumber.trim().toLowerCase(), roomTypeId: type.id,
     capacity: MIGRATED_ROOM_CAPACITY, needsReview: true, active: true, createdAt: now, updatedAt: now,

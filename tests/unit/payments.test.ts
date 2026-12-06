@@ -11,7 +11,7 @@ import { SETTINGS } from "../../lib/settings";
 /**
  * Fast mode, section 8: the rules of Payments (docs/payments.md).
  * Requirements FR-PAY-01 to FR-PAY-05. Decision D85. Every name and every
- * amount below is made up; the rents are the SAMPLE amounts of the
+ * amount below is made up; the rents are the default amounts of the
  * settings file.
  */
 const admin: Actor = { id: "a1", name: "Ona Admin", role: "admin" };
@@ -185,10 +185,10 @@ describe("a charge", () => {
  * Decision D88.
  */
 describe("the rent set by an administrator, a corrected amount, a cancelled charge", () => {
-  it("FR-PAY-07: the rent agreed for a stay comes first, then the rent an administrator set, then the SAMPLE amount of the settings file", () => {
+  it("FR-PAY-07: the rent agreed for a stay comes first, then the rent an administrator set, then the default amount of the settings file", () => {
     expect(rentFor("rt-double", null, 15500)).toBe(15500);
     expect(rentFor("rt-double", 9900, 15500)).toBe(9900);
-    // Nobody has set one: the SAMPLE amount, as before.
+    // Nobody has set one: the default amount, as before.
     expect(rentFor("rt-double", null, null)).toBe(SETTINGS.rentCentsByRoomType["rt-double"]);
     expect(rentFor("rt-double", null)).toBe(SETTINGS.rentCentsByRoomType["rt-double"]);
     // A room type the settings file does not know has a rent once it is set, and none before.

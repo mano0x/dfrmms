@@ -322,7 +322,7 @@ charge on the page (the server test did these), Lithuanian, 1440 px.
 
 ## How it works in ten lines
 
-1. An administrator sets the rent of each room type on the page, in whole cents (until then: a SAMPLE amount).
+1. An administrator sets the rent of each room type on the page, in whole cents (until then: a default amount of the settings file).
 2. The administrator chooses a month and presses "Create charges".
 3. The server finds every student who has a room in that month.
 4. It makes one charge for each, with the rent of their room type.
@@ -354,5 +354,7 @@ Whole numbers cannot. A unit test adds 333 charges and checks the sum.
 The second charge would have the same name as the first, and the
 database refuses it; the answer says "already there".
 
-**Are the prices real?** No. They are the demo amounts of the prototype,
-marked SAMPLE in the settings file and "Default amount" on the page.
+**Are the prices real?** No. The developer chose them (D91); they are of
+realistic size and were not taken from a price list. They are marked NOT
+CONFIRMED in the settings file and "Default amount" on the page, and they
+are listed in `docs/limitations.md`.

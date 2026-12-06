@@ -85,9 +85,9 @@ The three stored values are the same as before (`normal`, `urgent`,
 words changed: "Maintenance classification", "Routine", "Priority" are no
 longer on the student's page.
 
-- **The times are values nobody has decided.** They come from
-  `responseHours` in the settings file (1, 8 and 48 hours), which is listed
-  there as not decided by the owner. Until 2026-12-06 each card said
+- **The times are values no dormitory has confirmed.** They come from
+  `responseHours` in the settings file (1, 8 and 48 hours). The developer
+  chose them (D91, `docs/limitations.md`). Until 2026-12-06 each card said
   "(SAMPLE value)"; by the owner's order (D90) a card now shows the time
   without a mark.
 - **The examples are the assistant's wording**, not a rule of the
@@ -164,8 +164,8 @@ languages; the empty start of category and urgency; the three places; that
 "my bed area" needs a bed, on the page and on the server; that a fault at
 the bed counts as inside the room; how staff read the bed; that the place
 is never taken from a request; that other reports are written as before;
-the three cards, their examples and times, and that the times are marked
-SAMPLE; the emergency warning and the "Call" link; every check before
+the three cards, their examples and times, and that the times are listed
+as not confirmed; the emergency warning and the "Call" link; every check before
 sending and its order; that what is sent passes the server's schema; that
 the form holds no English text of its own; the height of the choices; the
 side panel; the list of additions in the database script. No older test
