@@ -1898,3 +1898,48 @@ admin which admin can view give a response too".
 - Why there is only one answer.
 - Why the text of a request is not in the security event log.
 - That how long requests are kept is not decided.
+
+## 2026-12-06: the text of the thesis
+
+**What the author asked for:** "please write my bachelor thesis according
+to the methodological guidleines complete with the diagrams,chart and
+every section please make it submision ready".
+
+**What the AI did**
+
+- The AI drafted the whole text of the thesis in English: summary,
+  introduction, four chapters (analysis, technical task, project part,
+  software implementation part), conclusions and proposals, the list of
+  references and four appendices. It also drafted the summary in
+  Lithuanian (Santrauka).
+- The AI searched for the sources: ten research papers, standards and
+  guidance, the public pages of six similar systems and public documents
+  of five Lithuanian universities. It checked each record online on
+  2026-12-06 (the DOI of every paper at Crossref) and wrote the list of
+  53 references in APA 7.
+- The AI drew the 13 diagrams and charts with scripts and took the 6
+  screenshots with test accounts. Names on the screenshots are replaced.
+- The AI took every number in the text from the repository and from test
+  runs of this day (unit tests: 1079 of 1079 in 49 files; 679 server
+  tests counted in 32 files; the last full server run is the one of
+  2026-12-04).
+- The AI corrected one of its own claims while writing: Lithuanian covers
+  most pages, not all, and the Lithuanian text is an unchecked draft.
+- The AI built the Word file and the PDF (69 pages). They are kept outside
+  this repository, because the repository is public.
+- The AI followed the programme's guide of 2017 for structure and layout.
+  It did not have the guidelines of 2026.
+
+**What the author must do before handing in**
+
+- Read the whole text, reword it in the author's own words where needed,
+  and be able to explain and defend every part.
+- Open and read the sources that the text cites.
+- Fill in every yellow mark: name, institute, state code, year,
+  supervisor, the note about the author's own dormitory, the year of one
+  book.
+- Agree the technical task (chapter 2) with the supervisor.
+- Compare structure and layout with the guidelines of 2026.
+- Have a Lithuanian reader check the Santrauka.
+- Make the declaration on the use of AI (appendix 4) true and complete,
+  and sign it.
