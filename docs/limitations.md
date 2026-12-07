@@ -3,8 +3,11 @@
 State: 8 December 2026. The public address runs the code of version
 `f9837af`. The changes of 7 December 2026 (messages, buttons and the visit
 code; Group A of the owner's order) are on the working branch and are not
-on the public address; what was checked for them is the last row of
-section 1.1. The other checks of section 1 were made on 6 December on version
+on the public address; what was checked for them is a row of
+section 1.1. Group B of that order (8 December 2026) added documents and
+unit tests only: the table of requirements and tests, the user guides with
+their test checklists, and the threat model; the last row of section 1.1
+says what was checked for them. The other checks of section 1 were made on 6 December on version
 `8d2cada`, which was on the public address until that evening, with two
 exceptions: the last full run of the server tests was made on `e58f0fc`,
 and the sign-in on the public address was checked on 7 December. Between
@@ -40,6 +43,7 @@ finished or not proven (5).
 | Closing an unanswered report | 3 server tests that start the daily job with test reports | They passed in the run above. A report with no answer for 7 days is closed by the system, both people are told, and a second run closes nothing more |
 | Signing in on the public address as student, technician, warden and cleaner | By the author, on 7 December 2026, in a browser at `www.dfrmms.space`, with the four test accounts, one after the other. The AI assistant typed nothing there. Afterwards it read the security event log | The author reports: all four fine; each role opened its own page and no error was shown. The log holds one accepted sign-in for each of the four test accounts between 06:46 and 06:50 UTC. These sign-ins are not in the record of the server on the author's computer, so they were made on the public address. Earlier the same morning (06:34 to 06:40 UTC) the author made the same check on the author's computer, with the same result |
 | The changes of 7 December 2026 (Group A: who reads the messages of a report and who wrote them, buttons, the visit code), on the working branch | On the author's computer, on 7 December 2026. All unit tests (`npm test`). The three server test files that touch the messages (`npm run test:api` with these files; test accounts only; the local server works on the live database). 31 page openings in a browser with test accounts, where a script measured every control on the screen | Unit tests: **1,104 of 1,104 in 52 files**. Server tests: 61 of 62 in the first run. One test still expected the older shape of a message (six fields; a message now has seven) and was updated on purpose; its file again: 22 of 22. So each of the 62 tests passed, across two runs. **The other 29 server test files were not run after the change.** In the browser: no control lower than 44 px, no underlined button, no button without a border or a fill (`docs/buttons.md`). After the runs 27 of the 28 tables had the same number of rows as before. The table of notifications had 4 rows fewer: the clean-up of the tests removes every notification of a test account, and 4 such notifications were there before the run (section 5) |
+| The three documents of 8 December 2026 (Group B: the table that links every requirement to its tests, the user guides with a test checklist for each role, the threat model), on the working branch | On the author's computer, on 8 December 2026: all unit tests (`npm test`), the type check and lint. No server test was run, because no code of the pages or of the server was changed. Before the threat model was written, an AI assistant read the code for 32 statements about security; six of its answers were checked a second time in the code | Unit tests: **1,126 of 1,126 in 55 files passed**. 22 of them are new: 8 for the table, 6 for the guides, 8 for the threat model. The type check and lint reported nothing. Most of the 32 statements were as the documents say. What differed is written into the threat model as a gap, and is listed in section 3 below. Nobody has done a row of a test checklist in a browser (section 1.2, row 16) |
 
 ### 1.2 Not verified
 
@@ -60,6 +64,9 @@ finished or not proven (5).
 | 13 | The changes of 7 December 2026 (section 1.1, last row) on the public address | Unit tests, three server test files and a browser on the author's computer | They are on the working branch. Nothing goes to the public address without the author's word |
 | 14 | The height and the look of the buttons in a box, a panel or a question that opens after a click, measured in a browser | A unit test reads the source of every page and checks each of the 229 buttons | The browser measurement covered what is on the screen when a page opens |
 | 15 | The new words about the visit code, with students | Nothing. No student has read them | It needs people; code cannot show that words are understood |
+| 16 | The test checklists of the five user guides (`docs/user-guide/`), done by a person in a browser | Unit tests keep the steps of each guide equal to the manual inside the system, and check that every row names a requirement with an automated test | The checklists were written on 8 December 2026 from the texts of the pages. Doing them stores rows in the live database, and some of these rows stay for good; that needs the author's word |
+| 17 | The threat model (`docs/threat-model.md`), read by a second person | Unit tests check that every requirement and every test it names exists | It was made by the developer with an AI assistant. No penetration test and no scan with a tool were made |
+| 18 | Three settings of the account service (how long a session lives, its own limits on requests, which addresses it accepts for the link in the reset e-mail), and the permissions of the tables as they are in the live project | The code of the application, and the script that creates the tables without any permission | These are in the console of the service, and nobody read them for this. The older script `npm run appwrite:verify` is out of date: it looks at 4 of the 28 tables and expects a setting of the file store that was removed later |
 
 The server tests are not part of the automatic checks on GitHub. They need
 the database and the test accounts, so they are started by hand on the
@@ -128,6 +135,32 @@ kept outside the repository; `npm run appwrite:test-password:write`
 replaces it on all of them at once. They must be removed before real
 people use the system.
 
+**More gaps, found on 8 December 2026 while the threat model was written.**
+They are in `docs/threat-model.md`, section 6, with what would close each.
+None was fixed: Group B is documents only.
+
+- The server does not check how old a session is. The browser forgets the
+  cookie after 12 hours; how long the account service keeps the session
+  was not checked.
+- The request for a new password writes no line to the security events,
+  and the address inside its e-mail is built from the address the request
+  came to. That the hosting service and the account service refuse a
+  foreign address there was not checked.
+- The health address (`/api/health`) needs no sign-in and has no limit. It
+  says only "set" or "missing" for six settings, never a value.
+- Some limits of the office are counted without the lock that the limits
+  of students use (students added, notes about a student, looks at contact
+  details, "on leave", rooms and stays), and so is the counter of wrong
+  passwords. Requests at the same moment can then be counted too low.
+- A report from the time before the account number of its technician was
+  stored is matched to the technician by name.
+- A security event that is not written in one step with its change can be
+  lost when the write fails; the failure is then only in the log of the
+  server.
+- An unexpected error in the five sign-in addresses, the health check or
+  the list of users is not answered by the system's own general sentence
+  but by the framework's own answer for an error.
+
 ## 4. Language
 
 The interface has two languages, English and Lithuanian. Each language file
@@ -189,3 +222,5 @@ is sent by the database service, not by the application.
 | The version on the public address after the last change | Since 6 December 2026, 15:26 UTC, the public address runs the code of version `f9837af`, with the author's word. It holds the changes of that day: the mark "NOT CONFIRMED" in place of "SAMPLE" in the settings file, the script for the password of the test accounts, and the limit of 30 new accounts an hour (section 3). After the change the public address was checked from outside only, with the same read-only requests to 22 addresses as before it: the health address, the pages without sign-in, the forwarding of a visitor to the first screen and the refusal of a visitor by the server. Nothing differed. The first screen was opened in a browser and shows the sign-in box. One of the requests asks for the address of the daily job without its secret; the server refused it both times and wrote each refusal into the security event log, as it is built to do. These two lines stay in the log | The AI assistant types no password there. The author signed in there as the four test roles on 7 December 2026 (section 1.1) |
 | The changes of 7 December 2026 (Group A) | Built and tested on the working branch `dfrmms-upgrade` (section 1.1). Not on the public address. The owner's order of that day has six more groups, B to G (`docs/build-order-2026-12-07.md`); none of them is built | The author's rule: nothing goes to the public address without the author's word, and the work stops after each group |
 | The clean-up after server tests | It removes every notification that belongs to a test account, also one that was there before the tests started. On 7 December 2026 this removed 4 notifications that the tests had not created. No other table was touched | The clean-up finds what the tests created by the account, not by the time. Until that is changed, the rows of every table are counted before and after a run, and a difference is reported to the author |
+| The link between requirements and tests (`docs/requirements-tests.md`) | A test carries the number of 205 of the 255 requirements. Of the 50 without one, 26 are not built, 17 are built (FR-01, FR-02, FR-03, FR-07, FR-15, FR-19, FR-24, FR-30, FR-31, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05), and 7 are partly built, not verified or covered by another module. 262 of the 1,806 tests carry no number in their title | The table is made from the titles of the tests. The oldest test files (sign-in, the first fault reports, neighbour notices, donations) were written before numbers were put into titles, so tests that check some of these 17 requirements exist but are not linked (for example the sign-in, FR-01, in `tests/api/auth.test.ts`). Whether each of the 17 has such a test was not checked one by one. Giving them numbers changes 262 titles in files that pass today, and was not done one day before the deadline |
+| The three documents of 8 December 2026 (Group B) | Written, with 22 unit tests, on the working branch `dfrmms-upgrade`. The user guides are in English only. No checklist was done by a person, and nobody else has read the threat model (section 1.2, rows 16 and 17) | They were written one day before the deadline. The gaps the threat model found are listed in section 3 and were not fixed |

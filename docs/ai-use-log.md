@@ -2286,3 +2286,58 @@ makes the visit code.
 - The Lithuanian words of the new texts.
 - Whether the change goes to the public address. It is on the working
   branch only.
+
+## 2026-12-08: Group B (documents for the thesis)
+
+**What the author asked for:** "Yes, start Group B". Group B of the order
+of 7 December has three items: a user guide for each role with a test
+checklist for each role; a threat model; one table that links every
+requirement to its tests.
+
+**What the AI did**
+
+- It wrote a script that reads the requirements file and the title of
+  every test and writes the table. It did not write the table by hand.
+- It took the steps of the five user guides from the manual inside the
+  system, and wrote the rest of each guide (what the role can and cannot
+  do, the test checklist, the limits) from the texts of the pages, the
+  requirements and the module documents.
+- Before it wrote the threat model, it had a second AI session read the
+  code for 32 statements about security, with the file and the line for
+  each answer. It then checked six of the answers itself in the code.
+- It wrote 22 unit tests that keep the three documents true: the table
+  must be up to date, the guides must have the steps of the manual, and
+  every requirement and every test that the threat model names must
+  exist.
+- It ran all unit tests, the type check and lint.
+
+**What did not go smoothly**
+
+- The second reading found that several sentences in the project's own
+  documents were too strong. "Every route" runs inside the error handler:
+  seven do not. "Every request body" is checked against a description:
+  a few fields are checked by hand. It also found gaps nobody had written
+  down: the server does not check the age of a session; the request for
+  a new password writes no log line; an older checking script is out of
+  date. The AI wrote them into the threat model and the limitations. It
+  fixed none, because the group is documents only.
+- The table showed that only 205 of the 255 requirements have a test
+  with their number in the title, and that 262 tests have no number. The
+  AI wrote this down as it is.
+- The AI did not do the test checklists in a browser. Doing them writes
+  rows into the live database, and some stay for good.
+- One new test failed at first because a sentence of a guide was broken
+  over two lines; the sentence got a line of its own.
+
+**What the author has to check**
+
+- Read the threat model, most of all section 6 (what is left open). The
+  AI can list threats it knows; it cannot know which ones matter most for
+  a real dormitory.
+- Decide whether one of the gaps should be fixed before the defence. The
+  smallest are the fixed address in the reset e-mail and the log line for
+  a reset request.
+- Do at least one test checklist by hand, or say in the thesis that none
+  was done.
+- Whether a guide, the threat model or the table should be an appendix of
+  the thesis.

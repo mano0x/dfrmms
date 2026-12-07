@@ -194,3 +194,41 @@ this page was asked about.
 - The visit note on the student's first page should not depend on the
   status filter of "My reports" or on the first page of the list.
 - The words of the visit code, tried with students.
+
+## 13. Group B of the order of 2026-12-07 (2026-12-08)
+
+From the threat model (`docs/threat-model.md`, section 6), in its order:
+
+- A second factor for staff (SEC-18), a second administrator who approves a
+  new administrator, and a warning for sensitive events.
+- Suspending and reactivating the account of every role (SEC-16, FR-04),
+  with a guard for the last administrator.
+- A second count of wrong passwords for each network address (SEC-02), and
+  the lock for that counter.
+- Refuse on the server a session that is older than the cookie; read the
+  session setting of the account service.
+- The request for a new password: a limit of its own, a security event,
+  and a fixed address of the site in the settings in place of the address
+  of the request.
+- A page policy without inline scripts (SEC-09).
+- A limit on `/api/health`; the lock for the limits that are counted
+  without it.
+- Fill in the account number of the technician on old reports, then remove
+  the match by name.
+- Put the five sign-in addresses, the health check and the list of users
+  inside the handler that answers an unexpected error.
+- Bring `npm run appwrite:verify` up to date: all 28 tables, both file
+  stores, no permission anywhere.
+- Tests that are missing: that every address under `/api` calls
+  `requireCaller` or is on a short list of exceptions; that no secret has
+  a name the build gives to the browser; the general sentence of an
+  unexpected error.
+
+From the table and the guides:
+
+- Give the 262 tests without a number the number of their requirement, so
+  that the 17 built requirements without a linked test get one.
+- Do the five test checklists once in a browser, on a project without real
+  students, and write the result into `docs/limitations.md`.
+- The user guides in Lithuanian, after a native speaker has read the
+  Lithuanian text of the pages.

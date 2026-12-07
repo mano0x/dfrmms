@@ -1,0 +1,159 @@
+# User guide: the administrator (the dormitory office)
+
+State on 2026-12-08, for the code on the branch `dfrmms-upgrade`. How the
+guides are made and how a checklist is run: [README.md](README.md).
+
+An administrator works in the dormitory office. Students read "Dormitory
+office" where staff read "Administrator". The administrator works with the
+reports of every dormitory, the students, the rooms and the staff.
+
+## 1. What an administrator can do
+
+- See every fault report, search and narrow the list, and save it as a
+  file without the names of students.
+- Give a report to a technician or take it away, change the urgency, plan
+  the visit, close a report or reject it with a reason, and open a closed
+  report again.
+- Write messages about a report, and send one student a short message.
+- Authorise an emergency entry into a room, with a reason. The student is
+  told.
+- Add a student with a room and a bed, correct the name, the student ID and
+  the university, move the student to another room, set a new starting
+  password, and suspend or reactivate the account.
+- Create the accounts of technicians, wardens, cleaners and administrators.
+- Manage dormitories, room types, rooms and beds.
+- Mark a technician or a warden as on leave.
+- Publish and remove notices, set cleaning areas, create the rent charges
+  of a month and mark a charge as paid.
+- Read the statistics, the requests of students, the neighbour notices, the
+  donations and the security events.
+
+A change that matters asks "are you sure?" first, and is written to the
+history of the report or to the security events.
+
+## 2. What an administrator cannot do
+
+The server refuses each of these, whatever a page shows.
+
+- See a student's telephone number or emergency contact without typing a
+  reason. The look is recorded before the number is shown, and the student
+  can read that it happened and why.
+- Learn who sent a neighbour notice without typing a reason. The look is
+  recorded, and the sender can read that it happened.
+- Change or delete a line of a history, a message, a note about a student,
+  a published notice or a security event. "Remove" sets a mark with a
+  reason and keeps the row.
+- Read a password. A starting password is typed once, and the person must
+  replace it at the first sign-in.
+- Type a visit code for a technician, or start the work of a technician.
+- Move money. "Payments" only records what was paid outside the system.
+- Open a page of another role. The administrator is sent back to "Reports
+  queue".
+
+## 3. Before you start (the same for every role)
+
+### Sign in
+
+1. Open the first page. Type your e-mail address and your password and press "Sign in".
+2. You do not choose a role. The system opens the page that belongs to your account.
+3. Accounts are created by the dormitory office. You cannot register yourself.
+
+### Your password
+
+1. When you sign in with a password that the office gave you, the page "Choose your own password" opens first. Choose a password that only you know.
+2. Forgot it? Press "Forgot your password?" on the first page and follow the e-mail. If no e-mail arrives, ask the dormitory office.
+
+### Language, notifications and help
+
+1. The buttons EN and LT at the top change the language.
+2. "Notifications" lists what happened to your reports and what the office wrote to you. The dormitory office opens it with the bell at the top.
+3. The "?" at the top opens "Help": common questions for your role. "Sign out" ends your visit. Use it on a shared computer.
+4. "My profile" shows your account: your name, your role and where to change your password. The dormitory office finds it in the "More" menu.
+
+## 4. Your tasks, step by step
+
+### The reports queue
+
+1. "Reports queue" lists the reports. The cards at the top count what needs attention, and the filters narrow the list.
+2. Open a report and choose a technician under "Assign to". The number beside a name is how many unfinished jobs that person has.
+3. "Close the report" ends a report. You are asked for a reason, and the student reads it.
+4. "Export list" saves the list as a file without the names of students. Each export is recorded.
+
+### Students
+
+1. "Students": "Add student" creates the account and can give the student a room and a bed. You type a starting password, and the student must replace it at the first sign-in.
+2. On the page of one student you find "Change room", "Message student", "Set a new starting password" and "Suspend account".
+3. A telephone number or an emergency contact is shown only after you type a reason. The student can see that somebody looked.
+
+### Rooms, staff and accounts
+
+1. "Rooms": "Add room" creates a room with its beds.
+2. "Staff": "Mark as on leave" marks a person as away, and no new report can be assigned to a technician on leave. "Mark as available" ends it.
+3. "Users", under "More", lists every account. The accounts of technicians, wardens, cleaners and administrators are created there.
+
+### Notices and cleaning
+
+1. "Notices": press "New notice", fill in the notice and press "Publish notice". The students it is for see it on their first page. A published notice cannot be changed, only removed.
+2. "Cleaning": "Add area" sets an area, its cleaner, the days and the planned time. The page shows today's rounds.
+
+### Statistics, payments and the log
+
+1. "Statistics": choose a period. "Export report" saves the numbers as a file.
+2. "Payments": "Create charges" makes the rent charges of one month, and "Mark as paid" records that a student has paid. No money moves through the system.
+3. "Security events", under "More", is the log of sign-ins, refusals and sensitive actions.
+4. "Neighbour notices" and "Donations", also under "More": review what students sent there.
+5. What students wrote to the office is under "More", then "Requests". Press "Answer" to answer. A request is answered once.
+
+## 5. Test checklist
+
+Tested by: ____________  Date: ____________  Address: ____________  Browser: ____________
+
+Use the account of Test Administrator. Rows 5 to 8 need the three reports
+of Test Student One, and row 15 needs the student's request; the README
+gives the order. The column "Stores" is explained in the README, section 4.
+An administrator sees the data of real people: look only at the test
+accounts.
+
+Nobody has run this checklist by hand yet.
+
+| No. | Do this | You should see | Requirement | Stores | OK? |
+|-----|---------|----------------|-------------|--------|-----|
+| 1 | Open the first page. Sign in once with a wrong password. Once only: several wrong tries lock the sign-in for a time. | "Invalid email or password." | FR-UX-01 | log | |
+| 2 | Sign in with the right password. | "Reports queue" opens. The header shows "Administrator". | FR-UX-01, FR-RO-03, FR-ADM-05 | log | |
+| 3 | Type `/student` at the end of the address and press Enter. Do the same with `/technician`. | Each time you are back on "Reports queue". No page of another role is shown. | FR-RO-04 | log | |
+| 4 | Look at the counts above the list. Press "Without technician". | The list shows only reports without a technician. Under the counts: "The numbers above count all reports, not only the ones the filters below show." | FR-ADM-06 | nothing | |
+| 5 | Open the report "Checklist A". Under "Assign to" choose Test Technician One and press "Yes, change it". | Beside each name stands the number of unfinished jobs. First the question "Give this report to Test Technician One?" with "The resident and the technician are told, and the change is kept in the history." Then the report shows that technician. | FR-18, FR-UX-31, FR-ADM-11 | test | |
+| 6 | Under "Planned visit" choose a day and a time that have passed and press "Set the time". Then choose a time that is still to come. | For the past: "Choose a time that is still to come." For the coming time: the question "Plan the visit for …?", and then "Now:" with that time. | FR-REP-11 | test | |
+| 7 | Under "Message to student" write a message and press "Send message" and "Yes, send it". | First the question "Send this message to the student?". Then the message is in the list. | FR-REP-12, FR-REP-13 | test | |
+| 8 | Open the report "Checklist C". Press "Close the report", write a reason of one sentence and answer the question. | The question "Close this report? The student reads your reason." Then the report is closed, with "Closed by an administrator". | FR-REP-22, FR-REP-23 | test | |
+| 9 | Press "Export list". | A file is saved, and the page says how many reports were exported. The file has no column for a student's name, telephone number or e-mail address. | FR-ADM-14 | log | |
+| 10 | Open "Students", search for "Test Student One" and open the page. | The details, the room and the bed, the fault reports, and the actions "Change room", "Message student", "Set a new starting password" and "Suspend account". The telephone number is not shown: it needs a reason first. Do not ask for it: each look is recorded. | FR-STU-05, FR-STU-06 | nothing | |
+| 11 | Open "Staff" and Test Technician Two. Press "Mark as on leave" and answer the question. Then press "Mark as available". | The question "Mark Test Technician Two as on leave?" with "No new report can be assigned to them." While on leave, "Assign to" in the reports queue shows "Test Technician Two · on leave". | FR-STF-03, FR-STF-04 | test | |
+| 12 | Open "Rooms". Narrow the list to one dormitory and to rooms with a free bed. Do not add or change a room. | "Rooms and beds". The list gets shorter and shows only what you chose. | FR-BED-10 | nothing | |
+| 13 | Open "Statistics", choose "All time" and press "Export report". | Numbers and tables for the period. Then: "The report was saved as a file. The export was written to the security events." | FR-STA-01, FR-STA-06 | log | |
+| 14 | Open "Payments". Do not press "Create charges": it makes a charge for every student who has a room. | "Rent for" the month with the day it is due, and the sums of that month. | FR-PAY-03 | nothing | |
+| 15 | Open "More" and "Requests". On the request of Test Student One press "Answer", write an answer and send it. | The question "Send this answer to Test Student One?" with "A request is answered once. The answer cannot be changed afterwards." Then: "The answer was sent. The student was notified." | FR-REQ-03, FR-REQ-04 | stays | |
+| 16 | Open "More" and "Security events". | The newest lines: your sign-in, the two refused pages of row 3 and the exports of rows 9 and 13. No line can be changed or removed. | SEC-11, FR-29 | nothing | |
+| 17 | Open "More" and "Users". Do not create an account. | Every account with its role. One button adds a user. | FR-RO-01, FR-CLN-01 | nothing | |
+| 18 | Only on a project without real students: open "Notices", press "New notice", fill in the notice and press "Publish notice". | The question "Publish this notice to: …?" with "A published notice cannot be changed. To correct it, remove it and publish a new one." Then: "The notice is published." | FR-NOT-01 | stays | |
+| 19 | Press the bell at the top. Then press "Sign out" and type `/admin` at the end of the address. | The bell opens "Notifications". After "Sign out": the first page with the sign-in box, both times. | FR-ADM-03, FR-RO-04 | nothing | |
+
+## 6. Known limits
+
+- The Lithuanian text is a draft. No native speaker has checked it yet.
+- An administrator can do everything in the office part, also create
+  another administrator. There is no second approval and no second factor
+  (SEC-18 is not built).
+- The account of a technician, a warden, a cleaner or an administrator
+  cannot be changed, switched off or removed inside the system (FR-04 is
+  not built for staff). Only a student's account can be suspended.
+- The system sends no e-mail about a report (FR-27 is not built). A
+  starting password is given to the person by hand.
+- Students cannot be added from a file (FR-UX-13 is not built).
+- The rent of each room type and the day rent is due are values chosen by
+  the developer. No dormitory has confirmed them (`docs/limitations.md`,
+  section 2).
+- Old photos and closed reports are not removed after a set time, and a
+  student who moved out is not made anonymous (FR-33 and FR-34 are not
+  built).
+- The contact details of the office are not on the "Help" page yet.
