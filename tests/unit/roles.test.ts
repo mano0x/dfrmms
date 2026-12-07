@@ -408,7 +408,9 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
     expect(nav).toContain("withHelp={hasBell(role)}");
   });
   it("NFR-04: the More button, the links of its list and the bell are at least 44 px tall", () => {
-    expect(nav).toContain("className={tabCls(on)}>\n        {t(\"nav.more\")}");
+    // Changed on purpose on 2026-12-07 (FR-UX-39): "More" opens a list, so it has the look of a button, not of the links beside it.
+    expect(nav).toContain("className={moreCls(on)}>\n        {t(\"nav.more\")}");
+    expect(nav.slice(nav.indexOf("const moreCls"), nav.indexOf("const menuLinkCls"))).toContain("inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-3");
     expect(nav.slice(nav.indexOf("const tabCls"), nav.indexOf("export function SectionNav"))).toContain("inline-flex min-h-11");
     expect(nav.slice(nav.indexOf("const menuLinkCls"), nav.indexOf("function MoreMenu"))).toContain("flex min-h-11");
     expect(bell).toContain("inline-flex min-h-11 min-w-11");

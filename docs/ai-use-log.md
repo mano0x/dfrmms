@@ -2237,3 +2237,52 @@ documents. Then the author signed in as the four test roles and answered
 
 - The pages behind the sign-in on the public address, one by one, if the
   thesis is to claim more than the sign-in.
+
+## 2026-12-07: a new order in seven groups; Group A (fix what exists)
+
+**What the author asked for:** "Build what is still not built, in the
+groups below, in this order." Seven groups, one at a time, with a stop
+and a short report after each. The order is kept word for word in
+`docs/build-order-2026-12-07.md`. Group A has three items: say who reads
+the messages of a report and who wrote each one; make every action look
+like a button of at least 44 px; say plainly when and where the student
+makes the visit code.
+
+**What the AI did**
+
+- Before it wrote the note about the readers, it checked the list in the
+  order against the rule in the code. The list was right.
+- It wrote the three changes, 14 new unit tests, new expectations in
+  three server test files, and the documents of the group.
+- It read all 97 page files for buttons and links with a script, and then
+  measured 31 page openings in a browser with test accounts.
+- It ran the unit tests and three server test files, and compared the row
+  counts of every table before and after the server tests.
+
+**What did not go smoothly**
+
+- Seven older unit tests failed after the change, because they described
+  the older look or the older shape of a message. The AI updated each one
+  on purpose, with a comment and the date. None was made weaker.
+- One new text was the same in English and Lithuanian (it held only
+  placeholders). A test caught it; the line is now put together in the
+  component.
+- The browser measurement found one button that the first version of the
+  new test had let through ("More" had no border). The test was made
+  stricter.
+- Two of the requirement numbers the AI chose were already in use. It
+  noticed this while writing the documents and gave the new requirements
+  free numbers before anything was committed.
+- The clean-up after the server tests removed 4 notifications of test
+  accounts that were there before the tests started. The AI saw it in the
+  row counts and told the author.
+
+**What the author has to check**
+
+- The three items in a browser, with the test list of the report on
+  Group A.
+- Whether the border on "Help", "Sign out" and "Cancel" is wanted. It
+  differs from the prototype.
+- The Lithuanian words of the new texts.
+- Whether the change goes to the public address. It is on the working
+  branch only.

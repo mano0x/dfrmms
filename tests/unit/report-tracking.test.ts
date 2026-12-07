@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Actor } from "../../lib/access";
 import { describeEntry, type HistoryLine } from "../../lib/history-words";
-import { en, type MessageKey } from "../../lib/messages/en";
+import { en, message, type MessageKey } from "../../lib/messages/en";
 import { lt } from "../../lib/messages/lt";
 import {
-  MESSAGE_MAX_LENGTH, MESSAGE_WINDOW_MS, awaitsAnswerFrom, canReadMessages, messageInputSchema, messageLimitFor, messageLimitProblem, messageView, messageWindowStart,
-  sideOf, writeProblem, type StoredMessage,
+  MESSAGE_MAX_LENGTH, MESSAGE_READERS, MESSAGE_WINDOW_MS, awaitsAnswerFrom, canReadMessages, messageInputSchema, messageLimitFor, messageLimitProblem, messageView, messageWindowStart,
+  sideOf, writeProblem, writerOf, type StoredMessage,
 } from "../../lib/report-messages";
 import { messageNotifications, notificationsForChanges, type ReportParties } from "../../lib/report-notifications";
 import { STEP_COUNT, STEP_KEYS, reportSteps, stepNumber } from "../../lib/report-steps";
@@ -320,12 +320,70 @@ describe("messages about a report", () => {
     expect(messagesBox).toContain("t(\"messages.rule\", { max: MESSAGE_MAX_LENGTH })");
   });
 
+  it("FR-REP-25: the page names who reads the messages, and the list is the server's rule", () => {
+    // One person of each kind the page names, for a report of Dormitory A that is assigned to Tomas: each of them reads.
+    const discussed = { studentId: "s1", status: "assigned", dormitoryId: "dorm-a", assignedToId: "t1" };
+    const wardenA: Actor = { ...warden, dormitoryId: "dorm-a" };
+    const readers: Record<(typeof MESSAGE_READERS)[number], Actor> = { student, office: admin, warden: wardenA, technician };
+    expect([...MESSAGE_READERS]).toEqual(["student", "office", "warden", "technician"]);
+    for (const who of MESSAGE_READERS) expect(canReadMessages(readers[who], discussed), who).toBe(true);
+    // Nobody else: another student, the warden of another dormitory, a warden without a dormitory, another technician, a cleaner.
+    const cleaner: Actor = { id: "c1", name: "Rasa Cleaner", role: "cleaner" };
+    const outsiders: Actor[] = [otherStudent, { ...warden, dormitoryId: "dorm-b" }, warden, { ...technician, id: "t2", name: "Rokas Technician" }, cleaner];
+    for (const outsider of outsiders) expect(canReadMessages(outsider, discussed), `${outsider.role} ${outsider.id}`).toBe(false);
+    // Without a technician on the report no technician reads, as the page says with "when there is one".
+    expect(canReadMessages(technician, { ...discussed, assignedToId: null })).toBe(false);
+    expect(en["messages.who.technician"]).toContain("when there is one");
+    // The page builds its sentence from the same list, under the box and on a closed report, and says "you" to the student.
+    expect(messagesBox).toContain("const readers = MESSAGE_READERS.map((who) => t(reader === \"student\" && who === \"student\" ? \"messages.who.you\" : `messages.who.${who}`));");
+    expect(messagesBox.split("{t(\"messages.who.list\", { a: readers[0], b: readers[1], c: readers[2], d: readers[3] })}")).toHaveLength(3);
+    expect(messagesBox).toContain("aria-describedby={`${fieldId}-rule ${fieldId}-readers`}");
+    expect(message("messages.who.list", { a: en["messages.who.you"], b: en["messages.who.office"], c: en["messages.who.warden"], d: en["messages.who.technician"] }))
+      .toBe("you, the dormitory office, the warden of this dormitory and the technician assigned to this report (when there is one). Nobody else.");
+    for (const who of MESSAGE_READERS) {
+      expect(en[`messages.who.${who}`], who).toBeTruthy();
+      expect(lt[`messages.who.${who}`], who).not.toBe(en[`messages.who.${who}`]);
+    }
+    // All four pages with messages use this one box, so each of them shows the note.
+    for (const file of ["app/student/screen.tsx", "app/technician/screen.tsx", "app/warden/reports/screen.tsx", "components/QueueReport.tsx"]) expect(read(file), file).toContain("<ReportMessages");
+  });
+  it("FR-REP-26: every message says the role of its writer, and never an account", () => {
+    const names = (id: string) => ({ s1: "Asta Student", a1: "Ona Admin", w1: "Vida Warden", t1: "Tomas Technician" })[id] ?? null;
+    expect(writerOf("student")).toBe("student");
+    expect(writerOf("admin")).toBe("office");
+    expect(writerOf("warden")).toBe("warden");
+    expect(writerOf("technician")).toBe("technician");
+    // A role this file does not know is never shown as the student.
+    for (const role of ["cleaner", "", null, undefined, "something-new"]) expect(writerOf(role), String(role)).toBe("office");
+    // The student reads the role of each writer. The only name is the technician's, as before.
+    const fromWarden = messageView(stored({ id: "m3", authorId: "w1", authorRole: "warden", text: "I looked at it today." }), student, names);
+    expect(fromWarden).toEqual({ id: "m3", text: "I looked at it today.", at: "2026-12-01T10:00:00.000Z", side: "office", writer: "warden", mine: false, author: null });
+    expect(messageView(stored({ authorId: "a1", authorRole: "admin" }), student, names)).toMatchObject({ writer: "office", author: null });
+    expect(messageView(stored({ authorId: "t1", authorRole: "technician" }), student, names)).toMatchObject({ writer: "technician", author: "Tomas Technician" });
+    // Staff read the role and the name.
+    expect(messageView(stored(), admin, names)).toMatchObject({ writer: "student", author: "Asta Student" });
+    expect(messageView(stored({ authorId: "w1", authorRole: "warden" }), admin, names)).toMatchObject({ writer: "warden", author: "Vida Warden" });
+    // No view holds an account ID, whoever wrote and whoever reads.
+    for (const viewer of [student, admin, warden, technician]) {
+      for (const [authorId, authorRole] of [["s1", "student"], ["a1", "admin"], ["w1", "warden"], ["t1", "technician"]] as const) {
+        const view = messageView(stored({ id: "m9", authorId, authorRole }), viewer, names);
+        expect(Object.values(view), `${viewer.role} reads ${authorRole}`).not.toContain(authorId);
+      }
+    }
+    // The words of the four roles exist in both languages; students read "Dormitory office" for an administrator (FR-UX-24).
+    expect(en["messages.role.office"]).toBe("Dormitory office");
+    for (const writer of ["student", "office", "warden", "technician"] as const) expect(lt[`messages.role.${writer}`], writer).toBeTruthy();
+    // The server takes the role from the account of the caller, never from the request (unchanged).
+    expect(messageServer).toContain("authorId: actor.id, authorRole: actor.role, text: parsed.data.text");
+  });
+
   it("FR-REP-14: what is sent to a page holds no account ID, and says whether the reader wrote the message", () => {
     const names = (id: string) => ({ s1: "Asta Student", a1: "Ona Admin", a2: "Jonas Admin" })[id] ?? null;
     const mine = messageView(stored(), student, names);
-    expect(Object.keys(mine).sort()).toEqual(["at", "author", "id", "mine", "side", "text"]);
+    // Changed on purpose on 2026-12-07 (FR-REP-26): the view also carries the role of the writer, which is no account.
+    expect(Object.keys(mine).sort()).toEqual(["at", "author", "id", "mine", "side", "text", "writer"]);
     expect(JSON.stringify(mine)).not.toContain("s1");
-    expect(mine).toEqual({ id: "m1", text: "When does the technician come?", at: "2026-12-01T10:00:00.000Z", side: "student", mine: true, author: null });
+    expect(mine).toEqual({ id: "m1", text: "When does the technician come?", at: "2026-12-01T10:00:00.000Z", side: "student", writer: "student", mine: true, author: null });
     const fromOffice = messageView(stored({ id: "m2", authorId: "a1", authorRole: "admin", text: "Tomorrow at ten." }), student, names);
     expect(fromOffice).toMatchObject({ side: "office", mine: false, author: null });
     expect(JSON.stringify(fromOffice)).not.toContain("a1");
@@ -342,9 +400,10 @@ describe("messages about a report", () => {
     expect(messageView(stored({ authorId: "gone" }), admin, names).author).toBeNull();
     expect(sideOf("student")).toBe("student");
     for (const role of ["admin", "technician", "warden", null, undefined]) expect(sideOf(role), String(role)).toBe("office");
-    // The page writes "You" or "Dormitory office" itself.
+    // The page writes "You" or the role itself. Changed on purpose on 2026-12-07 (FR-REP-26): the role is always written, and the name after it when the server gave one.
     expect(messagesBox).toContain("if (m.mine) return t(\"messages.you\");");
-    expect(messagesBox).toContain("if (m.side === \"office\") return m.author || t(\"messages.office\");");
+    expect(messagesBox).toContain("const role = t(`messages.role.${m.writer}`);");
+    expect(messagesBox).toContain("return m.author ? `${role}: ${m.author}` : role;");
     // The server looks names up for staff. Changed on purpose in Phase 5, Step B: for a student it looks them up only when a
     // technician wrote, and the rule above (messageView) still gives the student no name but that technician's.
     expect(messageServer).toContain("const names = actor.role !== \"student\" || stored.some((m) => m.authorRole === \"technician\") ? await currentNames() : null;");

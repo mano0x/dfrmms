@@ -29,7 +29,7 @@ const created: string[] = [];
 type Shown = Record<string, unknown> & { id: string };
 type Note = { type: string; title: string; body: string | null; link: string | null };
 type Entry = { type: string; from: string | null; to: string | null; note: string | null; actorRole: string | null };
-type Message = { id: string; text: string; at: string; side: string; mine: boolean; author: string | null };
+type Message = { id: string; text: string; at: string; side: string; writer: string; mine: boolean; author: string | null };
 type Mine = { total: number; open: number; assigned: number; inProgress: number; resolved: number; overdue: number };
 const patch = (cookie: string | undefined, reportId: string, body: Record<string, unknown>, origin?: string) => call(`/api/reports/${reportId}`, { method: "PATCH", cookie, body, origin });
 const one = (cookie: string | undefined, reportId: string) => call(`/api/reports/${reportId}`, { cookie });
@@ -244,7 +244,7 @@ describe("the messages of a technician's own job", () => {
     expect(seen.status).toBe(200);
     const messages = seen.data.messages as Message[];
     expect(messages).toHaveLength(1);
-    expect(messages[0]).toMatchObject({ text: QUESTION, side: "student", mine: false, author: "Test Student One" });
+    expect(messages[0]).toMatchObject({ text: QUESTION, side: "student", writer: "student", mine: false, author: "Test Student One" });
     expect(JSON.stringify(seen.data)).not.toMatch(/test-student1|test-tech1/);
     expect((await one(tech1, own)).data.report.lastMessageFrom).toBe("student");
   });
@@ -253,7 +253,7 @@ describe("the messages of a technician's own job", () => {
     for (const body of [{ text: "" }, { text: "   " }, { text: 5 }, {}]) expect((await write(tech1, own, body)).status, JSON.stringify(body)).toBe(400);
     const res = await write(tech1, own, { text: `  ${ANSWER}  `, authorId: "test-admin", authorRole: "admin", reportOwnerId: "test-admin" });
     expect(res.status).toBe(201);
-    expect(res.data.message).toMatchObject({ text: ANSWER, side: "office", mine: true });
+    expect(res.data.message).toMatchObject({ text: ANSWER, side: "office", writer: "technician", mine: true });
     const rows = await stored(own);
     expect(rows).toHaveLength(2);
     expect(rows[1]).toMatchObject({ reportId: own, reportOwnerId: "test-student1", authorId: "test-tech1", authorRole: "technician", text: ANSWER });
@@ -269,15 +269,16 @@ describe("the messages of a technician's own job", () => {
     const seen = await thread(student1, own);
     const messages = seen.data.messages as Message[];
     expect(messages.map((m) => m.text)).toEqual([QUESTION, ANSWER]);
-    expect(messages[1]).toMatchObject({ side: "office", mine: false, author: "Test Technician One" });
-    expect(messages[0]).toMatchObject({ side: "student", mine: true, author: null });
+    // FR-REP-26: the student reads that a technician wrote, with the technician's name.
+    expect(messages[1]).toMatchObject({ side: "office", writer: "technician", mine: false, author: "Test Technician One" });
+    expect(messages[0]).toMatchObject({ side: "student", writer: "student", mine: true, author: null });
     expect(JSON.stringify(seen.data)).not.toMatch(/test-tech1|test-student1/);
   });
   it("FR-TEC-06: an administrator's message still carries no name for the student", async () => {
     expect((await write(admin, own, { text: `The office agrees. (${WORD})` })).status).toBe(201);
     const messages = (await thread(student1, own)).data.messages as Message[];
     expect(messages).toHaveLength(3);
-    expect(messages[2]).toMatchObject({ side: "office", mine: false, author: null });
+    expect(messages[2]).toMatchObject({ side: "office", writer: "office", mine: false, author: null });
     // The technician, as staff, reads who of the office wrote.
     const forTechnician = (await thread(tech1, own)).data.messages as Message[];
     expect(forTechnician[2].author).toBeTruthy();

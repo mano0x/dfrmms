@@ -192,7 +192,10 @@ describe("the layout", () => {
     expect(screen).toContain("<PageHeader title={t(\"queue.title\")} subtitle={t(lead.key, { count: lead.count })} />");
   });
   it("NFR-04: the title of a row, the counts and the filters are at least 44 px tall", () => {
-    expect(screen).toContain("\"inline-flex min-h-11 items-center gap-1.5 text-left text-ink underline underline-offset-4");
+    // Changed on purpose on 2026-12-07 (FR-UX-39): the title of a row opens the panel, so it is a button and no longer underlined words.
+    expect(screen).toContain("btn.open,\n                                d.marks.standsOut ? \"border-2 border-ink font-bold\" : \"font-semibold\",");
+    expect(screen).not.toContain("text-left text-ink underline");
+    expect(readFileSync("components/ui.tsx", "utf8")).toMatch(/open:\s*\n\s*"inline-flex min-h-11 items-center gap-1\.5 rounded-lg border /);
     expect(screen).toContain("\"min-h-11 rounded-xl bg-surface px-4 py-3 text-left transition");
     expect(panel).toContain("className=\"inline-flex min-h-11 items-center break-words underline underline-offset-4\"");
   });

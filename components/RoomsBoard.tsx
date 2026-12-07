@@ -257,7 +257,7 @@ export function RoomsBoard({ data, reload }: { data: Accommodation; reload: () =
               {shown.map((room) => (
                 <li key={room.id} className={cx("rounded-xl border p-4", room.repeatFaults.length > 0 ? "border-2 border-ink bg-surface-2" : "border-line")}>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <button type="button" className="inline-flex min-h-11 items-center text-left font-bold text-ink underline underline-offset-4" onClick={() => open(room)} aria-label={t("rooms.openRoom", { number: room.number })}>
+                    <button type="button" className={cx(btn.open, "font-bold")} onClick={() => open(room)} aria-label={t("rooms.openRoom", { number: room.number })}>
                       {roomName(room)}
                     </button>
                     <p className="text-sm text-muted">{room.roomTypeName} · {t("rooms.used", { filled: room.occupiedToday, places: room.beds.length })}</p>
@@ -285,7 +285,7 @@ export function RoomsBoard({ data, reload }: { data: Accommodation; reload: () =
                   {shown.map((room) => (
                     <tr key={room.id} className={cx(room.repeatFaults.length > 0 && "bg-surface-2")}>
                       <td className={td}>
-                        <button type="button" className="text-left font-bold text-ink underline-offset-4 hover:underline focus:outline-none focus-visible:underline" onClick={() => open(room)} aria-label={t("rooms.openRoom", { number: room.number })}>
+                        <button type="button" className={cx(btn.open, "font-bold")} onClick={() => open(room)} aria-label={t("rooms.openRoom", { number: room.number })}>
                           {roomName(room)}
                         </button>
                       </td>

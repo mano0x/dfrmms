@@ -86,6 +86,15 @@ const awaitsVisit = (report: Pick<VisitReport, "status" | "assignedToId">) => re
 /** A fault in the resident's room needs proof at the door; one in a shared area does not. */
 export const needsCode = (report: Pick<VisitReport, "sharedArea">): boolean => !report.sharedArea;
 
+/**
+ * True while the resident of this report has to be ready to make a visit
+ * code: a technician is assigned, the work has not started, and the fault is
+ * in the resident's room. The student's first page uses it to say when and
+ * where the code is made. Whether a code may really be made is decided by
+ * issueProblem below; a unit test checks that the two agree.
+ */
+export const waitsForCode = (report: Pick<VisitReport, "status" | "assignedToId" | "sharedArea">): boolean => awaitsVisit(report) && needsCode(report);
+
 /* ------------------------------------------------------------------ */
 /* The code                                                            */
 /* ------------------------------------------------------------------ */

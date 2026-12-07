@@ -127,7 +127,7 @@ export default function WardenReports() {
                       onClick={() => open(r)}
                       aria-label={t("queue.open", { title: r.title })}
                       className={cx(
-                        "w-full rounded-xl border bg-surface p-4 text-left transition hover:border-line-strong focus:outline-none focus-visible:ring-4 focus-visible:ring-ring",
+                        "min-h-11 w-full rounded-xl border bg-surface p-4 text-left transition hover:border-line-strong focus:outline-none focus-visible:ring-4 focus-visible:ring-ring",
                         awaitsCheck(r) ? "border-2 border-ink" : "border-line",
                       )}
                     >

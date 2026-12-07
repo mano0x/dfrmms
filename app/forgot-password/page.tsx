@@ -66,7 +66,7 @@ export default function ForgotPasswordPage() {
         </Card>
 
         <p className="mt-6 text-center text-sm">
-          <Link href="/" className="font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+          <Link href="/" className="inline-flex min-h-11 items-center font-medium text-ink-2 underline underline-offset-4 hover:text-ink">
             Back to sign in
           </Link>
         </p>

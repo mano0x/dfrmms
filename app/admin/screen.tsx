@@ -283,7 +283,7 @@ export default function ReportsQueueScreen() {
                         onClick={() => setSelected(r)}
                         aria-label={t("queue.open", { title: r.title })}
                         className={cx(
-                          "w-full rounded-xl border bg-surface p-4 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-ring",
+                          "min-h-11 w-full rounded-xl border bg-surface p-4 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-ring",
                           d.marks.standsOut ? "border-ink" : "border-line",
                         )}
                       >
@@ -332,8 +332,8 @@ export default function ReportsQueueScreen() {
                               aria-pressed={shown}
                               onClick={() => setSelected(r)}
                               className={cx(
-                                "inline-flex min-h-11 items-center gap-1.5 text-left text-ink underline underline-offset-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-ring",
-                                d.marks.standsOut ? "font-bold" : "font-semibold",
+                                btn.open,
+                                d.marks.standsOut ? "border-2 border-ink font-bold" : "font-semibold",
                               )}
                             >
                               {d.marks.standsOut && <Icon.Alert width={15} height={15} strokeWidth={2.4} className="shrink-0" aria-hidden />}

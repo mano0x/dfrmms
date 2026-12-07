@@ -225,7 +225,7 @@ describe("the page, the words and the database", () => {
     // Every button takes its size from the shared button styles, which are 44 px tall, or says its own height.
     const buttons = page.split("<button ").slice(1).map((rest) => rest.slice(0, 420));
     expect(buttons.length).toBeGreaterThanOrEqual(6);
-    for (const button of buttons) expect(button).toMatch(/btn\.(primary|secondary|ghost)|min-h-11|w-full rounded-xl border/);
+    for (const button of buttons) expect(button).toMatch(/btn\.(primary|secondary|ghost|open)|min-h-11|w-full rounded-xl border/);
   });
   it("FR-STF-05: the set-up script adds one column and changes nothing that exists", () => {
     expect(setup).toContain("date(\"onLeaveAt\"),");

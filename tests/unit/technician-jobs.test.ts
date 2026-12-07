@@ -295,7 +295,7 @@ describe("the visit time and the messages of a technician's own jobs", () => {
   it("FR-TEC-06: the student reads the technician's name on a technician's message, and no name on the office's", () => {
     const stored = (over: Partial<StoredMessage>): StoredMessage => ({ id: "m1", authorId: "t1", authorRole: "technician", text: "I come at 14:00.", createdAt: "2026-12-01T10:00:00.000Z", ...over });
     const nameOf = (id: string) => ({ t1: "Tomas Technician", a1: "Ona Admin", s1: "Asta Student" })[id] ?? null;
-    expect(messageView(stored({}), student, nameOf)).toEqual({ id: "m1", text: "I come at 14:00.", at: "2026-12-01T10:00:00.000Z", side: "office", mine: false, author: "Tomas Technician" });
+    expect(messageView(stored({}), student, nameOf)).toEqual({ id: "m1", text: "I come at 14:00.", at: "2026-12-01T10:00:00.000Z", side: "office", writer: "technician", mine: false, author: "Tomas Technician" });
     expect(messageView(stored({ authorId: "a1", authorRole: "admin" }), student, nameOf).author).toBeNull();
     expect(messageView(stored({ authorId: "s1", authorRole: "student" }), student, nameOf).author).toBeNull();
     // The technician reads names, as staff do, and their own message is theirs.

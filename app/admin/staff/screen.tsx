@@ -188,7 +188,7 @@ export default function StaffScreen() {
             <ul className="space-y-3 md:hidden">
               {people.map((p) => (
                 <li key={p.id}>
-                  <button type="button" onClick={() => choose(p.id)} aria-label={t("staff.open", { name: p.name })} className={cx("w-full rounded-xl border bg-surface p-4 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-ring", isOnLeave(p) ? "border-2 border-ink" : "border-line")}>
+                  <button type="button" onClick={() => choose(p.id)} aria-label={t("staff.open", { name: p.name })} className={cx("min-h-11 w-full rounded-xl border bg-surface p-4 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-ring", isOnLeave(p) ? "border-2 border-ink" : "border-line")}>
                     <span className="block break-words font-semibold text-ink">{p.name}</span>
                     <span className="mt-1 block text-sm text-ink-2">{roleAndWork(p)}</span>
                     <span className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -218,7 +218,7 @@ export default function StaffScreen() {
                     return (
                       <tr key={p.id} className={cx("align-top transition", shown ? "bg-surface-2" : "hover:bg-surface-2/50")}>
                         <td className="px-2.5 py-2">
-                          <button type="button" aria-pressed={shown} onClick={() => choose(p.id)} className="inline-flex min-h-11 items-center text-left font-semibold text-ink underline underline-offset-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-ring">
+                          <button type="button" aria-pressed={shown} onClick={() => choose(p.id)} className={cx(btn.open, "font-semibold")}>
                             <span className="break-words">{p.name}</span>
                           </button>
                         </td>

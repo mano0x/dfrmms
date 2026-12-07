@@ -1,7 +1,10 @@
 # Limitations of DFRMMS
 
-State: 7 December 2026. The public address runs the code of version
-`f9837af`. The checks of section 1 were made on 6 December on version
+State: 8 December 2026. The public address runs the code of version
+`f9837af`. The changes of 7 December 2026 (messages, buttons and the visit
+code; Group A of the owner's order) are on the working branch and are not
+on the public address; what was checked for them is the last row of
+section 1.1. The other checks of section 1 were made on 6 December on version
 `8d2cada`, which was on the public address until that evening, with two
 exceptions: the last full run of the server tests was made on `e58f0fc`,
 and the sign-in on the public address was checked on 7 December. Between
@@ -36,6 +39,7 @@ finished or not proven (5).
 | Statistics, on the server | 10 server tests with test reports | They passed in the run above. They cover: who may read the numbers, the counts by category, dormitory and technician, repeat faults, and the export with its log entry and its limit of 20 an hour |
 | Closing an unanswered report | 3 server tests that start the daily job with test reports | They passed in the run above. A report with no answer for 7 days is closed by the system, both people are told, and a second run closes nothing more |
 | Signing in on the public address as student, technician, warden and cleaner | By the author, on 7 December 2026, in a browser at `www.dfrmms.space`, with the four test accounts, one after the other. The AI assistant typed nothing there. Afterwards it read the security event log | The author reports: all four fine; each role opened its own page and no error was shown. The log holds one accepted sign-in for each of the four test accounts between 06:46 and 06:50 UTC. These sign-ins are not in the record of the server on the author's computer, so they were made on the public address. Earlier the same morning (06:34 to 06:40 UTC) the author made the same check on the author's computer, with the same result |
+| The changes of 7 December 2026 (Group A: who reads the messages of a report and who wrote them, buttons, the visit code), on the working branch | On the author's computer, on 7 December 2026. All unit tests (`npm test`). The three server test files that touch the messages (`npm run test:api` with these files; test accounts only; the local server works on the live database). 31 page openings in a browser with test accounts, where a script measured every control on the screen | Unit tests: **1,104 of 1,104 in 52 files**. Server tests: 61 of 62 in the first run. One test still expected the older shape of a message (six fields; a message now has seven) and was updated on purpose; its file again: 22 of 22. So each of the 62 tests passed, across two runs. **The other 29 server test files were not run after the change.** In the browser: no control lower than 44 px, no underlined button, no button without a border or a fill (`docs/buttons.md`). After the runs 27 of the 28 tables had the same number of rows as before. The table of notifications had 4 rows fewer: the clean-up of the tests removes every notification of a test account, and 4 such notifications were there before the run (section 5) |
 
 ### 1.2 Not verified
 
@@ -53,6 +57,9 @@ finished or not proven (5).
 | 10 | Statistics: the average time to fix, the share fixed in time and the ratings, with real repairs | Unit tests with made-up reports cover the averages; server tests cover the counts | In the live database no report has a stored time of repair yet, so the page says "No repair yet" and "No rating yet" |
 | 11 | Staff: a real person marked as on leave | Server tests with a test technician and the test warden | Nobody was ever marked as on leave outside the tests. Besides the test accounts, the live database has one technician account and no warden account |
 | 12 | The daily job doing real work on the public address | It runs every night; server tests cover what it does, with test data | Every night it found nothing to do: no real report waited 7 days for an answer |
+| 13 | The changes of 7 December 2026 (section 1.1, last row) on the public address | Unit tests, three server test files and a browser on the author's computer | They are on the working branch. Nothing goes to the public address without the author's word |
+| 14 | The height and the look of the buttons in a box, a panel or a question that opens after a click, measured in a browser | A unit test reads the source of every page and checks each of the 229 buttons | The browser measurement covered what is on the screen when a page opens |
+| 15 | The new words about the visit code, with students | Nothing. No student has read them | It needs people; code cannot show that words are understood |
 
 The server tests are not part of the automatic checks on GitHub. They need
 the database and the test accounts, so they are started by hand on the
@@ -124,7 +131,7 @@ people use the system.
 ## 4. Language
 
 The interface has two languages, English and Lithuanian. Each language file
-holds 1,780 texts.
+holds 1,799 texts.
 
 **The Lithuanian text is a draft.** The AI assistant wrote it. No native
 speaker has read it. When Lithuanian is chosen, every page says so in
@@ -180,3 +187,5 @@ is sent by the database service, not by the application.
 | One server test can fail by chance | The test of the neighbour notices named in section 1.1 looks for the digits "204" in the whole answer of the server, also in the random ID of a row. When an ID holds these digits, the test fails although nothing is wrong. This happened once, on 6 December 2026 | The test was not changed after the last full run, so that the tested version is the published one. The repair is small: look at every field but the ID |
 | Acceptance by the author | For the pages built since 1 December 2026 the author's acceptance is not on record. On 6 December 2026 the author got one list of the 25 pages to open | Only the author can look at the pages and accept them |
 | The version on the public address after the last change | Since 6 December 2026, 15:26 UTC, the public address runs the code of version `f9837af`, with the author's word. It holds the changes of that day: the mark "NOT CONFIRMED" in place of "SAMPLE" in the settings file, the script for the password of the test accounts, and the limit of 30 new accounts an hour (section 3). After the change the public address was checked from outside only, with the same read-only requests to 22 addresses as before it: the health address, the pages without sign-in, the forwarding of a visitor to the first screen and the refusal of a visitor by the server. Nothing differed. The first screen was opened in a browser and shows the sign-in box. One of the requests asks for the address of the daily job without its secret; the server refused it both times and wrote each refusal into the security event log, as it is built to do. These two lines stay in the log | The AI assistant types no password there. The author signed in there as the four test roles on 7 December 2026 (section 1.1) |
+| The changes of 7 December 2026 (Group A) | Built and tested on the working branch `dfrmms-upgrade` (section 1.1). Not on the public address. The owner's order of that day has six more groups, B to G (`docs/build-order-2026-12-07.md`); none of them is built | The author's rule: nothing goes to the public address without the author's word, and the work stops after each group |
+| The clean-up after server tests | It removes every notification that belongs to a test account, also one that was there before the tests started. On 7 December 2026 this removed 4 notifications that the tests had not created. No other table was touched | The clean-up finds what the tests created by the account, not by the time. Until that is changed, the rows of every table are counted before and after a run, and a difference is reported to the author |

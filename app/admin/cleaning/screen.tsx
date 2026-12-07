@@ -273,8 +273,8 @@ export default function CleaningScreen() {
                         <p className="mt-0.5 break-words text-sm text-ink-2">{t("cleaning.col.cleaner")}: {area.cleanerName ?? <span className="font-semibold text-ink">{t("cleaning.nobody")}</span>}</p>
                         {removing !== area.id ? (
                           <div className="mt-2 flex flex-wrap gap-2">
-                            <button type="button" className={cx(btn.ghost, "underline underline-offset-4")} disabled={busy} onClick={() => open(area)}>{t("cleaning.edit")}</button>
-                            <button type="button" className={cx(btn.ghost, "underline underline-offset-4")} disabled={busy} onClick={() => { setRemoving(area.id); setReason(""); setNote(null); setEditing(null); }}>{t("cleaning.remove")}</button>
+                            <button type="button" className={btn.secondary} disabled={busy} onClick={() => open(area)}>{t("cleaning.edit")}</button>
+                            <button type="button" className={btn.ghost} disabled={busy} onClick={() => { setRemoving(area.id); setReason(""); setNote(null); setEditing(null); }}>{t("cleaning.remove")}</button>
                           </div>
                         ) : (
                           // Removing asks for a reason and for "yes". Nothing is sent before it.

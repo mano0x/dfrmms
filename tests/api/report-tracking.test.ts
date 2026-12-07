@@ -23,7 +23,7 @@ let student1 = "", student2 = "", tech1 = "", admin = "", warden = "";
 let id = "", limitId = "";
 const created: string[] = [];
 
-type Message = { id: string; text: string; at: string; side: string; mine: boolean; author: string | null };
+type Message = { id: string; text: string; at: string; side: string; writer: string; mine: boolean; author: string | null };
 type Thread = { messages: Message[]; closed: boolean; more: boolean };
 type Note = { type: string; title: string; body: string | null };
 type Entry = { type: string; from: string | null; to: string | null; note: string | null; actorRole: string | null };
@@ -90,8 +90,9 @@ describe("messages about a report", () => {
     const res = await write(student1, id, { text: `  ${QUESTION}  `, authorId: "test-admin", authorRole: "admin", reportOwnerId: "test-admin" });
     expect(res.status).toBe(201);
     const message = res.data.message as Message;
-    expect(message).toMatchObject({ text: QUESTION, side: "student", mine: true, author: null });
-    expect(Object.keys(message).sort()).toEqual(["at", "author", "id", "mine", "side", "text"]);
+    expect(message).toMatchObject({ text: QUESTION, side: "student", writer: "student", mine: true, author: null });
+    // Changed on purpose on 2026-12-07 (FR-REP-26): the view also carries the role of the writer.
+    expect(Object.keys(message).sort()).toEqual(["at", "author", "id", "mine", "side", "text", "writer"]);
     const rows = await stored(id);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ reportId: id, reportOwnerId: "test-student1", authorId: "test-student1", authorRole: "student", text: QUESTION });
@@ -121,19 +122,22 @@ describe("messages about a report", () => {
     expect(res.status).toBe(200);
     const messages = (res.data as Thread).messages;
     expect(messages).toHaveLength(1);
-    expect(messages[0]).toMatchObject({ text: QUESTION, side: "student", mine: false });
+    expect(messages[0]).toMatchObject({ text: QUESTION, side: "student", writer: "student", mine: false });
     expect(typeof messages[0].author).toBe("string");
     expect(JSON.stringify(res.data)).not.toContain("test-student1");
   });
   it("FR-REP-14: the administrator answers; the student reads \"office\" without a name or an ID, and is told without the text", async () => {
     const res = await write(admin, id, { text: ANSWER });
     expect(res.status).toBe(201);
-    expect(res.data.message).toMatchObject({ text: ANSWER, side: "office", mine: true });
+    expect(res.data.message).toMatchObject({ text: ANSWER, side: "office", writer: "office", mine: true });
     const seen = await thread(student1, id);
     const messages = (seen.data as Thread).messages;
     expect(messages.map((m) => m.text)).toEqual([QUESTION, ANSWER]);
-    expect(messages[1]).toMatchObject({ side: "office", mine: false, author: null });
-    expect(messages[0]).toMatchObject({ side: "student", mine: true, author: null });
+    // FR-REP-26: the student reads the role of the writer, "office" for an administrator, and still no name.
+    expect(messages[1]).toMatchObject({ side: "office", writer: "office", mine: false, author: null });
+    expect(messages[0]).toMatchObject({ side: "student", writer: "student", mine: true, author: null });
+    // The view holds these seven things and nothing else: no account ID of anybody.
+    for (const m of messages) expect(Object.keys(m).sort()).toEqual(["at", "author", "id", "mine", "side", "text", "writer"]);
     expect(JSON.stringify(seen.data)).not.toMatch(/test-admin|test-student1/);
     const notes = (await about(student1)).filter((n) => n.type === "fault-message");
     expect(notes).toHaveLength(1);

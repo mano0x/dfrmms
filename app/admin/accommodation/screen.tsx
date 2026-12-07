@@ -190,7 +190,7 @@ export default function AdminAccommodationPage() {
         />
       ) : (
         <>
-          <button type="button" className="inline-flex min-h-11 items-center text-sm font-medium text-ink-2 underline underline-offset-4 hover:text-ink" onClick={() => changeTab("rooms")}>
+          <button type="button" className={`${btn.ghost} mb-3`} onClick={() => changeTab("rooms")}>
             {t("rooms.back")}
           </button>
           <PageHeader title={tab === "allocations" ? t("rooms.more.residents") : tab === "dormitories" ? t("rooms.more.dormitories") : t("rooms.more.types")} />
@@ -340,15 +340,15 @@ export default function AdminAccommodationPage() {
         <>
           <RoomsBoard data={data} reload={load} />
           {/* The older sections of this page. The prototype has no place for them, so they stay behind quiet links until Phase 3 moves who lives where to the Students page. */}
-          <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+          <p className="mt-6 flex flex-wrap items-center gap-2 text-sm text-muted">
             {t("rooms.more")}
-            <button type="button" className="inline-flex min-h-11 items-center font-medium text-ink-2 underline underline-offset-4 hover:text-ink" onClick={() => changeTab("allocations")}>
+            <button type="button" className={btn.secondary} onClick={() => changeTab("allocations")}>
               {t("rooms.more.residents")} ({allocations.filter((a) => a.state === "current").length})
             </button>
-            <button type="button" className="inline-flex min-h-11 items-center font-medium text-ink-2 underline underline-offset-4 hover:text-ink" onClick={() => changeTab("dormitories")}>
+            <button type="button" className={btn.secondary} onClick={() => changeTab("dormitories")}>
               {t("rooms.more.dormitories")} ({dormitories.length})
             </button>
-            <button type="button" className="inline-flex min-h-11 items-center font-medium text-ink-2 underline underline-offset-4 hover:text-ink" onClick={() => changeTab("types")}>
+            <button type="button" className={btn.secondary} onClick={() => changeTab("types")}>
               {t("rooms.more.types")} ({roomTypes.length})
             </button>
           </p>

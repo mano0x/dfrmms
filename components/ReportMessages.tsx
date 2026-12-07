@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
 import { momentLabel } from "@/lib/queue-words";
-import { MESSAGE_MAX_LENGTH, type MessageSide } from "@/lib/report-messages";
+import { MESSAGE_MAX_LENGTH, MESSAGE_READERS, type MessageSide } from "@/lib/report-messages";
 import { errorMessage, fetchMessages, sendMessage, type MessageThread, type ReportMessage } from "@/lib/reports";
 import { Alert, Spinner, btn, cx, inputCls } from "@/components/ui";
 
@@ -16,6 +16,10 @@ import { Alert, Spinner, btn, cx, inputCls } from "@/components/ui";
  * A message cannot be changed or removed, so the box says so before it is
  * sent. With `confirm` (the administrator's panel, where nothing changes
  * with one click) sending first asks "Yes, send it".
+ *
+ * Every message says who wrote it by role. Under the box the page says who
+ * reads the messages; the list is MESSAGE_READERS, which a unit test checks
+ * against the server's rule.
  *
  * There is no live connection: new messages appear when the box is opened
  * and with "Check for new messages". Give the component the report's ID as
@@ -84,12 +88,14 @@ export function ReportMessages({ reportId, reader, closed, confirm = false, idPr
     }
   };
 
-  /** Who wrote a message, in the reader's words. A student never reads the name of the person at the office. */
+  /** Who wrote a message, in the reader's words: always the role, and the name when the server gave one. A student never reads the name of the person at the office. */
   const author = (m: ReportMessage): string => {
     if (m.mine) return t("messages.you");
-    if (m.side === "office") return m.author || t("messages.office");
-    return m.author || t("messages.student");
+    const role = t(`messages.role.${m.writer}`);
+    return m.author ? `${role}: ${m.author}` : role;
   };
+  /** Who reads these messages, as one sentence. The reader's own place in the list is "you". */
+  const readers = MESSAGE_READERS.map((who) => t(reader === "student" && who === "student" ? "messages.who.you" : `messages.who.${who}`));
 
   const isClosed = closed || thread?.closed === true;
   const typed = text.trim();
@@ -126,13 +132,16 @@ export function ReportMessages({ reportId, reader, closed, confirm = false, idPr
       </div>
 
       {thread !== null && !failed && (
-        <button type="button" className={cx(btn.ghost, "mt-1 -ml-3")} disabled={checking} onClick={load}>
+        <button type="button" className={cx(btn.ghost, "mt-2")} disabled={checking} onClick={load}>
           {checking ? <Spinner /> : null} {t("messages.check")}
         </button>
       )}
 
       {isClosed ? (
-        <p className="mt-3 text-sm text-ink-2">{t(reader === "student" ? "messages.closed.student" : "messages.closed.admin")}</p>
+        <>
+          <p className="mt-3 text-sm text-ink-2">{t(reader === "student" ? "messages.closed.student" : "messages.closed.admin")}</p>
+          <p className="mt-2 text-sm text-ink-2"><span className="font-semibold text-ink">{t("messages.who.title")}</span> {t("messages.who.list", { a: readers[0], b: readers[1], c: readers[2], d: readers[3] })}</p>
+        </>
       ) : (
         <form
           className="mt-3"
@@ -154,10 +163,15 @@ export function ReportMessages({ reportId, reader, closed, confirm = false, idPr
             rows={3}
             maxLength={MESSAGE_MAX_LENGTH}
             placeholder={t(reader === "student" ? "messages.placeholder.student" : "messages.placeholder.admin")}
-            aria-describedby={`${fieldId}-rule`}
+            aria-describedby={`${fieldId}-rule ${fieldId}-readers`}
             className={cx(inputCls, "resize-y")}
           />
           <p id={`${fieldId}-rule`} className="mt-1 text-xs text-ink-2">{t("messages.rule", { max: MESSAGE_MAX_LENGTH })} <span className="tabular-nums">{text.length} / {MESSAGE_MAX_LENGTH}</span></p>
+
+          {/* Who reads what is written here: the same four as the server's rule (lib/report-messages.ts). */}
+          <p id={`${fieldId}-readers`} className="mt-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-ink-2">
+            <span className="font-semibold text-ink">{t("messages.who.title")}</span> {t("messages.who.list", { a: readers[0], b: readers[1], c: readers[2], d: readers[3] })}
+          </p>
 
           {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
 

@@ -96,7 +96,7 @@ export default function ResetPasswordPage({
         </Card>
 
         <p className="mt-6 text-center text-sm">
-          <Link href={done || !linkValid ? "/" : "/forgot-password"} className="font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+          <Link href={done || !linkValid ? "/" : "/forgot-password"} className="inline-flex min-h-11 items-center font-medium text-ink-2 underline underline-offset-4 hover:text-ink">
             {done ? "Go to sign in" : !linkValid ? "Back to sign in" : "Request a new link"}
           </Link>
         </p>

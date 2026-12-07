@@ -181,3 +181,16 @@ this page was asked about.
 - Topics that the office edits on a page.
 - How long a request is kept, and deleting it after that time.
 - A count of waiting requests on the administrator's "Today".
+
+## 12. Group A of the order of 2026-12-07
+
+- A "who can see this" note beside other personal fields (FR-UX-22): the
+  telephone number, the room, a request to the office.
+- The clean-up after server tests should remove only what a run created:
+  by the time of the run, not by the account (`docs/limitations.md`,
+  section 5).
+- Measuring in a browser the boxes that open after a click, and the same
+  pages in Firefox and on a real phone.
+- The visit note on the student's first page should not depend on the
+  status filter of "My reports" or on the first page of the list.
+- The words of the visit code, tried with students.

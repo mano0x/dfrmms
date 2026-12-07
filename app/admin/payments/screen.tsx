@@ -247,11 +247,11 @@ export default function PaymentsScreen() {
                                 <div className="flex flex-wrap gap-2">
                                   <button type="button" className={btn.primary} disabled={busy} onClick={() => ask({ what: "paid", id: charge.id })}>{t("payments.markPaid")}</button>
                                   <button type="button" className={btn.secondary} disabled={busy} onClick={() => ask({ what: "amount", id: charge.id }, centsToText(charge.amountCents))}>{t("payments.amount.change")}</button>
-                                  <button type="button" className={cx(btn.ghost, "underline underline-offset-4")} disabled={busy} onClick={() => ask({ what: "cancel", id: charge.id })}>{t("payments.cancel")}</button>
+                                  <button type="button" className={btn.ghost} disabled={busy} onClick={() => ask({ what: "cancel", id: charge.id })}>{t("payments.cancel")}</button>
                                 </div>
                               )}
-                              {!question && charge.state === "cancelled" && <button type="button" className={cx(btn.ghost, "underline underline-offset-4")} disabled={busy} onClick={() => ask({ what: "restore", id: charge.id })}>{t("payments.restore")}</button>}
-                              {!question && charge.state === "paid" && <button type="button" className={cx(btn.ghost, "underline underline-offset-4")} disabled={busy} onClick={() => ask({ what: "unpaid", id: charge.id })}>{t("payments.markUnpaid")}</button>}
+                              {!question && charge.state === "cancelled" && <button type="button" className={btn.ghost} disabled={busy} onClick={() => ask({ what: "restore", id: charge.id })}>{t("payments.restore")}</button>}
+                              {!question && charge.state === "paid" && <button type="button" className={btn.ghost} disabled={busy} onClick={() => ask({ what: "unpaid", id: charge.id })}>{t("payments.markUnpaid")}</button>}
                               {/* A corrected amount: the new amount and the reason, then "yes". The server takes whole cents. */}
                               {question === "amount" && (
                                 <form

@@ -7,7 +7,7 @@ import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
 import type { MessageKey } from "@/lib/messages/en";
 import { momentLabel } from "@/lib/queue-words";
-import { MAX_CODES_PER_HOUR } from "@/lib/visit";
+import { CODE_TTL_MINUTES, MAX_CODES_PER_HOUR } from "@/lib/visit";
 
 /** How the technician got in, as a key of the language files. */
 const ENTRY_KEY: Record<string, MessageKey> = {
@@ -50,7 +50,8 @@ export function EntryChoice({ name, value, onChange }: { name: string; value: bo
  * a one-time code and tell it to the technician at the door. The code comes
  * from the server once and is kept only in this component: it is gone when
  * the dialog closes. The server decides again who may ask (lib/visit.ts).
- * The words come from the language files.
+ * The words come from the language files. Three numbered steps say when
+ * and where the code is made: at the door, with the button of this box.
  *
  * Below the code is the student's switch (Phase 5, Step B, decision D72):
  * "Allow the technician to enter without me", for this one report, and the
@@ -143,7 +144,17 @@ export function VisitCode({ report, onChanged }: { report: Report; onChanged: (u
     <section aria-labelledby="visit-code" className="mt-6 rounded-xl border border-ink/70 bg-surface p-4">
       <h3 id="visit-code" className="text-sm font-semibold text-ink">{t("visit.title")}</h3>
       <p className="mt-1 text-sm text-ink-2">{t("visit.intro", { name: technician })}</p>
-      <p className="mt-1 text-sm text-muted">{t("visit.warning")}</p>
+      {/* When and where the code is made, in three plain steps. */}
+      <h4 id="visit-steps" className="mt-3 text-sm font-semibold text-ink">{t("visit.steps.title")}</h4>
+      <ol aria-labelledby="visit-steps" className="mt-2 space-y-2 text-sm text-ink">
+        {[t("visit.step.1", { minutes: CODE_TTL_MINUTES }), t("visit.step.2", { make: t("visit.make"), mine: t("report.tab.mine") }), t("visit.step.3")].map((step, i) => (
+          <li key={i} className="flex gap-2.5">
+            <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-ink text-xs font-semibold text-ink">{i + 1}</span>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-sm font-medium text-ink">{t("visit.warning")}</p>
 
       {(error || stateFailed) && <div className="mt-3"><Alert tone="error">{error || t("visit.error.state")}</Alert></div>}
 

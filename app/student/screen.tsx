@@ -17,7 +17,7 @@ import { ReportSteps, StepsLine } from "@/components/ReportSteps";
 import { ReportMessages } from "@/components/ReportMessages";
 import { SharedReportLine, SharedReports } from "@/components/SharedReports";
 import { OfficeBanners } from "@/components/OfficeBanners";
-import type { FaultArea } from "@/lib/fault-location";
+import { isSharedArea, type FaultArea } from "@/lib/fault-location";
 import { statusWord, whatHappensNext } from "@/lib/plain-words";
 import type { MessageKey } from "@/lib/messages/en";
 import { momentLabel, placeLine, valueWord } from "@/lib/queue-words";
@@ -28,6 +28,7 @@ import { isChecked } from "@/lib/review";
 import { isWaitingForParts } from "@/lib/parts";
 import { AUTO_CLOSE_DAYS } from "@/lib/confirmation";
 import { visitState } from "@/lib/visit-time";
+import { CODE_TTL_MINUTES, waitsForCode } from "@/lib/visit";
 import { fetchProfile } from "@/lib/students-client";
 import {
   Alert, AppShell, Card, Detail, EmptyState, Field, FilePicker, Icon,
@@ -231,6 +232,8 @@ export default function StudentDashboard() {
   const choiceWord = (urgency: string) => ((CLASSIFICATION_VALUES as readonly string[]).includes(urgency) ? t(`report.urgency.${urgency}` as MessageKey) : "—");
   /** The status of a report in the student's words; a rejected report reads "Rejected" (lib/closing.ts). */
   const statusFor = (r: Report) => (isRejected(r) ? t("status.resident.rejected") : isWaitingForParts(r) ? t("status.resident.waiting-parts") : statusWord(r.status, "student", messages));
+  // The reports for which a technician will come to the room: the student has to make a visit code at the door (lib/visit.ts).
+  const codeDue = reports.filter((r) => waitsForCode({ status: r.status, assignedToId: r.assignedToId ?? null, sharedArea: isSharedArea(r) })).slice(0, 3);
   const visit = selectedReport ? visitState(selectedReport, now) : "none";
   const awaitsVisit = !!selectedReport && (selectedReport.status === "assigned" || selectedReport.status === "in-progress");
 
@@ -259,6 +262,25 @@ export default function StudentDashboard() {
 
       {/* What the dormitory office already knows: its active notices for this student's dormitory (fast mode, section 5). */}
       <OfficeBanners />
+
+      {/* A technician is assigned and will come to the room: when and where the visit code is made. */}
+      {codeDue.length > 0 && (
+        <section aria-labelledby="visit-due-title" className="mb-6 rounded-xl border-2 border-ink bg-surface p-4">
+          <h2 id="visit-due-title" className="flex items-center gap-2 text-base font-semibold text-ink"><Icon.Wrench width={18} height={18} aria-hidden /> {t("visit.due.title")}</h2>
+          <p className="mt-1 text-sm text-ink">{t("visit.due.how", { make: t("visit.make"), minutes: CODE_TTL_MINUTES })}</p>
+          <ul className="mt-3 space-y-2">
+            {codeDue.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line px-3 py-2">
+                <p className="min-w-0 break-words text-sm text-ink">
+                  {t("visit.due.line", { name: r.assignedTo || t("visit.aTechnician"), title: r.title })}
+                  {visitState(r, now) === "planned" && <span className="font-semibold"> {t("mine.visit.planned", { date: momentLabel(r.visitAt, dates) })}</span>}
+                </p>
+                <button type="button" className={btn.secondary} onClick={() => openReport(r)}>{t("visit.due.open")}</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {fetchError && (
         <div className="mb-6">
@@ -418,7 +440,7 @@ export default function StudentDashboard() {
                       type="button"
                       onClick={() => openReport(r)}
                       className={cx(
-                        "group relative flex w-full gap-4 overflow-hidden rounded-xl border border-line bg-surface p-4 pl-5 text-left shadow-card transition hover:border-line-strong hover:shadow-pop focus:outline-none focus-visible:ring-4 focus-visible:ring-ring sm:p-5 sm:pl-6",
+                        "group relative flex min-h-11 w-full gap-4 overflow-hidden rounded-xl border border-line bg-surface p-4 pl-5 text-left shadow-card transition hover:border-line-strong hover:shadow-pop focus:outline-none focus-visible:ring-4 focus-visible:ring-ring sm:p-5 sm:pl-6",
                         "before:absolute before:inset-y-0 before:left-0 before:w-1",
                         STATUS_BAR[r.status]
                       )}

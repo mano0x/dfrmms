@@ -3,9 +3,13 @@ import type { Actor } from "../../lib/access";
 import {
   CODE_TTL_MINUTES, INVALID_CODE, MAX_CODES_PER_HOUR, MAX_WRONG_ATTEMPTS, CODE_VOID,
   authoriseProblem, codeExpiry, codeInputSchema, codeProblem, codeState, codeView, entryReasonSchema, formatCode, issueProblem,
-  issuesAfter, judgeAttempt, needsCode, noAccessProblem, openDoors, recentIssues, startInputSchema, startProblem, verifyProblem,
+  issuesAfter, judgeAttempt, needsCode, noAccessProblem, openDoors, recentIssues, startInputSchema, startProblem, verifyProblem, waitsForCode,
   type StoredCode, type VisitReport,
 } from "../../lib/visit";
+import { readFileSync } from "node:fs";
+import { en } from "../../lib/messages/en";
+import { lt } from "../../lib/messages/lt";
+import { helpFor } from "../../lib/plain-words";
 import { hashCode, newCode, sameHash } from "../../lib/server/visit-code";
 
 const owner: Actor = { id: "s1", name: "Jonas", role: "student" };
@@ -211,6 +215,57 @@ describe("authorising emergency entry", () => {
   it("SEC-07: the authorisation needs a reason of 10 to 300 characters", () => {
     expect(entryReasonSchema.safeParse({ reason: "Water is running into the room below." }).success).toBe(true);
     for (const reason of [undefined, "", "leak", "   short   ", "x".repeat(301)]) expect(entryReasonSchema.safeParse({ reason }).success, String(reason)).toBe(false);
+  });
+});
+
+describe("when and where the code is made", () => {
+  const read = (path: string): string => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+  const page = read("app/student/screen.tsx");
+  const box = read("components/VisitCode.tsx");
+
+  it("FR-UX-40: the page tells the student to be ready exactly while the server would make a code", () => {
+    for (const status of ["open", "assigned", "in-progress", "resolved", "closed"]) {
+      for (const assignedToId of ["t1", null]) {
+        for (const sharedArea of [false, true]) {
+          const r = report({ status, assignedToId, sharedArea });
+          expect(waitsForCode(r), `${status} ${assignedToId} ${sharedArea}`).toBe(issueProblem(owner, r, null) === null);
+        }
+      }
+    }
+    expect(waitsForCode(report())).toBe(true);
+    expect(waitsForCode(report({ sharedArea: true }))).toBe(false);
+    expect(waitsForCode(report({ status: "in-progress" }))).toBe(false);
+    expect(waitsForCode(report({ assignedToId: null }))).toBe(false);
+  });
+  it("FR-UX-40: the student's first page says when and where to press the button, with a button that opens the report", () => {
+    expect(page).toContain("const codeDue = reports.filter((r) => waitsForCode({ status: r.status, assignedToId: r.assignedToId ?? null, sharedArea: isSharedArea(r) })).slice(0, 3);");
+    // The note stands above the tabs, so it is seen on "Report a fault" and on "My reports".
+    expect(page.indexOf("{codeDue.length > 0 && (")).toBeGreaterThan(page.indexOf("<OfficeBanners />"));
+    expect(page.indexOf("{codeDue.length > 0 && (")).toBeLessThan(page.indexOf("<Tabs"));
+    expect(page).toContain("{t(\"visit.due.how\", { make: t(\"visit.make\"), minutes: CODE_TTL_MINUTES })}");
+    expect(page).toContain("<button type=\"button\" className={btn.secondary} onClick={() => openReport(r)}>{t(\"visit.due.open\")}</button>");
+    expect(en["visit.due.how"]).toBe("When the technician is at your door, open the report and press \"{make}\". Tell the 6 digits to the technician. Do not press it earlier: a code is valid for {minutes} minutes.");
+    // The time in the words is the time of the rule.
+    expect(CODE_TTL_MINUTES).toBe(10);
+  });
+  it("FR-UX-40: the box on the report gives three numbered steps: when, where, and what to do with the code", () => {
+    expect(box).toContain("{[t(\"visit.step.1\", { minutes: CODE_TTL_MINUTES }), t(\"visit.step.2\", { make: t(\"visit.make\"), mine: t(\"report.tab.mine\") }), t(\"visit.step.3\")].map((step, i) => (");
+    expect(en["visit.step.1"]).toContain("Wait until the technician is at your door.");
+    expect(en["visit.step.1"]).toContain("valid for {minutes} minutes");
+    expect(en["visit.step.2"]).toContain("press \"{make}\" below");
+    expect(en["visit.step.3"]).toContain("Tell the 6 digits to the technician.");
+    // The steps come before the button they speak of.
+    expect(box.indexOf("visit.step.1")).toBeLessThan(box.indexOf("onClick={makeCode}"));
+    for (const key of ["visit.steps.title", "visit.step.1", "visit.step.2", "visit.step.3", "visit.due.title", "visit.due.how", "visit.due.line", "visit.due.open"] as const) {
+      expect(lt[key], key).toBeTruthy();
+      expect(lt[key], key).not.toBe(en[key]);
+    }
+  });
+  it("FR-UX-40: Help gives the student the same answer: at the door, in \"My reports\", on the report", () => {
+    const answer = helpFor("student", en)[2].answer;
+    expect(answer).toBe("When the technician is at your door, open \"My reports\", open the report and press \"Make a visit code\". Tell the 6 digits to the technician. The code works once, and only for the technician assigned to your report.");
+    expect(helpFor("student", lt)[2].answer).toContain(lt["visit.make"]);
+    expect(helpFor("student", lt)[2].answer).toContain(lt["report.tab.mine"]);
   });
 });
 

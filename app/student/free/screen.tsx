@@ -289,21 +289,21 @@ export default function StudentFreePage() {
                       addFiles(e.target.files);
                       e.target.value = "";
                     }}
-                    className="block w-full text-sm text-ink-2 file:mr-3 file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink-2"
+                    className="block w-full text-sm text-ink-2 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border file:border-line file:bg-surface file:px-4 file:py-2 file:text-sm file:font-medium file:text-ink-2"
                   />
                   <p className="mt-1.5 text-xs text-muted">Optional. Up to {MAX_ITEM_PHOTOS} photos (JPG, PNG or WebP).</p>
                   {(photoIds.length > 0 || files.length > 0) && (
                     <ul className="mt-2 space-y-1 text-sm text-ink-2">
                       {photoIds.map((id, i) => (
-                        <li key={id} className="flex items-center gap-2">
+                        <li key={id} className="flex flex-wrap items-center gap-2">
                           Saved photo {i + 1}
-                          <button type="button" className="text-xs underline" onClick={() => setPhotoIds((ids) => ids.filter((x) => x !== id))}>Remove</button>
+                          <button type="button" className={btn.ghost} onClick={() => setPhotoIds((ids) => ids.filter((x) => x !== id))}>Remove</button>
                         </li>
                       ))}
                       {files.map((f, i) => (
-                        <li key={`${f.name}-${i}`} className="flex items-center gap-2">
+                        <li key={`${f.name}-${i}`} className="flex flex-wrap items-center gap-2">
                           <span className="truncate">{f.name}</span>
-                          <button type="button" className="text-xs underline" onClick={() => setFiles((list) => list.filter((_, n) => n !== i))}>Remove</button>
+                          <button type="button" className={btn.ghost} onClick={() => setFiles((list) => list.filter((_, n) => n !== i))}>Remove</button>
                         </li>
                       ))}
                     </ul>

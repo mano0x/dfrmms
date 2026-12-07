@@ -163,7 +163,7 @@ export default function SignInPage() {
             </button>
 
             <div className="text-center">
-              <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+              <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-medium text-ink-2 underline underline-offset-4 hover:text-ink">
                 {t("signin.forgot")}
               </Link>
             </div>

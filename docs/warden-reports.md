@@ -115,7 +115,9 @@ not part of the conversation; since Step B the technician a report is
 assigned to is (`docs/technician-jobs.md`).
 
 - To the student, every message of staff reads "Dormitory office", also
-  the warden's. The student gets no name and no account ID.
+  the warden's. The student gets no name and no account ID. (Changed on
+  2026-12-07, FR-REP-26: the warden's message now reads "Warden" for the
+  student. The student still gets no name and no account ID.)
 - A warden reads who wrote, like an administrator.
 - When a student writes, the administrators are told as before, and now
   also the wardens of that report's dormitory, with a link to the warden's

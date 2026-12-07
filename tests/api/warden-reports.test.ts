@@ -222,9 +222,10 @@ describe("messages", () => {
     expect(empty.data.messages).toEqual([]);
     const sent = await call(`/api/reports/${assigned}/messages`, { method: "POST", cookie: warden, body: { text: `I looked at the switch today. (${WORD})` } });
     expect(sent.status).toBe(201);
-    expect(sent.data.message).toMatchObject({ side: "office", mine: true });
+    expect(sent.data.message).toMatchObject({ side: "office", writer: "warden", mine: true });
     const seen = await call(`/api/reports/${assigned}/messages`, { cookie: student1 });
-    expect(seen.data.messages[0]).toMatchObject({ side: "office", mine: false, author: null });
+    // FR-REP-26: the student reads that the warden wrote, and no name.
+    expect(seen.data.messages[0]).toMatchObject({ side: "office", writer: "warden", mine: false, author: null });
     expect(JSON.stringify(seen.data)).not.toMatch(/test-warden|Test Warden/);
     expect((await about(student1)).some((n) => n.type === "fault-message" && n.title === "The dormitory office wrote to you")).toBe(true);
   });

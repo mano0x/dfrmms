@@ -151,6 +151,10 @@ is not closed. Until this step a technician was refused.
 - **The student reads the technician's name on a technician's message.**
   The student already reads that name on the report. An administrator's
   or a warden's message still reads "Dormitory office", with no name.
+  (Changed on 2026-12-07, FR-REP-26: every message shows the role of its
+  writer. For the student a technician's message reads "Technician" and
+  the name, a warden's message "Warden" with no name, and an
+  administrator's message "Dormitory office" with no name.)
 - The technician reads who wrote, like the other staff.
 - The technician has the staff limit of 60 messages an hour. A message is
   sent only after "Yes, send it".

@@ -83,13 +83,28 @@ export const selectCls = `ui-select ${inputCls}`;
 /** A select that is only as wide as its content (for filter bars). */
 export const selectInlineCls = selectCls.replace("w-full", "w-auto");
 
+/**
+ * The four looks of a button. Everything that does an action on a page uses
+ * one of them, so that it looks like a button and is at least 44 px tall;
+ * only a link to another page looks like a link (FR-UX-39; a unit test reads
+ * every page).
+ *
+ *   primary    the main action of a page or a question;
+ *   secondary  any other action;
+ *   ghost      a quiet action such as "Cancel" or the cross that closes a
+ *              box: a thin border and no shadow;
+ *   open       a title in a list or a table that opens its details on the
+ *              same page: left-aligned, and it may wrap.
+ */
 export const btn = {
   primary:
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand shadow-card transition hover:bg-brand-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
   secondary:
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink-2 shadow-card transition hover:bg-surface-2 hover:text-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
   ghost:
-    "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted transition hover:bg-surface-2 hover:text-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ring",
+    "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink-2 transition hover:border-line-strong hover:bg-surface-2 hover:text-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+  open:
+    "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-2 text-left text-sm text-ink shadow-card transition hover:bg-surface-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-ring",
 };
 
 /* ------------------------------------------------------------------ */

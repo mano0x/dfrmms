@@ -114,7 +114,7 @@ export const HELP_QUESTIONS = 5;
 export const HELP_WORDS: Partial<Record<MessageKey, Record<string, MessageKey>>> = {
   "help.student.a1": { section: "nav.faultReports", tab: "report.tab.submit" },
   "help.student.a2": { mine: "report.tab.mine" },
-  "help.student.a3": { make: "visit.make" },
+  "help.student.a3": { make: "visit.make", mine: "report.tab.mine" },
   "help.student.a4": { no: "repair.no" },
   "help.technician.a1": { jobs: "nav.workQueue" },
   "help.technician.a3": { absent: "job.visit.noAccess" },

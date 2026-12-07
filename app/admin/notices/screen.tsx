@@ -190,7 +190,7 @@ export default function NoticesScreen() {
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-2">
                       <p>{when(n)}{n.authorName && <span className="text-muted"> · {t("notices.by", { name: n.authorName })}</span>}</p>
                       {removing !== n.id && (
-                        <button type="button" className={cx(btn.ghost, "underline underline-offset-4")} disabled={busy} onClick={() => { setRemoving(n.id); setReason(""); setNote(null); }}>{t("notices.remove")}</button>
+                        <button type="button" className={btn.ghost} disabled={busy} onClick={() => { setRemoving(n.id); setReason(""); setNote(null); }}>{t("notices.remove")}</button>
                       )}
                     </div>
                     {/* Removing asks for a reason and for "yes". Nothing is sent before it. */}

@@ -50,7 +50,7 @@ export function PlaceHistory({ report, idPrefix }: { report: Report; idPrefix: s
       ) : (
         <>
           <p className="mt-1 text-sm text-ink">{t(history.earlier === 1 ? "queue.place.one" : "queue.place.many", { count: history.earlier, same: history.sameCategory })}</p>
-          <button type="button" className={`${btn.ghost} -ml-3 mt-1 underline underline-offset-4`} aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
+          <button type="button" className={`${btn.ghost} mt-2`} aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
             {t(open ? "queue.place.hide" : "queue.place.see")}
           </button>
           {open && (

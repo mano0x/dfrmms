@@ -14,6 +14,11 @@
  *     for which report; the text of the message is never in it.
  *   - What is sent to a page holds no account ID. A student reads "Dormitory
  *     office" and not the name of the administrator who wrote.
+ *   - Every message says who wrote it by role: the student, the dormitory
+ *     office, the warden or the technician (Group A of 2026-12-07).
+ *   - The page says under the message box who reads the messages. That list
+ *     is MESSAGE_READERS below, and a unit test checks it against
+ *     canReadMessages, so the note and the rule cannot drift apart.
  */
 import { z } from "zod";
 import type { Actor } from "./access";
@@ -36,6 +41,25 @@ export const messageInputSchema = z.object({
 /** The two sides of a conversation: the student, and the dormitory office (every member of staff). */
 export type MessageSide = "student" | "office";
 export const sideOf = (role: string | null | undefined): MessageSide => (role === "student" ? "student" : "office");
+
+/**
+ * Who wrote a message, as the page says it. An administrator is "office",
+ * because students know the administrators as the dormitory office. Any role
+ * this file does not know is "office" too, so that an unknown writer is never
+ * shown as the student.
+ */
+export type MessageWriter = "student" | "office" | "warden" | "technician";
+export const writerOf = (role: string | null | undefined): MessageWriter =>
+  role === "student" || role === "warden" || role === "technician" ? role : "office";
+
+/**
+ * Everybody who reads the messages of one report, in the order the page
+ * names them: the student who sent the report, the dormitory office (every
+ * administrator), the warden of the report's dormitory, and the technician
+ * the report is assigned to. Nobody else: canReadMessages below is the rule,
+ * and this list is only its description for the page.
+ */
+export const MESSAGE_READERS = ["student", "office", "warden", "technician"] as const satisfies readonly MessageWriter[];
 
 /** The parts of a report these rules need. */
 export type Discussed = { studentId: string; status: string; dormitoryId?: string | null; assignedTo?: string | null; assignedToId?: string | null };
@@ -72,12 +96,13 @@ export type StoredMessage = { id: string; authorId: string; authorRole: string; 
 
 /**
  * A message as it is sent to a page. `mine` says whether the reader wrote
- * it. `author` is a name for staff. A student gets null and the page
- * writes "You" or "Dormitory office", with one exception: a message of a
- * technician carries the technician's name, which the student already
- * reads on the report.
+ * it. `writer` is the role of the person who wrote it, never an account.
+ * `author` is a name for staff. A student gets null and the page
+ * writes "You", "Dormitory office" or "Warden", with one exception: a
+ * message of a technician carries the technician's name, which the student
+ * already reads on the report.
  */
-export type MessageView = { id: string; text: string; at: string; side: MessageSide; mine: boolean; author: string | null };
+export type MessageView = { id: string; text: string; at: string; side: MessageSide; writer: MessageWriter; mine: boolean; author: string | null };
 
 export function messageView(stored: StoredMessage, viewer: Actor, nameOf: (accountId: string) => string | null | undefined): MessageView {
   return {
@@ -85,6 +110,7 @@ export function messageView(stored: StoredMessage, viewer: Actor, nameOf: (accou
     text: stored.text,
     at: stored.createdAt,
     side: sideOf(stored.authorRole),
+    writer: writerOf(stored.authorRole),
     mine: stored.authorId === viewer.id,
     author: viewer.role === "student" && stored.authorRole !== "technician" ? null : nameOf(stored.authorId) || null,
   };

@@ -80,6 +80,12 @@ export function SectionNav({ role }: { role: Role }) {
   );
 }
 
+/** The "More" button opens a list, so it looks like a button and not like the links beside it (FR-UX-39). */
+const moreCls = (on: boolean) =>
+  `inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm transition focus:outline-none focus-visible:ring-4 focus-visible:ring-ring ${
+    on ? "border-2 border-ink font-semibold text-ink" : "border-line font-medium text-ink-2 hover:border-line-strong hover:text-ink"
+  }`;
+
 const menuLinkCls = (on: boolean) =>
   `flex min-h-11 items-center rounded-lg px-3 text-sm transition hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
     on ? "bg-surface-2 font-semibold text-ink" : "font-medium text-ink-2 hover:text-ink"
@@ -121,12 +127,12 @@ function MoreMenu({ links, isOn, withHelp }: { links: Tab[]; isOn: (href: string
   return (
     <div
       ref={box}
-      className="relative flex shrink-0 items-stretch"
+      className="relative flex shrink-0 items-center"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
-      <button ref={button} type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((was) => !was)} className={tabCls(on)}>
+      <button ref={button} type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((was) => !was)} className={moreCls(on)}>
         {t("nav.more")}
         <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={open ? "rotate-180 transition" : "transition"}>
           <path d="m6 9 6 6 6-6" />

@@ -351,6 +351,79 @@ reader.
 - "Me too" is Step C (`docs/me-too.md`). "Rejected" and closing with a
   reason are Step D (`docs/closing.md`).
 
+## 12. Who reads the messages, and who wrote (FR-REP-25, FR-REP-26)
+
+Added on 2026-12-07. Group A, item 1, of the owner's order
+(`docs/build-order-2026-12-07.md`): "under the message box, say who sees
+them (the student, the dormitory office, the warden of that dormitory, the
+assigned technician). Show who wrote each message by role."
+
+**Checked first.** The four readers in the order are the four the server
+lets in. `canReadMessages` in `lib/report-messages.ts` lets in every
+administrator, the student who sent the report, the warden of the report's
+dormitory and the technician the report is assigned to. Everybody else
+gets "not found".
+
+**The note (FR-REP-25).** Under the message field stands: "Who can read
+these messages: you, the dormitory office, the warden of this dormitory
+and the technician assigned to this report (when there is one). Nobody
+else." Staff read "the student who sent the report" in place of "you". A
+closed report takes no new message and shows the same note under its
+messages. The four readers come from one list, `MESSAGE_READERS`, which
+stands beside the rule in the same module, and the message field points to
+the note for screen readers. The student's page, the technician's page,
+the warden's page and the panel of the reports queue all use this one box.
+
+**The writer (FR-REP-26).** Each message has a line that says who wrote
+it:
+
+| The reader | Own message | A student's | An administrator's | A warden's | A technician's |
+|---|---|---|---|---|---|
+| The student | "You" | - | "Dormitory office" | "Warden" | "Technician" and the name |
+| Staff | "You" | "Student" and the name | "Dormitory office" and the name | "Warden" and the name | "Technician" and the name |
+
+- The role is the one stored with the message when it was written
+  (`authorRole`). Nothing new is stored. A stored role the code does not
+  know is shown as "Dormitory office", never as the student.
+- The view of a message got one more field, `writer`. It now holds seven
+  things: the ID of the message, the text, the time, the side, the writer,
+  whether the reader wrote it, and a name or nothing. It holds no account
+  ID.
+- Who gets a name did not change: staff read names; a student reads the
+  name of a technician, which the report shows anyway, and no other.
+- **Changed on purpose:** to the student a warden's message read
+  "Dormitory office" until now (`docs/warden-reports.md`). It reads
+  "Warden". The order asks for the role.
+
+**Tests.** `tests/unit/report-tracking.test.ts` has two new tests. One
+shows that each of the four kinds of reader the page names passes the
+rule, that five kinds of other people do not, and that the page builds its
+sentence from the same list. The other shows that every stored role gives
+a writer and that no view holds an account ID. Two older tests of
+FR-REP-14 were updated on purpose: the view has seven fields, and the
+author line is "You" or a role. `tests/unit/technician-jobs.test.ts` got
+the new field in one expectation. The server tests
+`tests/api/report-tracking.test.ts`, `tests/api/technician-jobs.test.ts`
+and `tests/api/warden-reports.test.ts` now also check the writer of each
+message; no expectation was removed. They were run on 2026-12-07 with
+test accounts: 61 of 62 in the first run; one test of the first file
+still expected six fields and was corrected; that file again: 22 of 22.
+Seen in a browser on the author's computer with made-up messages: the
+note, and the lines "Dormitory office", "Warden" and "Technician" with a
+made-up name.
+
+**Limits.**
+
+- The database holds no message yet, so no real message was ever shown
+  this way.
+- "When there is one" is all the note says about the technician. The rule
+  looks at who the report is assigned to now: a technician who is taken
+  off the report no longer reads its messages, and one who is assigned
+  later reads the earlier ones too.
+- The other 29 server test files were not run after this change.
+- The Lithuanian words are an unchecked draft.
+- The change is on the working branch, not on the public address.
+
 ## How it works in ten lines
 
 1. One report shows five steps in a row; the present one is marked without colour.

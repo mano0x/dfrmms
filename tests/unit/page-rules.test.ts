@@ -57,7 +57,8 @@ describe("the size of controls", () => {
   it("NFR-04: every shared button style is at least 44 px tall", () => {
     const styles = ui.slice(ui.indexOf("export const btn = {"), ui.indexOf("};", ui.indexOf("export const btn = {")));
     const lines = styles.split(/\r?\n/).filter((line) => line.trim().startsWith("\"inline-flex"));
-    expect(lines).toHaveLength(3);
+    // Changed on purpose on 2026-12-07 (FR-UX-39): a fourth shared style, "open", for a title that opens its details.
+    expect(lines).toHaveLength(4);
     for (const line of lines) expect(line).toContain("min-h-11");
   });
   it("NFR-04: text fields and lists are at least 44 px tall", () => {

@@ -226,6 +226,59 @@ no test forces it).
   2026-11-28** after module B4: see "Checking the session" in
   `docs/platform.md`.
 
+## 11. When and where the code is made (FR-UX-40)
+
+Added on 2026-12-07. Group A, item 3, of the owner's order
+(`docs/build-order-2026-12-07.md`): "say plainly on the student's page
+when and where to press the button that makes the one-time code."
+
+Before, the box on the report said what the code is for. Nothing on the
+student's first page said that a code would be needed.
+
+**On the first page.** While a technician is assigned to a fault in the
+student's room and work has not started, a box above the tabs says: "A
+technician will come to your room. When the technician is at your door,
+open the report and press "Make a visit code". Tell the 6 digits to the
+technician. Do not press it earlier: a code is valid for 10 minutes."
+Under it stands one line for each such report, at most three, with the
+planned time when one is set, and a button "Open the report".
+
+**On the report.** The box of the code has the heading "When and where
+you make the code" and three numbered steps: wait until the technician is
+at the door, because the code is valid for 10 minutes; then press the
+button below, in this box, which is on the report under "My reports"; tell
+the 6 digits to the technician, who types them in.
+
+**In Help.** The student's answer about the visit code says the same.
+
+**One rule, not two.** The page decides with `waitsForCode` in
+`lib/visit.ts`: the status is "assigned", a technician is named and the
+fault is not in a shared area. A unit test goes through every status,
+with and without a technician, in a room and in a shared area, and shows
+that `waitsForCode` is true exactly when the server's own check
+(`issueProblem`) would make a code for the owner of the report. The
+server still decides whether a code is made; the page only chooses
+whether to show the note. The 10 minutes and the names of the button and
+of the tab are not typed into the sentences: they come from the setting
+`CODE_TTL_MINUTES` and from the texts of the button and of the tab.
+
+**Tests.** Four new unit tests in `tests/unit/visit.test.ts`. No server
+test was added: no route and no answer of the server changed. Seen in a
+browser on the author's computer with made-up reports, signed in as a
+test student.
+
+**Limits.**
+
+- The note is made from the reports the page has loaded: the first page
+  of the student's list, with the status filter chosen under "My
+  reports". A student who filters the list, or whose report is not on the
+  first page of the list, does not get the note. The steps in the box on
+  the report are always there.
+- Nobody made a real code after reading the new words, and no student has
+  read them.
+- The Lithuanian words are an unchecked draft.
+- The change is on the working branch, not on the public address.
+
 ## How it works in ten lines
 
 1. An administrator names a technician; the report is "assigned", not "in progress".
