@@ -2215,3 +2215,25 @@ behind, "Yes, remove it".
 - Sign in on the public address and open a page of each role.
 - The thesis must say "678 of 680 in the full run, the rest in a second
   run", not "all tests passed in one run", for the final version.
+
+## 2026-12-07: the sign-in check on the public address
+
+**What the author asked for:** "Yes, put on main" for the two commits of
+documents. Then the author signed in as the four test roles and answered
+"All four fine".
+
+**What the AI did**
+
+- It moved the main branch forward by the two commits of documents and
+  checked the public address from outside.
+- It read the security event log. The author's first four sign-ins were on
+  the author's computer, not on the public address. The AI said so and
+  opened the public address in a browser tab. It typed nothing there.
+- After the author's second check it compared the log with the record of
+  the server on the author's computer and wrote the result into
+  `docs/limitations.md`.
+
+**What the author has to check**
+
+- The pages behind the sign-in on the public address, one by one, if the
+  thesis is to claim more than the sign-in.

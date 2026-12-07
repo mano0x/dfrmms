@@ -1,10 +1,12 @@
 # Limitations of DFRMMS
 
-State: 6 December 2026, evening. The public address runs the code of
-version `f9837af`. The checks of section 1 were made on version `8d2cada`,
-which was on the public address until that evening, except the last full
-run of the server tests, which was made on `e58f0fc`. Between `e58f0fc`
-and `f9837af` only documents and the titles of six unit tests changed.
+State: 7 December 2026. The public address runs the code of version
+`f9837af`. The checks of section 1 were made on 6 December on version
+`8d2cada`, which was on the public address until that evening, with two
+exceptions: the last full run of the server tests was made on `e58f0fc`,
+and the sign-in on the public address was checked on 7 December. Between
+`e58f0fc` and `f9837af` only documents and the titles of six unit tests
+changed.
 
 This file says, in simple words, what was **not** shown to work, which
 values are **not** real, and what the system does **not** do. It is written
@@ -21,7 +23,7 @@ finished or not proven (5).
 
 ## 1. What was checked, and what is not verified
 
-### 1.1 Checked on 6 December 2026
+### 1.1 Checked on 6 and 7 December 2026
 
 | Part | How it was checked | Result |
 |---|---|---|
@@ -33,12 +35,13 @@ finished or not proven (5).
 | Staff, on the server | 9 server tests with a test technician and the test warden | They passed in the run above. They cover: marking as on leave and as available again, the message to the person, the log entry, the refusal to give work to a technician on leave, and the limit of 30 changes an hour |
 | Statistics, on the server | 10 server tests with test reports | They passed in the run above. They cover: who may read the numbers, the counts by category, dormitory and technician, repeat faults, and the export with its log entry and its limit of 20 an hour |
 | Closing an unanswered report | 3 server tests that start the daily job with test reports | They passed in the run above. A report with no answer for 7 days is closed by the system, both people are told, and a second run closes nothing more |
+| Signing in on the public address as student, technician, warden and cleaner | By the author, on 7 December 2026, in a browser at `www.dfrmms.space`, with the four test accounts, one after the other. The AI assistant typed nothing there. Afterwards it read the security event log | The author reports: all four fine; each role opened its own page and no error was shown. The log holds one accepted sign-in for each of the four test accounts between 06:46 and 06:50 UTC. These sign-ins are not in the record of the server on the author's computer, so they were made on the public address. Earlier the same morning (06:34 to 06:40 UTC) the author made the same check on the author's computer, with the same result |
 
 ### 1.2 Not verified
 
 | # | What is not verified | What stands in its place | Why |
 |---|---|---|---|
-| 1 | Signing in on the public address as student, technician, warden and cleaner | On the public address the pages without sign-in, the health address and the refusal of visitors were checked from outside. The pages behind the sign-in were checked on the author's computer | The AI assistant types no password on the public address. The author signs in there personally; the result is not recorded yet |
+| 1 | Every page of each role on the public address | On 7 December 2026 the author signed in there as the four test roles and saw the first page of each (section 1.1). All 31 pages were opened one by one on the author's computer only | Which pages the author opened on the public address was not written down. The AI assistant types no password there, so it cannot open them |
 | 2 | Firefox and Safari | Chrome and Edge only. Both are built on the same engine (Chromium), so this is one engine, not two | Firefox is not installed on the author's computer. Safari does not exist for Windows |
 | 3 | A real phone | A phone-sized window (360 px) of a desktop browser | No phone was used for testing |
 | 4 | Speed (NFR-01: a page of 25 rows within 1 second with 5,000 reports stored) | Nothing. No measurement was made | It needs 5,000 generated reports. They must not be put into the live database, and a separate test database does not exist |
@@ -176,4 +179,4 @@ is sent by the database service, not by the application.
 | Backup and restore (NFR-08) | A script that exports every table is written and unit-tested (`npm run backup:export`). It was not run. Restore is not built | The export waits for the author's word. A restore needs a second, empty project to write into |
 | One server test can fail by chance | The test of the neighbour notices named in section 1.1 looks for the digits "204" in the whole answer of the server, also in the random ID of a row. When an ID holds these digits, the test fails although nothing is wrong. This happened once, on 6 December 2026 | The test was not changed after the last full run, so that the tested version is the published one. The repair is small: look at every field but the ID |
 | Acceptance by the author | For the pages built since 1 December 2026 the author's acceptance is not on record. On 6 December 2026 the author got one list of the 25 pages to open | Only the author can look at the pages and accept them |
-| The version on the public address after the last change | Since 6 December 2026, 15:26 UTC, the public address runs the code of version `f9837af`, with the author's word. It holds the changes of that day: the mark "NOT CONFIRMED" in place of "SAMPLE" in the settings file, the script for the password of the test accounts, and the limit of 30 new accounts an hour (section 3). After the change the public address was checked from outside only, with the same read-only requests to 22 addresses as before it: the health address, the pages without sign-in, the forwarding of a visitor to the first screen and the refusal of a visitor by the server. Nothing differed. The first screen was opened in a browser and shows the sign-in box. One of the requests asks for the address of the daily job without its secret; the server refused it both times and wrote each refusal into the security event log, as it is built to do. These two lines stay in the log | Nobody signed in on the public address after the change. The AI assistant types no password there (section 1.2, line 1) |
+| The version on the public address after the last change | Since 6 December 2026, 15:26 UTC, the public address runs the code of version `f9837af`, with the author's word. It holds the changes of that day: the mark "NOT CONFIRMED" in place of "SAMPLE" in the settings file, the script for the password of the test accounts, and the limit of 30 new accounts an hour (section 3). After the change the public address was checked from outside only, with the same read-only requests to 22 addresses as before it: the health address, the pages without sign-in, the forwarding of a visitor to the first screen and the refusal of a visitor by the server. Nothing differed. The first screen was opened in a browser and shows the sign-in box. One of the requests asks for the address of the daily job without its secret; the server refused it both times and wrote each refusal into the security event log, as it is built to do. These two lines stay in the log | The AI assistant types no password there. The author signed in there as the four test roles on 7 December 2026 (section 1.1) |
