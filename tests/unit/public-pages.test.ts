@@ -241,8 +241,8 @@ describe("the privacy notice", () => {
   });
   it("SEC-17: it names what is stored, who reads it, where it is kept and what is in the browser, as the data inventory has it", () => {
     const text = (id: string) => PRIVACY_SECTIONS.find((section) => section.id === id)!.points.map((point) => en[point]).join(" ");
-    for (const word of ["e-mail address", "password", "hash", "telephone number", "emergency contact", "encrypted", "photo", "messages", "history", "Rent", "security log", "network address"]) expect(text("what"), word).toContain(word);
-    for (const word of ["administrators", "technician", "warden", "Other students", "typing a reason", "Every look is recorded"]) expect(text("read"), word).toContain(word);
+    for (const word of ["e-mail address", "password", "hash", "telephone number", "emergency contact", "encrypted", "photo", "messages", "history", "Rent", "security log", "network address", "Guests", "Keys", "Incidents"]) expect(text("what"), word).toContain(word); // the last three added on 2026-12-08 (Group D)
+    for (const word of ["administrators", "technician", "warden", "Other students", "typing a reason", "Every look is recorded", "the guests", "the incidents", "fees for replaced keys"]) expect(text("read"), word).toContain(word); // the last three added on 2026-12-08 (Group D)
     expect(text("where")).toMatch(/Appwrite Cloud in Frankfurt, Germany/);
     expect(text("browser")).toMatch(/One cookie/);
     expect(text("browser")).toMatch(/no advertising and no tracking/);
@@ -250,6 +250,8 @@ describe("the privacy notice", () => {
     expect(text("long")).toMatch(/nothing is removed by itself, with two exceptions/);
     // The emergency contact is data of a third person: the notice says so (docs/data-inventory.md asks for it).
     expect(text("other")).toMatch(/data about somebody else/);
+    // So is the name of a guest (Group D, 2026-12-08).
+    expect(text("other")).toMatch(/name of a guest is data about somebody else too/);
     // The inventory is the source: the facts quoted above are in it.
     const inventory = read("docs/data-inventory.md");
     for (const fact of ["Appwrite Cloud, Frankfurt region", "one httpOnly session cookie", "a keyed hash of the network address, never the address", "stored encrypted"]) expect(inventory, fact).toContain(fact);

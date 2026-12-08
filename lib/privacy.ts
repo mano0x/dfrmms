@@ -15,7 +15,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
   { id: "who", points: ["privacy.who.body"] },
   {
     id: "what",
-    points: ["privacy.what.account", "privacy.what.student", "privacy.what.reports", "privacy.what.community", "privacy.what.rent", "privacy.what.requests", "privacy.what.staff", "privacy.what.log", "privacy.what.photos"],
+    points: ["privacy.what.account", "privacy.what.student", "privacy.what.reports", "privacy.what.community", "privacy.what.rent", "privacy.what.requests", "privacy.what.guests", "privacy.what.keys", "privacy.what.incidents", "privacy.what.staff", "privacy.what.log", "privacy.what.photos"],
   },
   { id: "read", points: ["privacy.read.you", "privacy.read.office", "privacy.read.technician", "privacy.read.warden", "privacy.read.students", "privacy.read.phone"] },
   { id: "where", points: ["privacy.where.body"] },

@@ -152,13 +152,15 @@ describe("the tabs", () => {
   it("FR-RO-05: the warden has the dormitory, its fault reports and the notifications, and no tab of another role", () => {
     // Changed on purpose in Phase 5, Step A: the warden's fault reports are built, so their tab is listed.
     // Changed on purpose on 2026-12-05 (FR-UX-38): every role has "My profile", a page that shows each person their own account.
-    expect(tabsOf("warden").map((tab) => tab.href)).toEqual(["/warden", "/warden/reports", "/notifications", "/profile"]);
+    // Changed on purpose on 2026-12-08 (Group D of the order of 2026-12-07, FR-WAR-09 to FR-WAR-17): the warden has guests, keys and incidents.
+    expect(tabsOf("warden").map((tab) => tab.href)).toEqual(["/warden", "/warden/reports", "/warden/guests", "/warden/keys", "/warden/incidents", "/notifications", "/profile"]);
   });
   it("FR-RO-05: the tabs of the three older roles are what they were", () => {
     // Changed on purpose in Phase 3: the student has "My profile", the administrator has "Students".
     // Changed on purpose in fast mode, section 8: the student has a page for their own rent charges.
     // Changed on purpose on 2026-12-06 (FR-REQ-01): the student has the form to the office, "Requests".
-    expect(tabsOf("student").map((tab) => tab.href)).toEqual(["/student", "/student/neighbour", "/student/free", "/notifications", "/student/payments", "/student/requests", "/student/profile"]);
+    // Changed on purpose on 2026-12-08 (FR-WAR-09): the student registers guests on a page of their own, "Guests".
+    expect(tabsOf("student").map((tab) => tab.href)).toEqual(["/student", "/student/neighbour", "/student/free", "/notifications", "/student/payments", "/student/requests", "/student/guests", "/student/profile"]);
     // Changed on purpose on 2026-12-05 (FR-UX-38): the technician has "My profile" too.
     expect(tabsOf("technician").map((tab) => tab.href)).toEqual(["/technician", "/notifications", "/profile"]);
     // Changed on purpose on 2026-11-29 (decision D64): the administrator's row is the prototype's row. Users, the two
@@ -239,7 +241,13 @@ describe("a warden whose dormitory is not known can do nothing with fault report
     expect(guarded).toBeGreaterThan(30);
     // Changed on purpose in Phase 5, Step A: reading the reports of the warden's dormitory, their history, photo and
     // messages, and the warden's own check. Every other route still refuses a warden.
+    // Changed on purpose on 2026-12-08 (Group D of the order of 2026-12-07, FR-WAR-17): the warden's own work has routes
+    // of its own: the guests, keys and incidents of the warden's dormitory.
     expect([...new Set(open)].sort()).toEqual([
+      "app/api/guests/[id]/route.ts",
+      "app/api/guests/route.ts",
+      "app/api/incidents/route.ts",
+      "app/api/keys/route.ts",
       "app/api/notifications/route.ts",
       "app/api/photos/[id]/route.ts",
       "app/api/reports/[id]/history/route.ts",
@@ -282,10 +290,11 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
   it("FR-ADM-01: the student, the technician and the warden see their own tabs, no menu and no bell", () => {
     // Changed on purpose on 2026-12-05 (D87): the owner renamed "Free stuff" to "Donations".
     // Changed on purpose on 2026-12-06 (FR-REQ-01): "Requests" is new.
-    expect(tabsOf("student").map((tab) => en[tab.label])).toEqual(["Fault reports", "Neighbour notices", "Donations", "Notifications", "Payments", "Requests", "My profile"]);
+    expect(tabsOf("student").map((tab) => en[tab.label])).toEqual(["Fault reports", "Neighbour notices", "Donations", "Notifications", "Payments", "Requests", "Guests", "My profile"]); // "Guests" since 2026-12-08 (FR-WAR-09)
     // Changed on purpose on 2026-12-05 (FR-UX-38): every role has "My profile".
     expect(tabsOf("technician").map((tab) => en[tab.label])).toEqual(["My jobs", "Notifications", "My profile"]); // "Work queue" until Phase 5, Step B
-    expect(tabsOf("warden").map((tab) => en[tab.label])).toEqual(["My dormitory", "Fault reports", "Notifications", "My profile"]); // "Fault reports" since Phase 5, Step A
+    // Changed on purpose on 2026-12-08 (Group D, FR-WAR-09 to FR-WAR-17): "Guests", "Keys" and "Incidents" are new.
+    expect(tabsOf("warden").map((tab) => en[tab.label])).toEqual(["My dormitory", "Fault reports", "Guests", "Keys", "Incidents", "Notifications", "My profile"]); // "Fault reports" since Phase 5, Step A
     for (const role of ["student", "technician", "warden"] as const) {
       expect(moreFor(role), role).toEqual([]);
       expect(hasBell(role), role).toBe(false);

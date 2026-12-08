@@ -718,6 +718,140 @@ const TABLES = [
     ],
   },
   {
+    // Group D of the order of 2026-12-07, item 11 (guests): a student registers a guest before the visit. For an
+    // overnight stay the roommates agree first; then the warden of the dormitory approves or refuses, and checks
+    // the guest in and out. A visit is never deleted: "cancelled" and "refused" are states.
+    id: "guest_visits",
+    name: "Guest visits",
+    columns: [
+      // The student who registered the guest. Always the caller's own account, set by the server.
+      text("hostId", 36, true),
+      // Where the host lives, as the server's records had it when the visit was registered.
+      text("dormitoryId", 36, true),
+      text("roomId", 36, true),
+      text("place", 120),
+      // The guest's name as the student wrote it. No other fact about the guest is stored.
+      text("guestName", 80, true),
+      // The day "YYYY-MM-DD" and the times "HH:MM" on the dormitory's clock. For an overnight stay "until" is on the next day.
+      text("visitDate", 10, true),
+      text("fromTime", 5, true),
+      text("untilTime", 5, true),
+      flag("overnight", true),
+      // "waiting-roommate", "waiting-warden", "approved", "refused" or "cancelled".
+      text("status", 20, true),
+      // The other residents of the room when the visit was registered, and those of them who agreed: account IDs with commas.
+      text("roommateIds", 400),
+      text("agreedIds", 400),
+      // Who refused: "roommate" or "warden". The warden's reason is read by the host.
+      text("refusedBy", 10),
+      date("decidedAt"),
+      text("decidedById", 36),
+      text("reason", 200),
+      // The warden's marks at the door.
+      date("checkedInAt"),
+      text("checkedInById", 36),
+      date("checkedOutAt"),
+      text("checkedOutById", 36),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "hostId_createdAt", type: TablesDBIndexType.Key, columns: ["hostId", "createdAt"] },
+      { key: "dormitoryId_visitDate", type: TablesDBIndexType.Key, columns: ["dormitoryId", "visitDate"] },
+      { key: "roomId_status", type: TablesDBIndexType.Key, columns: ["roomId", "status"] },
+    ],
+  },
+  {
+    // Group D, item 12 (keys): what happened to the key of a bed. One row for each handing over, taking back and
+    // replacement; rows are only added, never changed. Where a key is today is worked out from the newest row of
+    // its bed and is not stored.
+    id: "key_events",
+    name: "Key events",
+    columns: [
+      text("bedId", 36, true),
+      text("roomId", 36, true),
+      text("dormitoryId", 36, true),
+      // "handed-over", "taken-back" or "replaced" (the key was lost and the student got a new one).
+      text("type", 20, true),
+      // The student who got the key, gave it back or lost it.
+      text("studentId", 36, true),
+      // Which copy of the key: 1 at first, one more after each replacement.
+      whole("copy", true),
+      // The warden who did it.
+      text("byId", 36, true),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "dormitoryId_createdAt", type: TablesDBIndexType.Key, columns: ["dormitoryId", "createdAt"] },
+      { key: "bedId_createdAt", type: TablesDBIndexType.Key, columns: ["bedId", "createdAt"] },
+    ],
+  },
+  {
+    // Group D, item 12: the fee for a replaced key. The student reads it on the Payments page; only an
+    // administrator marks it as paid or cancels it with a reason. In whole cents.
+    id: "key_fees",
+    name: "Key replacement fees",
+    columns: [
+      text("studentId", 36, true),
+      text("dormitoryId", 36),
+      // The room and the bed in words, as they were on that day.
+      text("place", 120),
+      // The row of key_events that caused the fee.
+      text("keyEventId", 36),
+      whole("amountCents", true),
+      text("createdById", 36),
+      date("createdAt", true),
+      date("paidAt"),
+      text("paidById", 36),
+      date("cancelledAt"),
+      text("cancelledById", 36),
+      text("cancelReason", 200),
+    ],
+    indexes: [
+      { key: "studentId_createdAt", type: TablesDBIndexType.Key, columns: ["studentId", "createdAt"] },
+      { key: "createdAt", type: TablesDBIndexType.Key, columns: ["createdAt"] },
+    ],
+  },
+  {
+    // Group D, item 13 (incidents): the warden of a dormitory records what happened, in which room, which
+    // students it concerns and what was done. A row is never changed and never deleted. Only the wardens of
+    // that dormitory and the students it names read it.
+    id: "incidents",
+    name: "Incidents",
+    columns: [
+      text("dormitoryId", 36, true),
+      text("roomId", 36, true),
+      text("place", 120),
+      // The students concerned: account IDs with commas, taken by the server from the stays of that room.
+      text("studentIds", 400, true),
+      // The day it happened, "YYYY-MM-DD".
+      text("happenedOn", 10, true),
+      text("what", 1000, true),
+      text("action", 500, true),
+      text("createdById", 36, true),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "dormitoryId_createdAt", type: TablesDBIndexType.Key, columns: ["dormitoryId", "createdAt"] },
+      { key: "createdAt", type: TablesDBIndexType.Key, columns: ["createdAt"] },
+    ],
+  },
+  {
+    // Group D, item 13: what a student concerned wrote back about an incident. Only added, never changed.
+    id: "incident_replies",
+    name: "Replies to incidents",
+    columns: [
+      text("incidentId", 36, true),
+      // The student who wrote it. Always the caller's own account, set by the server.
+      text("studentId", 36, true),
+      text("text", 500, true),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "incidentId_createdAt", type: TablesDBIndexType.Key, columns: ["incidentId", "createdAt"] },
+      { key: "studentId_createdAt", type: TablesDBIndexType.Key, columns: ["studentId", "createdAt"] },
+    ],
+  },
+  {
     // The beds of a room: one row per bed, lettered A, B, C and so on, made by
     // the server from the room's number of places (lib/bed-plan.ts). A bed is
     // never deleted: when a room gets fewer places the bed is marked as not

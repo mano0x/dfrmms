@@ -110,7 +110,8 @@ const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
     { name: "nav.group.community", tabs: [{ href: "/student/neighbour", label: "nav.neighbourNotices" }, { href: "/student/free", label: "nav.freeStuff" }] },
     NOTIFICATIONS,
     // The student's own rent charges (fast mode, section 8) and the form to the office (2026-12-06), beside the profile.
-    { tabs: [{ href: "/student/payments", label: "nav.payments" }, { href: "/student/requests", label: "nav.requests" }, { href: "/student/profile", label: "nav.myProfile" }] },
+    // Guests (Group D of the order of 2026-12-07, item 11) stand beside the payments and the form to the office.
+    { tabs: [{ href: "/student/payments", label: "nav.payments" }, { href: "/student/requests", label: "nav.requests" }, { href: "/student/guests", label: "nav.guests" }, { href: "/student/profile", label: "nav.myProfile" }] },
   ],
   technician: [
     { name: "nav.group.maintenance", tabs: [{ href: "/technician", label: "nav.workQueue" }] },
@@ -119,6 +120,8 @@ const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
   ],
   warden: [
     { name: "nav.group.dormitory", tabs: [{ href: "/warden", label: "nav.myDormitory" }, { href: "/warden/reports", label: "nav.faultReports" }] },
+    // The warden's work of Group D (order of 2026-12-07): guests, keys and incidents of the warden's own dormitory.
+    { tabs: [{ href: "/warden/guests", label: "nav.guests" }, { href: "/warden/keys", label: "nav.keys" }, { href: "/warden/incidents", label: "nav.incidents" }] },
     NOTIFICATIONS,
     MY_PROFILE,
   ],

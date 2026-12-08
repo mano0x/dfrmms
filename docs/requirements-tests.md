@@ -15,20 +15,20 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 ## 1. In numbers
 
-- Requirements with a number: **263**. A test carries the identifier of **213** of them; **50** have no test with their identifier.
-- Tests: **1911**. Unit tests: 1191 in 59 files, 1061 with an identifier in the title. Server tests: 720 in 36 files, 588 with an identifier.
+- Requirements with a number: **273**. A test carries the identifier of **223** of them; **50** have no test with their identifier.
+- Tests: **2010**. Unit tests: 1254 in 62 files, 1124 with an identifier in the title. Server tests: 756 in 39 files, 624 with an identifier.
 - 5 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
-| Built | 221 | 204 | 17 |
+| Built | 231 | 214 | 17 |
 | Partly | 10 | 6 | 4 |
 | To build | 26 | 0 | 26 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
 | Other | 1 | 0 | 1 |
-| **All** | **263** | **213** | **50** |
+| **All** | **273** | **223** | **50** |
 
 Built requirements without a test of their identifier (17): FR-01, FR-02, FR-03, FR-07, FR-15, FR-19, FR-24, FR-30, FR-31, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
@@ -88,7 +88,7 @@ full text and the note on its state are in that file.
 | FR-UX-01 | One sign-in for everyone: e-mail and password only; the server reads the role from the account and opens the … | Built | 7 | 5 | auth-rules (2 unit); locale (5 unit); auth (2 server); roles (3 server) |
 | FR-UX-02 | The first screen speaks to the student first: "Something broken? Report it in one minute."; staff use the … | Built | 2 | 0 | locale (2 unit) |
 | FR-UX-03 | Emergency help without signing in: "Emergency? Call 112" and the dormitory's duty numbers; an administrator … | To build | 0 | 0 | – |
-| FR-UX-04 | Language switch, English and Lithuanian, on every page, starting with the first screen | Partly | 13 | 0 | ask-again (1 unit); locale (7 unit); move-out (1 unit); office-times (1 unit); paid-claim (1 unit); profile-page (1 unit); public-pages (1 unit) |
+| FR-UX-04 | Language switch, English and Lithuanian, on every page, starting with the first screen | Partly | 16 | 0 | ask-again (1 unit); guests (1 unit); incidents (1 unit); keys (1 unit); locale (7 unit); move-out (1 unit); office-times (1 unit); paid-claim (1 unit); profile-page (1 unit); public-pages (1 unit) |
 | FR-UX-05 | "New here?" page without signing in: how to get a place, where the building is, what to do in the first week; … | To build | 0 | 0 | – |
 | FR-UX-06 | Choose the fault by picture: no heating, no hot water, water leak, no electricity, broken lock or door, … | To build | 0 | 0 | – |
 | FR-UX-07 | "What to do right now" tip after the fault type is chosen; written by administrators; two or three seeded … | To build | 0 | 0 | – |
@@ -268,6 +268,16 @@ full text and the note on its state are in that file.
 | FR-PAY-09 | An administrator cancels a charge that should not exist, with a reason, and can restore it. Nothing is … | Built | 3 | 3 | payments-pages (1 unit); payments (2 unit, 3 server) |
 | FR-PAY-10 | "I have paid": on their Payments page a student presses the button on a charge that is not paid, after a … | Built | 9 | 7 | paid-claim (9 unit, 7 server) |
 | FR-PAY-11 | Only an administrator marks a charge as paid. The charges that wait after "I have paid" stand first in the … | Built | 7 | 4 | paid-claim (7 unit, 4 server) |
+| FR-WAR-09 | Guests: a student who has a room registers a guest before the visit on the page "Guests": the guest's name, … | Built | 7 | 5 | guests (7 unit, 5 server) |
+| FR-WAR-10 | An overnight stay in a shared room first waits for the roommates, who are read from the stays of the room. … | Built | 6 | 4 | guests (6 unit, 4 server) |
+| FR-WAR-11 | The warden of the host's dormitory approves a visit that waits, or refuses it with a reason of 3 to 200 … | Built | 5 | 3 | guests (5 unit, 3 server) |
+| FR-WAR-12 | The warden checks a guest in and out and sees who is in the building now, who is expected today and who … | Built | 6 | 3 | guests (6 unit, 3 server) |
+| FR-WAR-13 | Keys: the warden's page "Keys" lists every room and bed of the warden's dormitory. One key per bed. Where a … | Built | 9 | 5 | keys (9 unit, 5 server) |
+| FR-WAR-14 | A lost key: the warden gives the student who has the key a replacement (the next copy), after a question. The … | Built | 3 | 1 | keys (3 unit, 1 server) |
+| FR-WAR-15 | Incidents: the warden records what happened on the page "Incidents": a room of the warden's dormitory, the … | Built | 7 | 3 | incidents (7 unit, 3 server) |
+| FR-WAR-16 | Each student concerned is told and reads the incident on a page of their own, opened from "My profile" or the … | Built | 6 | 5 | incidents (6 unit, 5 server) |
+| FR-WAR-17 | Guests, keys and incidents are the warden's work in the warden's own dormitory only. The role and the … | Built | 5 | 3 | guests (3 unit, 1 server); incidents (1 unit, 1 server); keys (1 unit, 1 server) |
+| FR-PAY-12 | The key replacement fee stands on the student's Payments page (their own fees only) and on the … | Built | 6 | 4 | keys (6 unit, 4 server) |
 | FR-REQ-01 | A student sends a request to the dormitory office with a form: a topic from a fixed list of five, a subject … | Built | 8 | 3 | requests-pages (4 unit); requests (4 unit, 3 server) |
 | FR-REQ-02 | The student sees their own requests with the state (waiting, answered) and the answer of the office. Nobody … | Built | 1 | 1 | requests-pages (1 unit); requests (1 server) |
 | FR-REQ-03 | An administrator sees all requests, the ones that wait first and the one that has waited longest on top, with … | Built | 4 | 1 | requests-pages (2 unit); requests (2 unit, 1 server) |

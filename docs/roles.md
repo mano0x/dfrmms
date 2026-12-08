@@ -58,7 +58,10 @@ ID stays on the server.
 first page (the name of their dormitory), their own notifications, their own
 access log and the Help page. **Since Phase 5, Step A (2026-12-01) the
 warden also sees and checks the fault reports of that one dormitory:
-`docs/warden-reports.md`.** What follows describes the time before it:
+`docs/warden-reports.md`.** **Since Group D of the order of 2026-12-07
+(2026-12-08) the warden also runs the guests, the keys and the incidents
+of that dormitory: `docs/guests.md`, `docs/keys.md`,
+`docs/incidents.md`.** What follows describes the time before both:
 
 - every server route names the roles it lets in, and none names the warden,
   except the two that give every signed-in person their own notifications

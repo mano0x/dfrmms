@@ -135,6 +135,13 @@ export default function ProfileScreen() {
             {/* "I am moving out": the student gives the day, the office confirms or refuses (lib/move-out.ts). Shown only to a student with a room. */}
             <MoveOutCard />
 
+            {/* What the warden recorded about the student (Group D, item 13). The page has no tab: it is opened from here and from a notification. */}
+            <Card className="p-5">
+              <h2 className="text-base font-semibold text-ink">{t("profile.incidents.title")}</h2>
+              <p className="mt-2 text-sm text-ink-2">{t("profile.incidents.body")}</p>
+              <Link href="/student/incidents" className={`${btn.secondary} mt-3`}>{t("profile.incidents.open")}</Link>
+            </Card>
+
             <Card className="p-5">
               <h2 className="text-base font-semibold text-ink">{t("profile.reports")}</h2>
               <dl className="mt-3 grid grid-cols-3 gap-3 text-center">

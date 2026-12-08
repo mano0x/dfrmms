@@ -31,6 +31,8 @@ reports of every dormitory, the students, the rooms and the staff.
 - Confirm a student's request to move out, on the day of moving out or
   later, or refuse it with a reason.
 - See first the reports a student asked about again.
+- See the fees for replaced keys on "Payments", mark a fee as paid, or
+  cancel it with a reason the student reads.
 - Read the statistics, the requests of students, the neighbour notices, the
   donations and the security events.
 
@@ -55,6 +57,11 @@ The server refuses each of these, whatever a page shows.
 - Move money. "Payments" only records what was paid outside the system.
 - Confirm a request to move out before the day of moving out. Confirming
   ends the stay and suspends the account at once.
+- See guests, the keys of the beds or incidents. They belong to the
+  warden of the dormitory. The office sees only the fee of a replaced
+  key.
+- Create a key fee, change its amount, or open again a fee that was
+  marked as paid or cancelled.
 - Open a page of another role. The administrator is sent back to "Reports
   queue".
 
@@ -115,6 +122,7 @@ The server refuses each of these, whatever a page shows.
 5. What students wrote to the office is under "More", then "Requests". Press "Answer" to answer. A request is answered once.
 6. A charge that a student marked with "I have paid" stands first on "Payments". Answer with "Mark as paid", or with "Money not received" and a reason that the student reads.
 7. "Moving out", on the page "Requests": a student who moves out. "Confirm", on the day of moving out or later, ends the stay, frees the bed and suspends the account. "Refuse" needs a reason that the student reads.
+8. "Key replacement fees" on "Payments": a warden gave a replacement for a lost key. Press "Mark as paid" when the student has paid, or "Cancel the fee" and write a reason.
 
 ## 5. Test checklist
 
@@ -152,7 +160,9 @@ Nobody has run this checklist by hand yet.
 | 20 | Open "Notices" and find the box "Office times". Choose a dormitory. Do not press "Save office times": the students of that dormitory would see the times at once. | The seven days, each with "Open" and two times, the field "Note", and under it who saved the times last, or "Not entered yet." | FR-NOT-07 | nothing | |
 | 21 | Open "Payments" and look above the list of charges. | When a student pressed "I have paid": a line that says how many charges wait for confirmation, and those charges first in the list, each with "Money not received". Without such a charge there is no line and no such button. | FR-PAY-11 | nothing | |
 | 22 | Open "More" and "Requests" and find the box "Moving out". Do not press "Confirm": it ends the stay and suspends the account. | "No student has asked to move out.", or the requests that wait, each with "Confirm" and "Refuse". Before the day of moving out the page says from which day the request can be confirmed. | FR-STU-19 | nothing | |
-| 23 | Press the bell at the top. Then press "Sign out" and type `/admin` at the end of the address. | The bell opens "Notifications". After "Sign out": the first page with the sign-in box, both times. | FR-ADM-03, FR-RO-04 | nothing | |
+| 23 | Open "Payments" and find the box "Key replacement fees" at the foot of the page. If a fee is not paid, press "Cancel the fee" and then "Cancel". Do not mark a fee. | "No key has been replaced.", or the fees with the student's name, the place, the amount and the state. A fee that is not paid has "Mark as paid" and "Cancel the fee". "Cancel the fee" asks first and has a field for the reason. After "Cancel" nothing was sent. | FR-PAY-12 | nothing | |
+| 24 | Type `/warden/keys` at the end of the address and press Enter. | Once more you are back on "Reports queue". The office does not open the warden's pages. | FR-RO-04, FR-WAR-13 | log | |
+| 25 | Press the bell at the top. Then press "Sign out" and type `/admin` at the end of the address. | The bell opens "Notifications". After "Sign out": the first page with the sign-in box, both times. | FR-ADM-03, FR-RO-04 | nothing | |
 
 ## 6. Known limits
 
@@ -179,3 +189,11 @@ Nobody has run this checklist by hand yet.
   paid". The system does not know whether money arrived.
 - No office times are entered. Until the office enters them, students
   read "Not entered yet".
+- Guests, keys and incidents were built on 8 December 2026 and are on
+  the working branch, not on the public address. They need a warden
+  account for the dormitory; today the only warden is a test account.
+- The fee for a replaced key is one default amount for every dormitory,
+  chosen by the developer. It is not in the totals of "Payments" and not
+  in the statistics.
+- The office does not see incidents. A student who disagrees with an
+  incident can only reply to the warden.

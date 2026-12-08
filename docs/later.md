@@ -274,3 +274,49 @@ For all four:
 - A person's look at the pages in Lithuanian and on a phone.
 - The table `move_out_requests` in `npm run appwrite:verify` (that script
   is out of date already; section 13).
+
+## 15. Group D of the order of 2026-12-07 (2026-12-08)
+
+Guests:
+
+- Visiting hours, the largest number of guests at one time and the
+  largest number of overnight stays, as values a dormitory gives.
+- A notice to the warden when a host cancels, and a reminder when a
+  guest should have left.
+- Asking again when the people of a room change before every roommate
+  has answered.
+- The guests of a dormitory for the administrator, to read.
+- A list of everybody in the building as a file, for an emergency.
+- A server test of the roommates' part through a real shared room of
+  two test students.
+
+Keys:
+
+- An amount of the fee for each dormitory, set by the office on a page.
+- Key fees in the totals of "Payments" and in the statistics.
+- A check of the key when a move-out is confirmed.
+- Opening again a fee that was marked by mistake.
+- Keys that belong to no bed (the building, a post box).
+- The answer "try again" (503) in place of "no permission" (403) when
+  the dormitory of a warden cannot be read after a lost connection.
+
+Incidents:
+
+- A way for the student to ask the office to look at an incident, and
+  the incidents for the administrator.
+- An answer of the warden to a reply.
+- Kinds of incident, an incident in a shared place, and naming a student
+  who has moved out.
+
+For all three:
+
+- A real warden account for each dormitory. Today the only warden is a
+  test account.
+- How long guest visits, key events, fees, incidents and replies are
+  kept, and a job that removes them.
+- The three features in the threat model (`docs/threat-model.md`).
+- A person's look at the pages in Lithuanian and on a phone.
+- The five tables in `npm run appwrite:verify` (that script is out of
+  date already; section 13).
+- Not to build, by the owner's order: QR codes on rooms, move-in and
+  move-out checks with photos, deposits, damage charges.

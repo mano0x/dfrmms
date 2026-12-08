@@ -11,6 +11,15 @@ those rules, are listed in `docs/office-times.md`, `docs/ask-again.md`,
 `docs/move-out.md` and `docs/payments.md`, section 12. Writing them into
 this model is listed in `docs/later.md`, section 14.
 
+**Added on 2026-12-08, after Group D of the same order:** guests, keys
+and incidents were built after this document was written. **They are not
+in the tables below.** They store personal data of a more sensitive kind
+than before: the name of a guest, who has no account, and free text of a
+warden about named students. The rules that protect them, and the server
+tests for those rules, are listed in `docs/guests.md`, `docs/keys.md`
+and `docs/incidents.md`, sections 5 and 6. Writing them into this model
+is listed in `docs/later.md`, section 15.
+
 This document asks one question: **what could go wrong on purpose, and what
 in the system stops it?** It names what is worth protecting, who could
 attack, every threat that was thought of, the measure against it with its

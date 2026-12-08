@@ -8,6 +8,7 @@ import { dayLabel, moneyLabel, monthLabel, type MyCharge } from "@/lib/payments"
 import { fetchMyRent, type MyRent } from "@/lib/payments-client";
 import { momentLabel } from "@/lib/queue-words";
 import { Alert, AppShell, Card, LoadingScreen, PageHeader, Spinner, cx } from "@/components/ui";
+import { MyKeyFees } from "@/components/KeyFees";
 import { PaidClaim } from "@/components/PaidClaim";
 
 /**
@@ -126,6 +127,9 @@ export default function MyPaymentsScreen() {
           <p className="mt-6 rounded-lg border border-line-strong bg-surface-2 px-3.5 py-2.5 text-sm text-ink-2">{t("payments.my.note")}</p>
         </div>
       )}
+
+      {/* The fees for a replaced key (Group D, item 12): shown only when the student has one. */}
+      <MyKeyFees />
     </AppShell>
   );
 }

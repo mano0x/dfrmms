@@ -68,6 +68,9 @@ export const MANUAL: readonly ManualPart[] = [
       { payments: "nav.payments", paid: "claim.button" },
       { profile: "nav.myProfile", moving: "moveout.title", button: "moveout.button" },
       { office: "office.title", help: "shell.help" },
+      { guests: "nav.guests", send: "guests.send" },
+      { payments: "nav.payments", fees: "keyfees.my.title" },
+      { profile: "nav.myProfile", open: "profile.incidents.open" },
     ]),
   ]),
   part("technician", [
@@ -80,6 +83,9 @@ export const MANUAL: readonly ManualPart[] = [
   part("warden", [
     task("warden", "check", [{ tab: "nav.faultReports" }, null, { real: "warden.check.real", not: "warden.check.notFault" }, null, { mark: "ask.mark" }]),
     task("warden", "home", [{ tab: "nav.myDormitory" }]),
+    task("warden", "guests", [{ tab: "nav.guests", approve: "guests.approve", refuse: "guests.refuse" }, { in: "guests.checkin", out: "guests.checkout" }, null]),
+    task("warden", "keys", [{ tab: "nav.keys", hand: "keys.hand", take: "keys.take" }, { lost: "keys.replace" }]),
+    task("warden", "incidents", [{ tab: "nav.incidents", send: "incidents.send" }, null]),
   ]),
   part("cleaner", [
     task("cleaner", "rounds", [{ tab: "nav.myRounds" }, { done: "cleaning.my.done", yes: "cleaning.my.done.yes" }]),
@@ -110,6 +116,7 @@ export const MANUAL: readonly ManualPart[] = [
       { requests: "nav.requests", more: "nav.more", answer: "requests.answer" },
       { claim: "claim.button", payments: "nav.payments", paid: "payments.markPaid", not: "claim.admin.notReceived" },
       { moving: "moveout.admin.title", requests: "nav.requests", confirm: "moveout.admin.confirm", refuse: "moveout.admin.refuse" },
+      { fees: "keyfees.office.title", payments: "nav.payments", paid: "keyfees.paid", cancel: "keyfees.cancel" },
     ]),
   ]),
 ];

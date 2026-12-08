@@ -2410,3 +2410,96 @@ have paid". The author approved the list of database additions once
   office wants. The other way needs a timed job (`docs/later.md`).
 - The Lithuanian text of the new parts is a draft by the AI.
 - The threat model was not written again for the four features.
+
+## 2026-12-08: Group D (the warden's work)
+
+**What the author asked for:** "Start Group D". Group D of the order of 7
+December has three items: guests; keys; incidents. The author approved
+the list of database additions once ("Yes, add them").
+
+**What the AI did**
+
+- For each item it wrote a short plan, then the rules as a pure module
+  with unit tests, then the server part, the addresses and the pages.
+- It added five tables through the set-up script only. Nothing that
+  existed was changed.
+- It wrote three files of server tests and ran them against the live
+  project with test accounts, then all server tests in one run. It
+  counted the rows of all 34 tables before and after.
+- It looked at the new pages in a browser, signed in as test accounts,
+  and pressed only "Cancel" on every question.
+- It updated the requirements, three new module documents, the data
+  inventory, the limitations, the decisions (D99 to D101), the manual
+  inside the system, the user guides and the draft of the privacy notice.
+
+**Choices the AI made, and why** (also in `docs/build-plan.md`)
+
+- "The roommate agrees first" became "every other student who lives in
+  the room that day", and one "no" refuses the visit. The host is not
+  told who said no.
+- "A guest without permission may not enter" became a rule of the
+  server: only a visit that is approved for today can be checked in. The
+  AI added no visiting hours, because no dormitory gave any.
+- A key has no row of its own. The system stores what happened and works
+  out where the key is, so the history cannot be changed quietly.
+- The fee for a replaced key is one default amount in the settings file,
+  marked as not confirmed. Only an administrator marks it; the warden
+  does not handle money.
+- An incident can never be changed, and a student never learns who else
+  is named. The office does not see incidents, because the order names
+  only the warden and the student concerned.
+
+**What did not go smoothly**
+
+- Older unit tests failed after the changes (the lists of tabs, the
+  manual, the table of requirements). They described the system as it
+  was before. They were changed on purpose with a dated comment, not
+  weakened.
+- A comment with a date made the test of the settings file fail: to that
+  test the date looked like a telephone number. The comment was changed.
+- In the first run of the keys file one request was answered with "no
+  permission" after a lost connection to the database, and four later
+  tests failed with it. The AI read the server's log before it changed
+  anything. The application code was not changed; the test now reads the
+  fee before the board. The second run passed.
+- That showed a weakness that is older than Group D: a warden whose
+  dormitory cannot be read is told "no permission" and not "try again".
+  It is written down and not fixed.
+- The roommates' part could not be tested through a real shared room,
+  because the test students who share a room share it with real
+  students. The AI tested the rules on rows the test wrote itself, and
+  says so in the documents.
+- The run of all server tests gave 744 passed, 2 failed and 10 not run,
+  of 756. The AI read each: one failure comes from data in the live
+  project that no test made (the same as in Group C); one was a read of
+  the database by the test itself that timed out; and the ten tests of
+  one file did not run because the process of that file stopped, for a
+  reason the AI does not know. The two files were run again and passed,
+  26 of 26. The other files were not run again.
+- After the runs the security event log had three lines that the tests
+  did not remove, and seven more from the look in a browser (sign-ins
+  and sign-outs of test accounts). The AI listed them for the author and
+  removed nothing.
+- In a picture of the keys page the key of both beds of one room was
+  offered for the same student. The AI checked the rule before it wrote
+  anything: the student has no bed chosen, so either key may be handed
+  over, and after one is handed over the other is no longer offered. It
+  is the rule as written and tested, not a fault.
+- Reading its own code again, the AI found three limits it had not
+  planned: a guest of a host who has moved out can still be checked in;
+  the column for the students of an incident has a fixed size; the keys
+  page reads every key event each time. It wrote them into the documents
+  and did not change the code one day before the deadline.
+
+**What the author has to check**
+
+- Try the three features by hand with the test accounts (the report on
+  Group D gives at most five clicks for each).
+- Create a real warden account for each dormitory, or say in the thesis
+  that there is none.
+- Decide the amount of the fee, the rules for guests, and whether the
+  office should read incidents.
+- Decide how long the names of guests and the incidents are kept.
+  Nothing removes them today.
+- The Lithuanian text of the new parts is a draft by the AI.
+- The threat model was not written again for the three features.

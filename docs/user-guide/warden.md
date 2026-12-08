@@ -4,7 +4,9 @@ State on 2026-12-08, for the code on the branch `dfrmms-upgrade`. How the
 guides are made and how a checklist is run: [README.md](README.md).
 
 A warden runs one dormitory on site. The warden looks at new fault reports
-of that dormitory and says whether each one is a real fault.
+of that dormitory and says whether each one is a real fault. Since 8
+December 2026 the warden also runs the guests, the keys and the incidents
+of that dormitory.
 
 ## 1. What a warden can do
 
@@ -17,6 +19,12 @@ of that dormitory and says whether each one is a real fault.
 - See first the reports a student asked about again, and get a notice
   when a student of their dormitory asks again.
 - See which dormitory they run, their notifications and their own profile.
+- Guests: approve a visit that a student registered, or refuse it with a
+  reason; check a guest in and out; see who is in the building now.
+- Keys: see where the key of every bed is; hand a key over to the student
+  of the bed, take it back, and give a replacement for a lost key.
+- Incidents: record what happened in a room, with the students concerned
+  and the action taken, and read the replies of those students.
 
 ## 2. What a warden cannot do
 
@@ -33,6 +41,11 @@ The server refuses each of these, whatever a page shows.
   to a warden holds neither, and no account number of the student or the
   technician.
 - Choose the dormitory. The office sets it when it creates the account.
+- Check in a guest whose visit is not approved for today.
+- See a guest, a key or an incident of another dormitory.
+- Mark a key replacement fee as paid, or cancel it. The dormitory office
+  does that on its Payments page.
+- Change or delete an incident, or a reply of a student.
 
 ## 3. Before you start (the same for every role)
 
@@ -68,6 +81,22 @@ The server refuses each of these, whatever a page shows.
 
 1. "My dormitory" shows which dormitory you run.
 
+### Guests
+
+1. Open "Guests". For a visit that waits for your answer press "Approve", or press "Refuse" and write a reason. The student reads the reason.
+2. When the guest comes, press "Check in". When the guest leaves, press "Check out". The page shows who is in the building now.
+3. Only a visit that is approved for today can be checked in. A guest without permission may not enter.
+
+### Keys
+
+1. Open "Keys". Every bed has one key. Press "Hand over" to give it to the student of that bed, and "Take back" when it comes back.
+2. For a lost key press "Lost: give a replacement". The student gets a fee on the Payments page. The dormitory office marks it as paid.
+
+### Incidents
+
+1. Open "Incidents". Choose the room and the students concerned, write what happened and the action taken, and press "Record incident".
+2. An incident cannot be changed or deleted. Each student concerned can read it and reply. You read the replies on the same page.
+
 ## 5. Test checklist
 
 Tested by: ____________  Date: ____________  Address: ____________  Browser: ____________
@@ -93,7 +122,13 @@ Nobody has run this checklist by hand yet.
 | 11 | Look at what the report shows about the student. | A name and the place of the fault. No telephone number and no e-mail address. | FR-WAR-07 | nothing | |
 | 12 | Open "Notifications" and then "My profile". | Your own notifications. On "My profile": your name, your role and where to change your password. | FR-UX-38 | nothing | |
 | 13 | Open "Fault reports" and look at the top of the list. | A report that a student asked about again stands first, with the mark "Asked again". Without such a report the list is in its usual order and no report has the mark. | FR-REP-28 | nothing | |
-| 14 | Press "Sign out". Then type `/warden` at the end of the address. | The first page with the sign-in box, both times. | FR-RO-04, SEC-04 | nothing | |
+| 14 | Open "Guests". | "Dormitory A. Only a guest with a visit approved for today can be checked in. A guest without permission may not enter." Below it the groups "Waiting for your answer", "In the building now" and "Expected today". A visit that waits has "Approve" and "Refuse"; no visit outside "Expected today" has "Check in". | FR-WAR-11, FR-WAR-12 | nothing | |
+| 15 | If a visit waits: press "Refuse" and then "Cancel". Do not send an answer. | First the question "Refuse the visit of …?" with a field for the reason. "Yes, refuse" cannot be pressed while the reason has fewer than 3 characters. After "Cancel" nothing was sent. | FR-WAR-11 | nothing | |
+| 16 | Open "Keys". | Every room of Dormitory A that has beds, and for each bed "At the office" or "With … since …". A key at the office has "Hand over"; a key with a student has "Take back" and "Lost: give a replacement". | FR-WAR-13 | nothing | |
+| 17 | On a key at the office press "Hand over" and then "Cancel". If a key is with a student, press "Lost: give a replacement" and then "Cancel". | Each time first a question that names the room, the bed and the student. The question about a lost key says that the student gets a fee on the Payments page. After "Cancel" nothing was sent. | FR-WAR-13, FR-WAR-14 | nothing | |
+| 18 | Open "Incidents". Choose a room. | The form "Record an incident". After the room is chosen, the students who live in that room today can be ticked. "Record incident" cannot be pressed before a student, the day, what happened and the action taken are given. | FR-WAR-15 | nothing | |
+| 19 | Type `/admin/payments` at the end of the address and press Enter. | Once more you are back on "My dormitory". A warden does not open the page where key fees are marked. | FR-RO-04, FR-PAY-12 | log | |
+| 20 | Press "Sign out". Then type `/warden` at the end of the address. | The first page with the sign-in box, both times. | FR-RO-04, SEC-04 | nothing | |
 
 ## 6. Known limits
 
@@ -101,7 +136,12 @@ Nobody has run this checklist by hand yet.
 - The dormitory of a warden cannot be changed after the account is made.
 - The warden's check is not needed: the office can give a new report to a
   technician before the warden has looked at it.
-- The warden's other work is not built: guests, keys and incidents (Group D
-  of the order of 2026-12-07).
+- Guests, keys and incidents were built on 8 December 2026 and are on the
+  working branch, not on the public address.
+- Visiting hours and a largest number of overnight stays are not checked:
+  no dormitory has given these rules. The warden decides each visit.
+- The warden cannot answer a reply of a student inside the system.
+- The dormitory office does not see guests, keys or incidents. It sees
+  only the fee of a replaced key.
 - The warden's account cannot be switched off inside the system. "On
   leave" is shown to the office and changes nothing else.

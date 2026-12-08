@@ -157,6 +157,16 @@ export const SETTINGS = {
   /** How many charges one administrator can mark as paid or as not paid in any 60 minutes. */
   rentMarksPerHour: 200,
 
+  /* ---------------- Keys (Group D of the owner's order, D100) ---------------- */
+
+  /**
+   * NOT CONFIRMED. What a student pays for a replaced key, in whole cents. Chosen
+   * by the developer; it is not the price of a dormitory.
+   */
+  keyReplacementFeeCents: 1000,
+  /** How many keys one warden can hand over, take back or replace in any 60 minutes. Each change is logged. */
+  keyChangesPerHour: 120,
+
   /* ---------------- Students and profiles (Phase 3, D63) ---------------- */
 
   /** Students all administrators together can add in any 60 minutes. Far above normal use; it stops a runaway script or a stolen session. */
@@ -189,6 +199,7 @@ export const UNCONFIRMED_SETTINGS: { name: SettingName; needs: string }[] = [
   { name: "responseHours", needs: "How fast the dormitory office promises to react to a report of each urgency." },
   { name: "rentCentsByRoomType", needs: "The real monthly rent of each room type. The amounts in the file were chosen by the developer." },
   { name: "rentDueDay", needs: "The day of the month on which rent is due." },
+  { name: "keyReplacementFeeCents", needs: "What the dormitory charges for a replaced key." },
 ];
 
 /*

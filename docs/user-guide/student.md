@@ -32,6 +32,11 @@ follows the repair, and says at the end whether it worked.
 - Tell the office "I have paid" for a rent charge. The office checks it
   and marks the charge as paid, or answers that no money arrived.
 - Tell the office the day of moving out. The office confirms or refuses.
+- Register a guest before the visit, cancel the visit before the guest is
+  checked in, and agree or not agree to an overnight guest of a roommate.
+- Read the fee for a replaced key on "Payments".
+- Read what the warden recorded about them as an incident, and reply up
+  to three times.
 - See when somebody is in the office of the own dormitory, once the office
   has entered its times.
 
@@ -50,6 +55,12 @@ The server refuses each of these, whatever a page shows.
   tells the office; the office marks the charge.
 - Take back a request to move out, or end the own stay without the
   office.
+- Approve the own guest, or answer for a roommate. A guest whose visit
+  the warden has not approved for that day cannot be checked in.
+- Cancel a visit after the guest was checked in.
+- See who else is named in an incident, read another student's reply,
+  or change an incident or a sent reply.
+- Mark the own key fee as paid, or cancel it.
 - Change or remove a sent message, a sent request or a line of the history.
 - Send any number of reports, photos or messages: there are limits.
 
@@ -115,6 +126,9 @@ The server refuses each of these, whatever a page shows.
 5. After you have paid your rent, open "Payments" and press "I have paid" on the charge. The office checks it and then marks the charge as paid. If the office does not find the money, you read the reason on the same page.
 6. When you leave the dormitory, open "My profile", choose the day under "Moving out" and press "I am moving out". The office confirms on that day or after it. Then your stay ends and you can no longer sign in.
 7. "Office times" on your first page and in "Help" shows when somebody is in the office of your dormitory.
+8. "Guests": register a guest before the visit and press "Register guest". For an overnight stay your roommates agree first. Then the warden answers. A guest without permission may not enter.
+9. "Payments" also lists "Key replacement fees" when the warden gave you a replacement for a lost key. You pay at the dormitory office.
+10. On "My profile", "Open incidents" shows what the warden recorded about you. You can reply there.
 
 ## 5. Test checklist
 
@@ -150,7 +164,12 @@ Nobody has run this checklist by hand yet.
 | 20 | Open "My reports" and a report that has waited longer than promised (a report that can wait: 48 hours without a technician). | The box "No answer yet?" with the button "Ask again". A report that is newer than that does not show the box. | FR-REP-27 | nothing | |
 | 21 | Open "Payments". On a charge that is not paid press "I have paid", and then "Cancel". | First a question that names the amount and the month, with "No money moves through this page." After "Cancel" nothing has changed. Without an unpaid charge the page has no such button. | FR-PAY-10 | nothing | |
 | 22 | Open "My profile" and find the box "Moving out". Choose a day, press "I am moving out", and then "Cancel". Do not send the request. | First a question that names the day, with "You cannot change the request after sending it." After "Cancel" nothing was sent. | FR-STU-18 | nothing | |
-| 23 | Press "Sign out". Then type `/student` at the end of the address. | The first page with the sign-in box, both times. | FR-RO-04, SEC-04 | nothing | |
+| 23 | Open "Guests". Fill in "Guest's full name", the day and the two times. Press "Register guest" and then "Cancel". Do not register the guest: the warden would get a notice. | The sentence "A guest without permission may not enter." at the top. After "Register guest" a question that names the guest and the day, with "You can cancel the visit until the guest is checked in." After "Cancel" nothing was sent. | FR-WAR-09 | nothing | |
+| 24 | On "Guests" tick "Stays overnight". | The label of the second time becomes "Until (next day)". Below it a note: either that your roommates must agree first, with their number, or that you have no roommate and only the warden answers. | FR-WAR-10 | nothing | |
+| 25 | Open "Payments" and look below the rent. | "Key replacement fees" only if the warden gave you a replacement for a lost key: the place, the amount and "To pay", "Paid" or "Cancelled". There is no button: the office marks the fee. Without such a fee the box is not there. | FR-PAY-12 | nothing | |
+| 26 | Open "My profile" and press "Open incidents". | The page "Incidents" with "The warden has recorded no incident about you.", or the incidents that name you, each with "Reply to the warden". No name of another student is on the page. | FR-WAR-16 | nothing | |
+| 27 | Type `/warden/guests` at the end of the address and press Enter. | Once more you are back on "Fault reports". A student does not open the warden's pages. | FR-RO-04, FR-WAR-11 | log | |
+| 28 | Press "Sign out". Then type `/student` at the end of the address. | The first page with the sign-in box, both times. | FR-RO-04, SEC-04 | nothing | |
 
 ## 6. Known limits
 
@@ -167,6 +186,16 @@ Nobody has run this checklist by hand yet.
 - "Ask again" is offered only after the promised time has passed. The
   promised times were chosen by the developer; no dormitory confirmed
   them.
+- Guests, key fees and incidents were built on 8 December 2026 and are
+  on the working branch, not on the public address.
+- A dormitory without a warden account cannot answer a guest. Today
+  only Dormitory A has a warden, and it is a test account.
+- No visiting hours and no largest number of overnight stays are checked.
+  The warden decides each visit.
+- An incident cannot be corrected, also not by the warden. You can reply
+  up to three times. The office does not see incidents.
+- The fee for a replaced key is a default amount chosen by the developer.
+  "I have paid" does not exist for it.
 - If the e-mail for a forgotten password does not arrive, only the office
   can help: it sets a new starting password.
 - No money moves through the system, and no receipt is made.

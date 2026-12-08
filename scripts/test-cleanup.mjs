@@ -9,6 +9,9 @@
 //
 //   npm run test:cleanup
 //
+// Since Group D (2026-12-08) it also removes the guest visits, key events,
+// key fees, incidents and replies that belong to a test account.
+//
 // It only touches data of the test accounts (IDs starting with "test-"):
 // their fault reports with history and visit codes, the notifications sent
 // to them, and the photos they uploaded. It prints how many it removed and
@@ -39,7 +42,7 @@ export async function cleanUpAfterTests() {
   const db = new TablesDB(client);
   const storage = new Storage(client);
   const accounts = new Users(client);
-  const removed = { reports: 0, history: 0, messages: 0, joins: 0, visitCodes: 0, notifications: 0, photos: 0, students: 0 };
+  const removed = { reports: 0, history: 0, messages: 0, joins: 0, visitCodes: 0, notifications: 0, photos: 0, students: 0, wardenWork: 0 };
   const drop = (tableId, rowId) => db.deleteRow({ databaseId: DB, tableId, rowId }).then(() => true, () => false);
 
   // At most ten rounds of a hundred per kind; a healthy run leaves nothing.
@@ -71,6 +74,14 @@ export async function cleanUpAfterTests() {
     if (!rows.length) break;
     for (const row of rows) if (await drop("notifications", row.$id)) removed.notifications++;
   }
+  // The warden's work of Group D: rows whose student, host or writer is a test account. A project without these tables yet has none.
+  for (const [tableId, column] of [["guest_visits", "hostId"], ["key_events", "studentId"], ["key_fees", "studentId"], ["incident_replies", "studentId"], ["incidents", "createdById"]]) {
+    for (let round = 0; round < 10; round++) {
+      const { rows } = await db.listRows({ databaseId: DB, tableId, queries: [Query.equal(column, TEST_ACCOUNTS), Query.limit(100)] }).catch(() => ({ rows: [] }));
+      if (!rows.length) break;
+      for (const row of rows) if (await drop(tableId, row.$id)) removed.wardenWork++;
+    }
+  }
   for (const bucketId of BUCKETS) {
     const { files } = await storage.listFiles({ bucketId, queries: [Query.startsWith("name", "test-"), Query.limit(100)] });
     for (const file of files) await storage.deleteFile({ bucketId, fileId: file.$id }).then(() => removed.photos++, () => {});
@@ -84,7 +95,7 @@ export async function cleanUpAfterTests() {
     if (page.users.length < 100) break;
   }
   for (const id of madeUp) {
-    for (const [tableId, column] of [["allocations", "residentId"], ["staff_notes", "studentId"], ["notifications", "userId"], ["move_out_requests", "studentId"]]) {
+    for (const [tableId, column] of [["allocations", "residentId"], ["staff_notes", "studentId"], ["notifications", "userId"], ["move_out_requests", "studentId"], ["guest_visits", "hostId"], ["key_events", "studentId"], ["key_fees", "studentId"], ["incident_replies", "studentId"]]) {
       const { rows } = await db.listRows({ databaseId: DB, tableId, queries: [Query.equal(column, id), Query.limit(100)] });
       for (const row of rows) await drop(tableId, row.$id);
     }
@@ -98,7 +109,7 @@ export async function cleanUpAfterTests() {
 export function describeCleanUp(removed) {
   const total = Object.values(removed).reduce((sum, n) => sum + n, 0);
   if (!total) return "Test clean-up: nothing was left behind.";
-  return `Test clean-up: removed what the tests left behind: ${removed.reports} reports, ${removed.history} history rows, ${removed.messages} messages, ${removed.joins} joins, ${removed.visitCodes} visit codes, ${removed.notifications} notifications, ${removed.photos} photos, ${removed.students} made-up students (test accounts only).`;
+  return `Test clean-up: removed what the tests left behind: ${removed.reports} reports, ${removed.history} history rows, ${removed.messages} messages, ${removed.joins} joins, ${removed.visitCodes} visit codes, ${removed.notifications} notifications, ${removed.photos} photos, ${removed.students} made-up students, ${removed.wardenWork} rows of guests, keys and incidents (test accounts only).`;
 }
 
 // Run directly:  node --env-file=.env.local scripts/test-cleanup.mjs
