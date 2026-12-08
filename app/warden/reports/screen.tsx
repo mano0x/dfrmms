@@ -8,6 +8,7 @@ import { dateLocaleOf } from "@/lib/locale";
 import type { MessageKey } from "@/lib/messages/en";
 import { momentLabel, placeLine, valueWord } from "@/lib/queue-words";
 import { awaitsAnswerFrom } from "@/lib/report-messages";
+import { comesFirst } from "@/lib/ask-again";
 import { errorMessage, markChecked, markNotAFault, photoUrl, type Report } from "@/lib/reports";
 import { WARDEN_VIEWS, awaitsCheck, isChecked, isNewReport, wardenViewFilter, type WardenView } from "@/lib/review";
 import { useReportList } from "@/lib/useReportList";
@@ -135,6 +136,9 @@ export default function WardenReports() {
                       <span className="mt-1 block text-sm text-ink-2">{placeLine(messages, r)}</span>
                       <span className="mt-2 block text-sm text-ink">{word("category", r.category)} · {word("status.staff", shownStatus(r))}</span>
                       <span className="mt-0.5 block text-xs text-ink-2">{t("queue.studentChose", { choice: word("classification", r.urgency) })} · {momentLabel(r.createdAt, dates)}</span>
+                      {comesFirst(r) && (
+                        <span className="mr-1.5 mt-1.5 inline-flex items-center gap-1 rounded-md border-2 border-ink px-1.5 py-0.5 text-xs font-bold text-ink"><Icon.Clock width={12} height={12} aria-hidden /> {t("ask.mark")}</span>
+                      )}
                       {awaitsAnswerFrom(r, "office") && (
                         <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-ink px-1.5 py-0.5 text-xs font-semibold text-ink"><Icon.Mail width={12} height={12} aria-hidden /> {t("queue.unanswered")}</span>
                       )}

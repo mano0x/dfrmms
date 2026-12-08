@@ -306,7 +306,9 @@ describe("messages about a report", () => {
     expect(send).toContain("throw new HttpError(429, over);");
     const together = between(send, "await inTransaction(async (transactionId) => {", "return messageView(");
     expect(together).toContain("tablesDB.createRow({");
-    expect(together).toContain("data: { lastMessageAt: now, lastMessageFrom: sideOf(actor.role) }");
+    // Changed on purpose on 2026-12-08 (Group C, item 8): the same write also takes the mark "asked again" away when the
+    // office writes, because a message of the office is its answer (FR-REP-28). The two fields of before are still written.
+    expect(together).toContain("data: { lastMessageAt: now, lastMessageFrom: sideOf(actor.role), ...answered }");
     expect(together).toContain("await notify(transactionId, m.userId, m.message, now);");
   });
   it("FR-REP-13: a message is never changed or removed: no code updates or deletes a row of the table, and the route has no PATCH and no DELETE", () => {

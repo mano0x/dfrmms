@@ -37,6 +37,9 @@ import { isReviewDecision, reviewProblem } from "../review";
 import { NEW_HOURS } from "../admin-today";
 import { recordEvent } from "./events";
 import { canReadMessages } from "../report-messages";
+import { ASKED_FIRST_SHOWN, ASK_AGAIN_HOURS, WAITING_STATUSES, askAgainEnds, askAgainProblem, comesFirst, putsAskedFirst } from "../ask-again";
+import { askAgainNotifications } from "../report-notifications";
+import { wardenIdsOf } from "./wardens";
 import { clockToUtc, planEnds, planProblem, timeProblem, visitTimeSchema } from "../visit-time";
 import { MAX_PARTS_PER_DAY, needPartsProblem, partsArrivedProblem, partsEnd, partsInputSchema } from "../parts";
 import { canCallStudent } from "../call-student";
@@ -109,6 +112,10 @@ export type ReportDTO = {
   partsNote: string | null;
   /** True only for the technician of the job, and only when the student asked to be called and has a number stored (lib/call-student.ts). The number is never part of a report. */
   canCall: boolean;
+  /** When the student last pressed "Ask again" (lib/ask-again.ts), or null. */
+  askedAgainAt: string | null;
+  /** True while the report waits for the office's answer to "Ask again": it then comes first in the queue. */
+  askAgainWaiting: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -126,7 +133,7 @@ export type HistoryDTO = {
 };
 
 export type LogInput = {
-  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed" | "parts-needed" | "parts-arrived" | "entry-permission";
+  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed" | "parts-needed" | "parts-arrived" | "entry-permission" | "asked-again";
   from?: string | null; to?: string | null; note?: string;
 };
 /** Who made a change: a signed-in person, or the system itself (the daily job), which has no role. */
@@ -181,6 +188,8 @@ const toReport = (row: any): ReportDTO => ({
   partsNeededAt: row.partsNeededAt ?? null,
   partsNote: row.partsNote ?? null,
   canCall: false,
+  askedAgainAt: row.askedAgainAt ?? null,
+  askAgainWaiting: row.askAgainWaiting === true,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });
@@ -241,6 +250,8 @@ export async function change(report: ReportDTO, actor: Author, changes: Record<s
     ...(!("partsNeededAt" in changes) && partsEnd(report, next.status) ? { partsNeededAt: null, partsNote: null } : {}),
     // A closed report that is opened again no longer has an ending (lib/closing.ts). Nothing is written for a report closed before endings were stored.
     ...reopeningFields(report, next.status),
+    // A new status or another technician is the office's answer to "Ask again" (lib/ask-again.ts): the report no longer comes first in the queue.
+    ...(!("askAgainWaiting" in changes) && askAgainEnds(report, next) ? { askAgainWaiting: false } : {}),
   };
   const data = {
     ...kept,
@@ -427,11 +438,39 @@ export async function listReports(actor: Actor, filterInput: unknown, page: Page
         console.error("The report counts could not be read:", (err as { type?: string })?.type ?? "connection failure");
         return null;
       });
-  const [names, summary] = await Promise.all([currentNames(), counts]);
+  // The reports a student asked again about come first in the queue of the office and of the warden (lib/ask-again.ts):
+  // they are read on their own, the one that has waited longest on top. The first page puts them in front, and every page
+  // leaves exactly those out of its ordinary rows. They pass the same filter as the rest, so a filtered list has only its own.
+  const askedFirst = putsAskedFirst(actor);
   // The rule is applied again to every row, whatever the query returned.
+  const front = askedFirst ? ((await askedAgainRows(base)) ?? []).map(toReport).filter((r) => canViewReport(actor, r) && comesFirst(r)) : [];
+  const [names, summary] = await Promise.all([currentNames(), counts]);
   const cut = toPage(rows.map(toReport).filter((r) => canViewReport(actor, r)), page.limit);
-  const shown = await withBestTimes(actor, cut.items);
+  // Only a report that stands in front is left out here. One that could not be read, and one beyond the number the front
+  // holds, stays at its ordinary place: no report is ever lost from sight.
+  const inFront = new Set(front.map((r) => r.id));
+  const ordinary = cut.items.filter((r) => !inFront.has(r.id));
+  const shown = await withBestTimes(actor, [...(page.cursor ? [] : front), ...ordinary]);
   return { reports: shown.map((r) => forViewer(actor, withCurrentNames(r, names))), nextCursor: cut.nextCursor, summary };
+}
+
+/**
+ * The reports that wait after "Ask again", inside what the caller may see
+ * and has filtered: the one asked about longest ago first. Null when they
+ * could not be read; the queue is shown all the same.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function askedAgainRows(base: string[]): Promise<any[] | null> {
+  try {
+    const { rows } = await adminServices().tablesDB.listRows({
+      ...reportTable,
+      queries: [...base, Query.equal("askAgainWaiting", true), Query.equal("status", [...WAITING_STATUSES]), Query.orderAsc("askedAgainAt"), Query.limit(ASKED_FIRST_SHOWN)],
+    });
+    return rows;
+  } catch (err) {
+    console.error("The reports asked about again could not be read:", (err as { type?: string })?.type ?? "connection failure");
+    return null;
+  }
 }
 
 /**
@@ -875,6 +914,37 @@ export async function partsArrived(actor: Actor, reportId: string): Promise<Repo
   const problem = partsArrivedProblem(actor, report);
   if (problem) throw new HttpError(403, problem);
   return change(report, actor, { partsNeededAt: null, partsNote: null }, [{ type: "parts-arrived" }]);
+}
+
+/**
+ * "Ask again" (lib/ask-again.ts): the student who sent a report that has
+ * waited longer than promised asks the office once more, at most once in
+ * 24 hours for one report. The press is written into the history, every
+ * administrator and the warden of the dormitory are told, and the report
+ * comes first in their queue until the office answers. All of it is saved
+ * in one transaction. The request carries nothing but the report.
+ */
+export async function askAgain(actor: Actor, reportId: string, request?: Request): Promise<ReportDTO> {
+  const seen = await getReportFor(actor, reportId);
+  const early = askAgainProblem(actor, seen);
+  if (early && early.status !== 429) throw new HttpError(early.status, early.message);
+
+  // Checking and writing happen one after the other for one report, so two presses sent together cannot both pass.
+  return oneAtATime("ask-again", reportId, async () => {
+    const report = await getReportFor(actor, reportId);
+    const problem = askAgainProblem(actor, report);
+    if (problem) {
+      if (problem.status === 429) {
+        await recordEvent({ type: "rate-limited", outcome: "refused", actorId: actor.id, actorRole: actor.role, targetType: "ask-again", targetId: reportId, detail: `"Ask again" more than once in ${ASK_AGAIN_HOURS} hours.` }, request);
+      }
+      throw new HttpError(problem.status, problem.message);
+    }
+    const [administrators, wardens] = await Promise.all([administratorIds(), wardenIdsOf(report.dormitoryId)]);
+    const told = askAgainNotifications(report, administrators, wardens);
+    return change(report, actor, { askedAgainAt: new Date().toISOString(), askAgainWaiting: true }, [{ type: "asked-again" }], [], async (transactionId, at) => {
+      for (const one of told) await notify(transactionId, one.userId, one.message, at);
+    });
+  });
 }
 
 export async function saveNote(actor: Actor, reportId: string, note: unknown): Promise<ReportDTO> {

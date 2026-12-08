@@ -10,6 +10,7 @@ import { useReportList } from "@/lib/useReportList";
 import { createReport, editReport, errorMessage, fetchJoinedReports, photoUrl, uploadPhoto, type Report, type SharedReport } from "@/lib/reports";
 import { Timeline } from "@/components/Timeline";
 import { RepairAnswer } from "@/components/RepairAnswer";
+import { AskAgain } from "@/components/AskAgain";
 import { EntryChoice, VisitCode } from "@/components/VisitCode";
 import { LocationChoice } from "@/components/LocationChoice";
 import { UrgencyCards } from "@/components/UrgencyCards";
@@ -17,6 +18,7 @@ import { ReportSteps, StepsLine } from "@/components/ReportSteps";
 import { ReportMessages } from "@/components/ReportMessages";
 import { SharedReportLine, SharedReports } from "@/components/SharedReports";
 import { OfficeBanners } from "@/components/OfficeBanners";
+import { OfficeTimesCard } from "@/components/OfficeTimes";
 import { isSharedArea, type FaultArea } from "@/lib/fault-location";
 import { statusWord, whatHappensNext } from "@/lib/plain-words";
 import type { MessageKey } from "@/lib/messages/en";
@@ -388,6 +390,8 @@ export default function StudentDashboard() {
                 <p className="mt-3 text-sm text-ink-2">{t("report.latest.none")}</p>
               )}
             </Card>
+            {/* When somebody is in the office of the student's dormitory (Group C, item 7). */}
+            <OfficeTimesCard />
           </aside>
         </div>
       )}
@@ -591,6 +595,9 @@ export default function StudentDashboard() {
                       </>
                     )}
                   </div>
+
+                  {/* The report has waited longer than promised: the student can ask the office again, once in 24 hours (lib/ask-again.ts). */}
+                  <AskAgain key={`ask-${selectedReport.id}`} report={selectedReport} onAsked={showChanged} />
 
                   {/* How the report ended, when somebody other than the student ended it: who, and the reason the office gave (lib/closing.ts). */}
                   {selectedReport.status === "closed" && selectedReport.closeKind && selectedReport.closeKind !== "student" && (

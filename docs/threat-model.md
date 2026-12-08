@@ -3,6 +3,14 @@
 State on 2026-12-08, for the code on the branch `dfrmms-upgrade` (Group B of
 the order of 2026-12-07, item 5).
 
+**Added on 2026-12-08, after Group C of the same order:** the four
+features of Group C (office times, "Ask again", moving out, "I have
+paid") were built after this document was written. **They are not in the
+tables below.** The rules that protect them, and the server tests for
+those rules, are listed in `docs/office-times.md`, `docs/ask-again.md`,
+`docs/move-out.md` and `docs/payments.md`, section 12. Writing them into
+this model is listed in `docs/later.md`, section 14.
+
 This document asks one question: **what could go wrong on purpose, and what
 in the system stops it?** It names what is worth protecting, who could
 attack, every threat that was thought of, the measure against it with its

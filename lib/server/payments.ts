@@ -15,6 +15,11 @@
  *
  * The rent of a room type is the one an administrator set on the Payments
  * page; until then it is the default amount of the settings file.
+ *
+ * A student can say "I have paid" about a charge of their own (FR-PAY-10).
+ * The charge is named by the month; whose it is comes from the session.
+ * The press marks nothing as paid: only an administrator does that, or
+ * answers that the money was not received (FR-PAY-11).
  */
 import { createHash } from "node:crypto";
 import { Query } from "node-appwrite";
@@ -24,15 +29,16 @@ import type { Actor } from "../access";
 import { today as todayOn } from "../accommodation";
 import { firstError } from "../maintenance";
 import {
-  CHARGE_RUNS_PER_HOUR, MARKS_PER_HOUR, MY_MONTHS_SHOWN, PAYMENT_WINDOW_MS, PRICE_CHANGES_PER_HOUR, canManagePayments, canSeeOwnRent, changeDetail, chargeRunDetail,
-  chargeRunLimitProblem, chargeState, chargedStays, daysOverdue, dueDayOf, isMonth, markDetail, markInputSchema, markLimitProblem, markProblem, monthInputSchema, monthOf,
-  monthProblem, monthsOffered, priceDetail, priceLimitProblem, rentFor, rentInputSchema, rentSource, totalsOf, type ChargeFacts, type Month, type MyRent, type PaymentsBoard,
-  type Stay,
+  CHARGE_RUNS_PER_HOUR, CLAIMS_PER_DAY, CLAIM_WINDOW_MS, MARKS_PER_HOUR, MY_MONTHS_SHOWN, PAYMENT_WINDOW_MS, PRICE_CHANGES_PER_HOUR, canClaimPayment, canManagePayments, canSeeOwnRent, changeDetail,
+  chargeRunDetail, chargeRunLimitProblem, chargeState, chargedStays, claimDetail, claimInputSchema, claimLimitProblem, claimProblem, claimRefused, claimWaits, daysOverdue, dueDayOf, isMonth,
+  markDetail, markInputSchema, markLimitProblem, markProblem, monthInputSchema, monthOf, monthProblem, monthsOffered, notReceivedDetail, priceDetail, priceLimitProblem, rentFor, rentInputSchema,
+  rentSource, totalsOf, waitingFirst, type ChargeFacts, type Month, type MyRent, type PaymentsBoard, type Stay,
 } from "../payments";
 import { recordEvent } from "./events";
 import { HttpError } from "./http";
 import { oneAtATime } from "./limiter";
 import { currentNames } from "./names";
+import { administratorIds, notify } from "./notifications";
 import { inTransaction } from "./transaction";
 
 const table = (tableId: string) => ({ databaseId: DATABASE_ID, tableId });
@@ -43,6 +49,9 @@ const TYPE_NOT_FOUND = "Room type not found.";
 /** The log entries that count towards the hourly limit of changes to rents and charges. */
 const CHANGE_EVENTS = ["rent-price-set", "rent-charge-changed"];
 const isId = (value: string) => /^[A-Za-z0-9._-]{1,36}$/.test(value);
+/** Where a notification about "I have paid" leads. */
+const STUDENT_PAGE = "/student/payments";
+const ADMIN_PAGE = "/admin/payments";
 
 /** The ID of the charge of one student for one month: always the same, so the database refuses a second charge for them. */
 export const chargeRowId = (residentId: string, month: Month): string => `rc-${createHash("sha256").update(`${residentId}:${month}`).digest("hex").slice(0, 32)}`;
@@ -50,6 +59,7 @@ export const chargeRowId = (residentId: string, month: Month): string => `rc-${c
 type StoredCharge = ChargeFacts & {
   id: string; residentId: string; roomLabel: string; roomTypeName: string; cancelledAt: string | null;
   amountBeforeCents: number | null; amountReason: string | null; cancelReason: string | null;
+  claimedAt: string | null; claimRefusedAt: string | null; claimRefusedReason: string | null;
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toCharge = (row: any): StoredCharge => ({
@@ -58,6 +68,7 @@ const toCharge = (row: any): StoredCharge => ({
   amountBeforeCents: typeof row.amountBeforeCents === "number" ? row.amountBeforeCents : null, amountReason: row.amountChangedAt ? row.amountReason ?? null : null,
   // The row keeps the reason of its last cancellation after it is restored; it is shown only while the charge is cancelled.
   cancelReason: row.cancelledAt ? row.cancelReason ?? null : null,
+  claimedAt: row.claimedAt ?? null, claimRefusedAt: row.claimRefusedAt ?? null, claimRefusedReason: row.claimRefusedReason ?? null,
 });
 
 function requireAdmin(actor: Actor) {
@@ -117,13 +128,15 @@ export async function paymentsBoard(actor: Actor, query: { month?: string | null
     today,
     dueDate: dueDayOf(month),
     totals: totalsOf(charges, today),
-    charges: charges
+    waiting: charges.filter(claimWaits).length,
+    // The charges that wait for confirmation after "I have paid" come first; then the others by name.
+    charges: waitingFirst(charges
       .map((charge) => ({
         id: charge.id, studentName: names.get(charge.residentId) ?? "", place: charge.roomLabel, roomType: charge.roomTypeName, amountCents: charge.amountCents, dueDate: charge.dueDate,
         paidAt: charge.paidAt, state: chargeState(charge, today), daysOverdue: daysOverdue(charge, today),
         amountBeforeCents: charge.amountBeforeCents, amountReason: charge.amountReason, cancelReason: charge.cancelReason,
-      }))
-      .sort((a, b) => a.studentName.localeCompare(b.studentName) || a.id.localeCompare(b.id)),
+        waiting: claimWaits(charge), claimedAt: claimWaits(charge) ? charge.claimedAt : null,
+      }))),
     withoutCharge: missing.length,
     withoutRent: missing.filter((stay) => reference.rentOf(stay) === null).length,
     rents: reference.types
@@ -241,6 +254,7 @@ export async function createCharges(actor: Actor, body: unknown, request?: Reque
  *   { action: "amount", amountCents, reason }   the amount was wrong (FR-PAY-08)
  *   { action: "cancel", reason }                the charge should not exist (FR-PAY-09)
  *   { action: "restore" }                       it was cancelled by mistake
+ *   { action: "not-received", reason }          the answer to a student's "I have paid" when the money did not arrive (FR-PAY-11)
  */
 export async function markCharge(actor: Actor, chargeId: string, body: unknown, request?: Request): Promise<{ paidAt: string | null }> {
   requireAdmin(actor);
@@ -287,6 +301,21 @@ export async function markCharge(actor: Actor, chargeId: string, body: unknown, 
     }
 
     const now = new Date().toISOString();
+    if (input.action === "not-received") {
+      // The answer to "I have paid": the charge is due again, and the student reads the reason on their own page. Nothing else changes.
+      const refusal = { claimRefusedAt: now, claimRefusedById: actor.id, claimRefusedReason: input.reason };
+      await inTransaction(async (transactionId) => {
+        await adminServices().tablesDB.updateRow({ ...chargeTable, rowId: charge.id, transactionId, data: refusal });
+        await recordEvent({
+          type: "rent-payment-marked", outcome: "ok", actorId: actor.id, actorRole: actor.role, subjectId: charge.residentId, targetType: "rent-charge", targetId: charge.id,
+          detail: notReceivedDetail(charge.month, charge.amountCents),
+        }, request, transactionId);
+        await notify(transactionId, charge.residentId, { type: "rent-claim-refused", title: "The office did not find your payment", body: `Rent for ${charge.month}. Open Payments to read why.`, link: STUDENT_PAGE }, now);
+      });
+      return { paidAt: null };
+    }
+    // A student who said "I have paid" is told when the office confirms it.
+    const answersClaim = input.action === "paid" && claimWaits(charge);
     const data = input.action === "paid"
       ? { paidAt: now, paidById: actor.id }
       : { paidAt: null, paidById: null, unpaidAt: now, unpaidById: actor.id, unpaidReason: input.reason };
@@ -297,6 +326,7 @@ export async function markCharge(actor: Actor, chargeId: string, body: unknown, 
         type: "rent-payment-marked", outcome: "ok", actorId: actor.id, actorRole: actor.role, subjectId: charge.residentId, targetType: "rent-charge", targetId: charge.id,
         detail: markDetail(input.action, charge.month, charge.amountCents),
       }, request, transactionId);
+      if (answersClaim) await notify(transactionId, charge.residentId, { type: "rent-claim-confirmed", title: "Your payment was confirmed", body: `Rent for ${charge.month} is marked as paid.`, link: STUDENT_PAGE }, now);
     });
     return { paidAt: data.paidAt };
   });
@@ -313,6 +343,58 @@ export async function myRent(actor: Actor, now: Date = new Date()): Promise<MyRe
     // A cancelled charge is one that should not exist: the student is not shown it.
     charges: rows.map(toCharge).filter((charge) => charge.residentId === actor.id && !charge.cancelledAt).map((charge) => ({
       month: charge.month, amountCents: charge.amountCents, dueDate: charge.dueDate, paidAt: charge.paidAt, state: chargeState(charge, today), daysOverdue: daysOverdue(charge, today),
+      // "I have paid": whether it waits for the office, and the office's answer when the money was not received. Never who answered.
+      waiting: claimWaits(charge), claimedAt: claimWaits(charge) ? charge.claimedAt : null,
+      refusedAt: claimRefused(charge) ? charge.claimRefusedAt : null, refusedReason: claimRefused(charge) ? charge.claimRefusedReason : null,
     })),
   };
+}
+
+/**
+ * "I have paid" (FR-PAY-10). Students only. Body: { month }.
+ *
+ * The charge is the caller's own charge of that month: its row is named by
+ * the caller and the month, so no request can reach another student's
+ * charge. The charge then waits for confirmation; nothing is marked as
+ * paid. The press, its entry in the log and the notice to the office are
+ * written together.
+ */
+export async function claimPayment(actor: Actor, body: unknown, request?: Request): Promise<{ claimedAt: string }> {
+  if (!canClaimPayment(actor)) throw new HttpError(403, "You do not have permission to do this.");
+  const parsed = claimInputSchema.safeParse(body);
+  if (!parsed.success) throw new HttpError(400, firstError(parsed));
+  const { month } = parsed.data;
+
+  // Counting and writing happen one after the other for one student, so two presses sent together cannot both pass.
+  return oneAtATime("rent-claim", actor.id, async () => {
+    const row = await adminServices().tablesDB.getRow({ ...chargeTable, rowId: chargeRowId(actor.id, month) }).catch(() => null);
+    const charge = row ? toCharge(row) : null;
+    // A charge of somebody else, a cancelled one and one that is not there are all "not found": the student is shown none of them.
+    if (!charge || charge.residentId !== actor.id || charge.cancelledAt) throw new HttpError(404, CHARGE_NOT_FOUND);
+    const problem = claimProblem(charge);
+    if (problem) throw new HttpError(409, problem);
+
+    const since = new Date(Date.now() - CLAIM_WINDOW_MS).toISOString();
+    const { total } = await adminServices().tablesDB.listRows({
+      ...eventTable,
+      queries: [Query.equal("type", "rent-payment-claimed"), Query.equal("actorId", actor.id), Query.greaterThan("createdAt", since), Query.limit(1)],
+    });
+    const over = claimLimitProblem(total);
+    if (over) {
+      await recordEvent({ type: "rate-limited", outcome: "refused", actorId: actor.id, actorRole: actor.role, targetType: "rent-charge", detail: `Daily limit of ${CLAIMS_PER_DAY} presses of "I have paid" reached.` }, request);
+      throw new HttpError(429, over);
+    }
+
+    const admins = await administratorIds();
+    const claimedAt = new Date().toISOString();
+    await inTransaction(async (transactionId) => {
+      await adminServices().tablesDB.updateRow({ ...chargeTable, rowId: charge.id, transactionId, data: { claimedAt } });
+      await recordEvent({
+        type: "rent-payment-claimed", outcome: "ok", actorId: actor.id, actorRole: actor.role, targetType: "rent-charge", targetId: charge.id, detail: claimDetail(charge.month, charge.amountCents),
+      }, request, transactionId);
+      // The office is told that a charge waits: the room and the month, never who.
+      for (const adminId of admins) await notify(transactionId, adminId, { type: "rent-claim", title: "A student says a rent charge is paid", body: `${charge.roomLabel}: rent for ${charge.month}.`, link: ADMIN_PAGE }, claimedAt);
+    });
+    return { claimedAt };
+  });
 }

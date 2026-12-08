@@ -2341,3 +2341,72 @@ requirement to its tests.
   was done.
 - Whether a guide, the threat model or the table should be an appendix of
   the thesis.
+
+## 2026-12-08: Group C (small features for students)
+
+**What the author asked for:** "Yes, start Group C". Group C of the order
+of 7 December has four items: office times; "Ask again"; moving out; "I
+have paid". The author approved the list of database additions once
+("Yes, add them").
+
+**What the AI did**
+
+- For each item it wrote a short plan, then the rules as a pure module
+  with unit tests, then the server part, the addresses and the page.
+- It added the database parts through the set-up script only: one table
+  and columns in three tables. Nothing that existed was changed.
+- It wrote four files of server tests and ran them against the live
+  project with test accounts. It counted the rows of all 29 tables before
+  and after.
+- It looked at the new parts of the pages in a browser, signed in as test
+  accounts.
+- It updated the requirements, the module documents, the data inventory,
+  the limitations, the decisions (D95 to D98), the manual inside the
+  system and the user guides.
+
+**Choices the AI made, and why** (also in `docs/build-plan.md`)
+
+- "The promised time" of "Ask again" is a time the system already shows.
+  The AI added no new setting, because no dormitory could confirm one.
+- A move-out can be confirmed only from the day of moving out on. The
+  order says that on confirmation the stay ends, the bed is free and the
+  account is suspended. Confirming a week early would lock the student
+  out a week early.
+- "I have paid" changes no sum. Otherwise a student could make the page
+  of the office look as if money had arrived.
+
+**What did not go smoothly**
+
+- The work was stopped once by the usage limit of the AI tool, after
+  three of the four items. Four unit tests failed at that moment; the AI
+  said so and went on later.
+- Five older unit tests and two older server tests failed after the
+  changes. Each was looked at: all seven described the system as it was
+  before (for example "the student's payments page has no button"). They
+  were changed on purpose, with a dated comment, not weakened.
+- Three checks of the new server tests were wrong at first (the name of
+  the test administrator; one moment written in two forms). The checks
+  were corrected, not the application.
+- In the first run of one file the local development server answered two
+  requests with code it had not loaded again yet. The second run passed
+  with the same application code. The AI wrote this down as its own
+  reading of the server's log.
+- The run of all server tests gave 715 of 720. The AI read each of the
+  five failures: two were its own outdated checks, one comes from data in
+  the live project that no test made, and two did not happen again and
+  have no known cause. Reading its own new code again before the commit,
+  the AI also found two faults: reports with the mark beyond the first 50
+  would have been hidden from the queue, and a move-out confirmed after a
+  change of room would have left the new stay running. Both were
+  corrected the same day and are described in the module documents.
+
+**What the author has to check**
+
+- Try the four features by hand with the test accounts (the report on
+  Group C gives at most five clicks for each).
+- Enter the real office times, or say in the thesis that none are
+  entered.
+- Decide whether "confirm only from the day of moving out on" is what the
+  office wants. The other way needs a timed job (`docs/later.md`).
+- The Lithuanian text of the new parts is a draft by the AI.
+- The threat model was not written again for the four features.

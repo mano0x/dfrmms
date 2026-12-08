@@ -71,7 +71,7 @@ const OFFICE_NOTICE_TYPES = ["planned-work", "urgent", "announcement"];
 // "reviewed" was added in Phase 5, Step A: the warden checked a new report.
 // "parts-needed", "parts-arrived" and "entry-permission" were added in Phase 5, Step B (second part): the technician
 // waits for a part, the part arrived, and the student changed whether the technician may enter without them.
-const LOG_TYPES = ["created", "edited", "status", "assignment", "priority", "note", "confirmed", "not-fixed", "visit-verified", "entered-in-absence", "emergency-entry", "entry-authorised", "no-access", "visit-planned", "rejected", "reviewed", "parts-needed", "parts-arrived", "entry-permission"];
+const LOG_TYPES = ["created", "edited", "status", "assignment", "priority", "note", "confirmed", "not-fixed", "visit-verified", "entered-in-absence", "emergency-entry", "entry-authorised", "no-access", "visit-planned", "rejected", "reviewed", "parts-needed", "parts-arrived", "entry-permission", "asked-again"];
 // How a report ended (Phase 4, Step D, lib/closing.ts): confirmed by the student, closed by itself, closed or rejected by an administrator.
 const CLOSE_KINDS = ["student", "system", "admin", "rejected"];
 // Who wrote the last message about a report: the student, or the dormitory office (lib/report-messages.ts).
@@ -181,6 +181,10 @@ const TABLES = [
       // waits for the parts. Both are emptied when the parts arrive or the report stops waiting for the visit.
       date("partsNeededAt"),
       text("partsNote", 300),
+      // Group C of the order of 2026-12-07, item 8 ("Ask again"): when the student last pressed it, and whether the
+      // report still waits for the office to answer. The mark is taken away when the office answers; the time stays.
+      date("askedAgainAt"),
+      flag("askAgainWaiting"),
       text("assignedTo", 80),
       text("assignedToId", 36),
       text("resolutionNote", 1000),
@@ -193,6 +197,8 @@ const TABLES = [
       { key: "status", type: TablesDBIndexType.Key, columns: ["status"] },
       { key: "assignedToId", type: TablesDBIndexType.Key, columns: ["assignedToId"] },
       { key: "photoFileId", type: TablesDBIndexType.Key, columns: ["photoFileId"] },
+      // For the reports that come first in the queue: the ones a student asked again about.
+      { key: "askAgainWaiting", type: TablesDBIndexType.Key, columns: ["askAgainWaiting"] },
       { key: "dormitoryId", type: TablesDBIndexType.Key, columns: ["dormitoryId"] },
     ],
   },
@@ -427,6 +433,13 @@ const TABLES = [
       flag("active"),
       date("createdAt", true),
       date("updatedAt", true),
+      // Group C of the order of 2026-12-07, item 7 (office times): on which days and at what times somebody is in the
+      // office of this dormitory, as a short text the server writes and reads (lib/office-times.ts); a note such as
+      // "Closed on 24 December"; and which administrator set them, and when. Empty until somebody sets them.
+      text("officeTimes", 120),
+      text("officeNote", 300),
+      date("officeTimesSetAt"),
+      text("officeTimesSetById", 36),
     ],
     indexes: [
       { key: "name_unique", type: TablesDBIndexType.Unique, columns: ["name"] },
@@ -636,6 +649,13 @@ const TABLES = [
       date("cancelledAt"),
       text("cancelledById", 36),
       text("cancelReason", 200),
+      // Group C of the order of 2026-12-07, item 10 ("I have paid"): when the student last said that the charge is
+      // paid; and, when the office answered that the money has not arrived, when, who and why. Only an
+      // administrator marks a charge as paid.
+      date("claimedAt"),
+      date("claimRefusedAt"),
+      text("claimRefusedById", 36),
+      text("claimRefusedReason", 200),
     ],
     indexes: [
       { key: "month", type: TablesDBIndexType.Key, columns: ["month"] },
@@ -666,6 +686,34 @@ const TABLES = [
     ],
     indexes: [
       { key: "senderId_createdAt", type: TablesDBIndexType.Key, columns: ["senderId", "createdAt"] },
+      { key: "status_createdAt", type: TablesDBIndexType.Key, columns: ["status", "createdAt"] },
+    ],
+  },
+  {
+    // Group C of the order of 2026-12-07, item 9 (moving out): a student says on which day they move out; an
+    // administrator confirms it or refuses it with a reason. A request is never deleted and its day is never
+    // changed; the decision is written once.
+    id: "move_out_requests",
+    name: "Moving-out requests",
+    columns: [
+      // The student who sent it. Always the caller's own account, set by the server.
+      text("studentId", 36, true),
+      // The stay the request is about and where it is, as the server's records had them when it was sent.
+      text("allocationId", 36, true),
+      text("dormitoryId", 36),
+      text("place", 120),
+      // The last day in the room, "YYYY-MM-DD".
+      text("moveOutDate", 10, true),
+      // "waiting" until an administrator decides, then "confirmed" or "refused".
+      text("status", 12, true),
+      date("decidedAt"),
+      text("decidedById", 36),
+      // Why it was refused. The student reads it.
+      text("reason", 200),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "studentId_createdAt", type: TablesDBIndexType.Key, columns: ["studentId", "createdAt"] },
       { key: "status_createdAt", type: TablesDBIndexType.Key, columns: ["status", "createdAt"] },
     ],
   },

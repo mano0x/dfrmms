@@ -123,6 +123,8 @@ export async function exportQueue(filter: ReportListFilter, lang: string): Promi
 /* ---------- the student's own report: may the technician enter without me? ---------- */
 
 export const setEntryPermission = (reportId: string, allowed: boolean) => patch(reportId, { action: "entry-permission", allowed });
+/** "Ask again": the student's own report has waited longer than promised. The server allows it once in 24 hours. */
+export const askAgain = (reportId: string) => patch(reportId, { action: "ask-again" });
 
 /* ---------- messages about a report ---------- */
 

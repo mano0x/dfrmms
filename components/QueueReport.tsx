@@ -6,6 +6,7 @@ import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
 import { PRIORITY_VALUES, allowedNextStatuses, priorityForClassification, type Priority, type Status } from "@/lib/maintenance";
 import { momentLabel, placeLine, valueWord } from "@/lib/queue-words";
+import { comesFirst } from "@/lib/ask-again";
 import { assignTechnician, changeStatus, closeReport, errorMessage, fetchJoinedCount, overridePriority, photoUrl, planVisit, rejectReport, removeVisitPlan, type Report } from "@/lib/reports";
 import { CLOSE_REASON_MAX, CLOSE_REASON_MIN, canBeRejected, closingKey, shownStatus, type CloseKind } from "@/lib/closing";
 import { isSharedArea } from "@/lib/fault-location";
@@ -143,6 +144,8 @@ export function QueueReport({ report, technicians, jobs, onChanged, onClose, tit
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("queue.selected")}</p>
           <h2 id={titleId} className="mt-1 break-words text-lg font-semibold text-ink">{report.title}</h2>
           <p className="mt-0.5 text-sm text-ink-2">{placeLine(messages, report)} · {word("category", report.category)}</p>
+          {/* The student pressed "Ask again" and the office has not answered yet (lib/ask-again.ts). */}
+          {comesFirst(report) && <p className="mt-2 rounded-md border-2 border-ink px-2 py-1 text-sm font-semibold text-ink">{t("ask.mark.since", { date: momentLabel(report.askedAgainAt, dateLocale) })}</p>}
         </div>
         {onClose && <button type="button" onClick={onClose} className={btn.ghost} aria-label={t("queue.close")}><Icon.X /></button>}
       </div>

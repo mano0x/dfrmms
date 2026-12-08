@@ -118,8 +118,9 @@ months that are marked as paid.
 
 - The server sends the student's own charges only. Whose they are comes
   from the session.
-- The page only shows. It has no button and no field: a student pays
-  nothing here and changes nothing here.
+- Until 2026-12-08 the page only showed: no button and no field. Since
+  then it has **one button, "I have paid"** (section 12). It still has
+  no field, and a student pays nothing here.
 - No bank details are shown. None are stored.
 
 ## 7. Data
@@ -198,8 +199,10 @@ test administrator.
   charge (section 11). There is no "apply the new rent to this month".
 - The system does not know whether money really arrived. "Paid" means an
   administrator said so.
-- The student is not told when a charge is created or marked. There are
-  no reminders.
+- The student is not told when a charge is created, and there are no
+  reminders. Since 2026-12-08 the student is told the office's answer to
+  "I have paid" (section 12); a mark without such a press is still not
+  announced.
 - The hourly limits were checked by unit tests and not run on the server.
 - In Lithuanian the name of a month is not put into the right case
   ("Nuoma už 2026 m. gruodis"). The Lithuanian text is an unchecked
@@ -320,6 +323,125 @@ charge on the page (the server test did these), Lithuanian, 1440 px.
   cancelled.
 - The hourly limit of 30 was checked by a unit test, not on the server.
 
+## 12. "I have paid" (FR-PAY-10, FR-PAY-11, added on 2026-12-08)
+
+Group C of the owner's order of 2026-12-07, item 10: "Payments: the
+student presses "I have paid". The charge becomes "Waiting for
+confirmation". Only the administrator marks it paid." Decision D98.
+
+**The student (FR-PAY-10).** On `/student/payments` every charge that is
+not paid has the button "I have paid". It asks first: "Press it only
+after you have paid. The office checks it and then marks the charge as
+paid. No money moves through this page." After the press the charge
+reads "Waiting for confirmation" with the day of the press, and the
+button is gone until the office answers.
+
+**The administrator (FR-PAY-11).** On `/admin/payments` a line on top
+says how many charges wait; they stand **first in the list**, the one
+that has waited longest on top, each with "The student said on ...: I
+have paid." The administrator has two answers:
+
+- "Mark as paid", as before. The student is told "Your payment was
+  confirmed".
+- "Money not received", with a reason of 3 to 200 characters, after a
+  question. The charge is due again. The student is told, reads the
+  reason on their page and can press the button again after paying.
+
+**What the press does not do.** It marks nothing as paid. Underneath the
+charge stays due or overdue, and no sum on the administrator's page
+changes: "received" counts only what an administrator marked. A unit test
+and a server test compare the sums before and after a press.
+
+**Rules on the server.**
+
+| Rule | Where |
+|---|---|
+| Only a student presses "I have paid"; only an administrator answers | `canClaimPayment`, `canManagePayments` in `lib/payments.ts`; `requireCaller` in the routes |
+| The request names only the month. Whose charge it is comes from the session: the row is named by the caller and the month, so no request reaches another student's charge | `claimInputSchema`, `chargeRowId`, `claimPayment` in `lib/server/payments.ts` |
+| A charge that is not there, is somebody else's or is cancelled is "not found" | `claimPayment` |
+| Not on a paid charge and not twice while it waits (409) | `claimProblem`, `claimWaits` |
+| At most 5 presses in 24 hours for one student (429); a refusal is logged | `claimLimitProblem` |
+| "Money not received" needs a press that waits (409) and a reason | `markProblem`, `markInputSchema` |
+| The press, its line in the log and the notices to the administrators are one transaction; so are the answer, its line and the notice to the student | `inTransaction` in `claimPayment` and `markCharge` |
+| The student never gets who answered; the notice to the office names the room and the month, never the student | `myRent`, `claimPayment` |
+
+Addresses: `POST /api/payments/mine/claim` (student, body `{ month }`);
+`PATCH /api/payments/<id>` with `{ "action": "not-received", "reason" }`
+(administrator).
+
+**Data.** Four new columns in `rent_charges`, added on 2026-12-08 with
+the owner's approval: `claimedAt` (when the student last pressed),
+`claimRefusedAt`, `claimRefusedById` and `claimRefusedReason` (the
+office's last answer "money not received": when, who, why). A charge
+waits while it is not paid, not cancelled, has a press, and has no
+answer that is newer than the press. The reason is free text written by
+an administrator about one student's payment.
+
+**Tests.** Unit: `tests/unit/paid-claim.test.ts`, 17 tests (FR-PAY-10: 9,
+FR-PAY-11: 7, FR-UX-04: 1). Three older tests in
+`tests/unit/payments-pages.test.ts` were **changed on purpose**, each
+with a dated comment: the server part now has 5 updates of a charge
+(before: 3); the administrator's page has 8 questions (before: 7); and
+the test "the student's page only shows: it has no button, no field and
+no form" is now "the student's page has no field and no form, and
+nothing is paid on it", because the page has the one new button. Two
+older server tests in `tests/api/payments.test.ts` (FR-PAY-05 and
+FR-PAY-08) listed the six fields a student gets about a charge; they were
+**changed on purpose** to the ten fields a charge has now (the four new
+ones say whether "I have paid" waits and what the office answered). The
+full run of all server tests found these two.
+
+Server: `tests/api/paid-claim.test.ts`, 11 tests (FR-PAY-10: 7,
+FR-PAY-11: 4), run on 2026-12-08 through the local server against the
+live project, test accounts as callers: **11 of 11** in the second run.
+The first run gave 7 of 11. Two checks compared one moment written in
+two forms ("Z" and "+00:00"); the checks were corrected. The two other
+requests were answered by the local development server with code it had
+not loaded again yet (the log: "claimPayment is not a function"); in the
+second run the same requests were answered as expected. **The code of
+the application was not changed between the two runs.**
+
+The file writes **one** charge with the server key: for the third test
+student, for the month two months back, with a made-up amount. It does
+not start if that charge exists. Checked: every other role refused;
+another student cannot reach the charge, whatever the request says; the
+press stored, logged and announced to the test administrator without the
+student's name; the sums of the month the same before and after; a
+second press refused; "Money not received" refused before a press,
+without a reason and for every other role; the reason shown to the
+student without the administrator's name; the sixth press of a day
+refused (429) and logged (four log rows were written by the test itself
+to reach the limit); a new press after the answer; "paid" by the
+administrator and the notice to the student; a cancelled charge "not
+found". Afterwards the charge, the notices and the log entries of the run
+were removed.
+
+**Browser.** Looked at on 2026-12-08 on the local server with the test
+accounts; nothing was sent. The third test student saw the charge for
+December 2026 with the button "I have paid". Pressing it asked "Tell the
+office that you have paid €140.00 for December 2026?" and said that no
+money moves through the page; "Cancel" closed it. The administrator's
+Payments page opened as before. "Waiting for confirmation", "Money not
+received" and the reason on the student's page were not seen in a
+browser: no charge waited, and pressing would have changed a charge that
+no test made. At a width of 360 px the student's page did not scroll
+sideways.
+
+**Limits.**
+
+- The system still does not know whether money arrived. "Waiting for
+  confirmation" means only that the student said so.
+- No proof can be attached (no receipt, no file): left out by the owner's
+  order.
+- **When an administrator takes a "paid" mark back, an earlier "I have
+  paid" of the student waits for an answer again.** This is on purpose:
+  the student's statement was never answered with "not received".
+- A press cannot be taken back by the student.
+- The office is not reminded of charges that wait for a long time.
+- Only the last answer "money not received" is kept in the charge; older
+  ones are in the log, without their reason.
+- The Lithuanian text is an unchecked draft.
+
 ## How it works in ten lines
 
 1. An administrator sets the rent of each room type on the page, in whole cents (until then: a default amount of the settings file).
@@ -331,7 +453,7 @@ charge on the page (the server test did these), Lithuanian, 1440 px.
 7. "Mark as paid" asks, then stores who marked it and when.
 8. "Mark as not paid" takes a mistake back, with a reason.
 9. An amount can be corrected and a charge cancelled, with a reason; every mark and change is logged.
-10. The student sees their own charges and can change nothing.
+10. The student sees their own charges and can say "I have paid"; only the administrator marks a charge as paid.
 
 ## Questions a reviewer may ask
 

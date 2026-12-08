@@ -14,6 +14,8 @@ of that dormitory and says whether each one is a real fault.
 - Reject a new report as not a fault, with a reason of 5 to 300 characters.
   The report is closed and the student reads the reason.
 - Read and write the messages of the reports of their dormitory.
+- See first the reports a student asked about again, and get a notice
+  when a student of their dormitory asks again.
 - See which dormitory they run, their notifications and their own profile.
 
 ## 2. What a warden cannot do
@@ -60,6 +62,7 @@ The server refuses each of these, whatever a page shows.
 2. Open a new report and look at the fault if you can.
 3. Press "Checked: a real fault", or press "Not a fault" and write a reason. The student reads the reason.
 4. The dormitory office chooses the technician. A warden assigns nobody.
+5. A report marked "Asked again" stands first in the list: the student asked again because the promised time has passed. It leaves the front when the office or you answer, for example with a message.
 
 ### Your dormitory
 
@@ -89,7 +92,8 @@ Nobody has run this checklist by hand yet.
 | 10 | Under "Messages" of report A, write a message and send it. | The message is in the list. Under the field stands "Who can read these messages:" with the four readers. The student sees your message with the word "Warden". | FR-WAR-05, FR-REP-26 | test | |
 | 11 | Look at what the report shows about the student. | A name and the place of the fault. No telephone number and no e-mail address. | FR-WAR-07 | nothing | |
 | 12 | Open "Notifications" and then "My profile". | Your own notifications. On "My profile": your name, your role and where to change your password. | FR-UX-38 | nothing | |
-| 13 | Press "Sign out". Then type `/warden` at the end of the address. | The first page with the sign-in box, both times. | FR-RO-04, SEC-04 | nothing | |
+| 13 | Open "Fault reports" and look at the top of the list. | A report that a student asked about again stands first, with the mark "Asked again". Without such a report the list is in its usual order and no report has the mark. | FR-REP-28 | nothing | |
+| 14 | Press "Sign out". Then type `/warden` at the end of the address. | The first page with the sign-in box, both times. | FR-RO-04, SEC-04 | nothing | |
 
 ## 6. Known limits
 

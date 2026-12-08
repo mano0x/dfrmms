@@ -54,6 +54,8 @@ export function describeEntry(e: HistoryLine, reader: Reader, messages: Messages
       return { text: say("history.partsArrived") };
     case "entry-permission":
       return { text: say(e.to === "allowed" ? "history.entryAllowed" : "history.entryWithdrawn") };
+    case "asked-again":
+      return { text: say("history.askedAgain") };
     case "priority":
       return { text: say("history.priority", { from: valueWord(messages, "priority", e.from), to: valueWord(messages, "priority", e.to) }), detail: reason };
     case "visit-planned": {

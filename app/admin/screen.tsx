@@ -16,6 +16,7 @@ import { useReportList } from "@/lib/useReportList";
 import { useWide } from "@/lib/useWide";
 import { QueueReport, type QueueTechnician } from "@/components/QueueReport";
 import { awaitsAnswerFrom } from "@/lib/report-messages";
+import { comesFirst } from "@/lib/ask-again";
 import { shownStatus } from "@/lib/closing";
 import { Alert, AppShell, Card, Icon, LoadingScreen, PageHeader, Spinner, btn, cx, inputCls, selectCls } from "@/components/ui";
 
@@ -292,6 +293,9 @@ export default function ReportsQueueScreen() {
                           <span className="min-w-0 break-words">{r.title}</span>
                         </span>
                         <span className="mt-1 block text-sm text-ink-2">{d.place}</span>
+                        {comesFirst(r) && (
+                          <span className="mr-1.5 mt-1.5 inline-flex items-center gap-1 rounded-md border-2 border-ink px-1.5 py-0.5 text-xs font-bold text-ink"><Icon.Clock width={12} height={12} aria-hidden /> {t("ask.mark")}</span>
+                        )}
                         {awaitsAnswerFrom(r, "office") && (
                           <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-ink px-1.5 py-0.5 text-xs font-semibold text-ink"><Icon.Mail width={12} height={12} aria-hidden /> {t("queue.unanswered")}</span>
                         )}
@@ -341,6 +345,9 @@ export default function ReportsQueueScreen() {
                               {d.marks.standsOut && <span className="sr-only"> ({t("queue.attention")})</span>}
                             </button>
                             <p className="pb-1 text-xs text-ink-2">{d.place}</p>
+                            {comesFirst(r) && (
+                              <p className="mb-1 mr-1.5 inline-flex items-center gap-1 rounded-md border-2 border-ink px-1.5 py-0.5 text-xs font-bold text-ink"><Icon.Clock width={12} height={12} aria-hidden /> {t("ask.mark")}</p>
+                            )}
                             {awaitsAnswerFrom(r, "office") && (
                               <p className="mb-1 inline-flex items-center gap-1 rounded-md border border-ink px-1.5 py-0.5 text-xs font-semibold text-ink"><Icon.Mail width={12} height={12} aria-hidden /> {t("queue.unanswered")}</p>
                             )}

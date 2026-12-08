@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
@@ -8,11 +8,17 @@ import { dayLabel, moneyLabel, monthLabel, type MyCharge } from "@/lib/payments"
 import { fetchMyRent, type MyRent } from "@/lib/payments-client";
 import { momentLabel } from "@/lib/queue-words";
 import { Alert, AppShell, Card, LoadingScreen, PageHeader, Spinner, cx } from "@/components/ui";
+import { PaidClaim } from "@/components/PaidClaim";
 
 /**
  * The student's Payments page (fast mode, section 8): what rent is due,
- * until when, and what the dormitory office has marked as paid. The page
- * only shows; a student changes nothing here and pays nothing here.
+ * until when, and what the dormitory office has marked as paid. A student
+ * pays nothing here.
+ *
+ * Since 2026-12-08 (FR-PAY-10) a charge that is due has one press, "I have
+ * paid" (components/PaidClaim.tsx). The charge then reads "Waiting for
+ * confirmation" until the office marks it as paid or answers that the
+ * money was not received; that answer is shown with its reason.
  *
  * The server sends the student's own charges and nobody else's
  * (lib/server/payments.ts). No bank details are shown: none are stored.
@@ -30,6 +36,8 @@ export default function MyPaymentsScreen() {
   }, [user, role, loading, router]);
 
   const signedIn = !!user && role === "student";
+  /** Read the charges again after "I have paid". */
+  const reload = useCallback(() => fetchMyRent().then((answer) => { setRent(answer); setLoadError(false); }).catch(() => setLoadError(true)), []);
   useEffect(() => {
     if (!signedIn) return;
     let current = true;
@@ -50,6 +58,7 @@ export default function MyPaymentsScreen() {
   const money = (cents: number) => moneyLabel(cents, dates);
   /** The state of one charge in words. */
   const stateWords = (charge: MyCharge): string => {
+    if (charge.waiting) return t("claim.state.waiting");
     if (charge.state === "paid") return t("payments.state.paid", { date: charge.paidAt ? momentLabel(charge.paidAt, dates).split(",")[0] : "" });
     if (charge.state === "overdue") return t(charge.daysOverdue === 1 ? "payments.state.overdue.one" : "payments.state.overdue.many", { days: charge.daysOverdue });
     return t("payments.state.due", { date: dayLabel(charge.dueDate, dates) });
@@ -58,9 +67,18 @@ export default function MyPaymentsScreen() {
     <li key={charge.month} className={cx("flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-surface px-4 py-3", charge.state === "overdue" ? "border-2 border-ink" : "border border-line")}>
       <div className="min-w-0">
         <p className="font-semibold text-ink">{t("payments.my.rentFor", { month: monthLabel(charge.month, dates) })}</p>
-        <p className={cx("text-sm", charge.state === "due" ? "text-ink-2" : "font-semibold text-ink")}>{stateWords(charge)}</p>
+        <p className={cx("text-sm", charge.state === "due" && !charge.waiting ? "text-ink-2" : "font-semibold text-ink")}>{stateWords(charge)}</p>
+        {/* After "I have paid": when it was pressed. The office answers; until then nothing more can be pressed. */}
+        {charge.waiting && <p className="mt-0.5 text-sm text-ink-2">{t("claim.waiting.since", { date: momentLabel(charge.claimedAt, dates) })}</p>}
+        {/* The office answered that the money was not received: its reason, as it was written. */}
+        {charge.refusedReason && (
+          <p className="mt-1 whitespace-pre-wrap break-words rounded-lg border border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink">
+            {t("claim.refused", { reason: charge.refusedReason })} <span className="text-ink-2">{t("claim.refused.again")}</span>
+          </p>
+        )}
       </div>
       <p className="text-lg font-bold tabular-nums text-ink">{money(charge.amountCents)}</p>
+      {charge.state !== "paid" && !charge.waiting && <PaidClaim month={charge.month} monthName={monthLabel(charge.month, dates)} amount={money(charge.amountCents)} onDone={reload} />}
     </li>
   );
 

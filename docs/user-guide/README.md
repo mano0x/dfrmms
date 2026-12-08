@@ -76,8 +76,8 @@ rows in this order. The numbers are the row numbers of each checklist.
 | 4 | Test Technician One | 1 to 6 | Opens the job and plans the visit |
 | 5 | Test Student One | 9 to 11 | Sees the technician and makes the visit code |
 | 6 | Test Technician One | 7 to 15 | Starts the work with the code and marks the job as done |
-| 7 | Test Student One | 12 to 19 | Confirms the repair, and does the rows that need nobody else |
-| 8 | Test Administrator | 9 to 19 | The rows that need nobody else, and the answer to the student's request |
+| 7 | Test Student One | 12 to 23 | Confirms the repair, and does the rows that need nobody else |
+| 8 | Test Administrator | 9 to 23 | The rows that need nobody else, and the answer to the student's request |
 | 9 | Test Cleaner | all | Needs nobody else |
 
 The round uses a fault **in the room** on purpose. Students of the same

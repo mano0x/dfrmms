@@ -6,7 +6,7 @@ import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
 import { UNPAID_REASON_MAX, UNPAID_REASON_MIN, centsFromText, centsToText, dayLabel, isMonth, moneyLabel, monthLabel, monthOf, type ChargeLine, type Month } from "@/lib/payments";
 import {
-  cancelCharge, changeChargeAmount, createRentCharges, fetchPayments, markChargePaid, markChargeUnpaid, restoreCharge, setRoomTypeRent, type PaymentsBoard,
+  cancelCharge, changeChargeAmount, createRentCharges, fetchPayments, markChargePaid, markChargeUnpaid, markNotReceived, restoreCharge, setRoomTypeRent, type PaymentsBoard,
 } from "@/lib/payments-client";
 import { momentLabel } from "@/lib/queue-words";
 import { errorMessage } from "@/lib/reports";
@@ -14,7 +14,7 @@ import { Alert, AppShell, Card, LoadingScreen, PageHeader, Spinner, btn, cx, inp
 
 type Note = { tone: "success" | "error"; text: string } | null;
 /** Which question is open: creating the charges of the month, something about one charge, or the rent of one room type. */
-type Asking = null | { what: "create" } | { what: "paid" | "unpaid" | "amount" | "cancel" | "restore"; id: string } | { what: "rent"; id: string };
+type Asking = null | { what: "create" } | { what: "paid" | "unpaid" | "amount" | "cancel" | "restore" | "not-received"; id: string } | { what: "rent"; id: string };
 type Rent = PaymentsBoard["rents"][number];
 
 const th = "px-2.5 py-3";
@@ -36,6 +36,11 @@ const td = "px-2.5 py-3 align-top";
  * or restores a charge (FR-PAY-09). An amount is typed in euros and sent
  * as whole cents (centsFromText); the server checks it again. What the
  * prototype shows beyond this is listed in docs/later.md.
+ *
+ * Since 2026-12-08 a student can press "I have paid" (FR-PAY-10). Such a
+ * charge reads "Waiting for confirmation" and comes first in the list.
+ * The administrator marks it as paid, or answers "Money not received"
+ * with a reason the student reads (FR-PAY-11). Both first ask.
  */
 export default function PaymentsScreen() {
   const { user, role, loading, signOut } = useAuth();
@@ -128,6 +133,11 @@ export default function PaymentsScreen() {
     await setRoomTypeRent(rent.id, typedCents);
     return t("payments.prices.done", { type: rent.roomType, amount: money(typedCents) });
   });
+  /** The answer to a student's "I have paid" when the money did not arrive. */
+  const notReceived = (charge: ChargeLine) => run(async () => {
+    await markNotReceived(charge.id, reason.trim());
+    return t("claim.admin.done.notReceived", { name: charge.studentName });
+  });
   const monthName = monthLabel(month, dates);
   /** The state of a charge in words, as the prototype writes it. */
   const stateWords = (charge: ChargeLine): string => {
@@ -205,6 +215,13 @@ export default function PaymentsScreen() {
             </div>
           )}
 
+          {/* Students who pressed "I have paid": their charges wait for the office's answer. */}
+          {board.waiting > 0 && (
+            <div className="mb-5">
+              <Alert tone="info">{t(board.waiting === 1 ? "claim.admin.count.one" : "claim.admin.count.many", { count: board.waiting })}</Alert>
+            </div>
+          )}
+
           <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
             <Card className="min-w-0 p-4 sm:p-5">
               <h2 id="payments-rent" className="text-base font-semibold text-ink">{t("payments.rent.title")}</h2>
@@ -238,7 +255,14 @@ export default function PaymentsScreen() {
                                 <span className="mt-0.5 block text-xs text-muted">{t("payments.amount.was", { amount: money(charge.amountBeforeCents) })}{charge.amountReason ? ` ${charge.amountReason}` : ""}</span>
                               )}
                             </td>
-                            <td className={cx(td, charge.state === "due" || charge.state === "cancelled" ? "text-ink-2" : "font-semibold text-ink")}>
+                            <td className={cx(td, (charge.state === "due" && !charge.waiting) || charge.state === "cancelled" ? "text-ink-2" : "font-semibold text-ink")}>
+                              {/* The student pressed "I have paid": the charge waits for the office. What it is underneath (due, overdue) is said below it. */}
+                              {charge.waiting && (
+                                <>
+                                  <span className="mb-1 inline-block rounded-md border-2 border-ink px-1.5 py-0.5 text-xs font-bold text-ink">{t("claim.state.waiting")}</span>
+                                  <span className="mb-1 block text-xs font-normal text-ink-2">{t("claim.admin.since", { date: momentLabel(charge.claimedAt, dates) })}</span>
+                                </>
+                              )}
                               {stateWords(charge)}
                               {charge.cancelReason && <span className="mt-0.5 block break-words text-xs font-normal text-muted">{charge.cancelReason}</span>}
                             </td>
@@ -246,6 +270,7 @@ export default function PaymentsScreen() {
                               {!question && (charge.state === "due" || charge.state === "overdue") && (
                                 <div className="flex flex-wrap gap-2">
                                   <button type="button" className={btn.primary} disabled={busy} onClick={() => ask({ what: "paid", id: charge.id })}>{t("payments.markPaid")}</button>
+                                  {charge.waiting && <button type="button" className={btn.secondary} disabled={busy} onClick={() => ask({ what: "not-received", id: charge.id })}>{t("claim.admin.notReceived")}</button>}
                                   <button type="button" className={btn.secondary} disabled={busy} onClick={() => ask({ what: "amount", id: charge.id }, centsToText(charge.amountCents))}>{t("payments.amount.change")}</button>
                                   <button type="button" className={btn.ghost} disabled={busy} onClick={() => ask({ what: "cancel", id: charge.id })}>{t("payments.cancel")}</button>
                                 </div>
@@ -287,6 +312,19 @@ export default function PaymentsScreen() {
                                   <p id={`restore-${charge.id}`} className="text-sm font-semibold text-ink">{t("payments.restore.confirm", { name: charge.studentName, month: monthName })}</p>
                                   <div className="mt-3 flex flex-wrap gap-2">
                                     <button type="button" autoFocus className={btn.primary} disabled={busy} onClick={() => change(charge, "restore")}>{busy ? <Spinner /> : t("payments.restore.yes")}</button>
+                                    <button type="button" className={btn.ghost} disabled={busy} onClick={() => setAsking(null)}>{t("queue.confirm.cancel")}</button>
+                                  </div>
+                                </div>
+                              )}
+                              {/* "Money not received": the reason for the student, then "yes". */}
+                              {question === "not-received" && (
+                                <div role="alertdialog" aria-labelledby={`not-received-${charge.id}`} className="min-w-56 rounded-lg border-2 border-ink p-3">
+                                  <p id={`not-received-${charge.id}`} className="text-sm font-semibold text-ink">{t("claim.admin.notReceived.confirm", { name: charge.studentName, month: monthName })}</p>
+                                  <p className="mt-1 text-sm text-ink-2">{t("claim.admin.notReceived.note")}</p>
+                                  <label htmlFor={`not-received-reason-${charge.id}`} className="mb-1.5 mt-3 block text-sm font-medium text-ink">{t("claim.admin.notReceived.reason")}</label>
+                                  <input id={`not-received-reason-${charge.id}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={UNPAID_REASON_MAX} className={inputCls} />
+                                  <div className="mt-3 flex flex-wrap gap-2">
+                                    <button type="button" className={btn.primary} disabled={busy || !reasonGiven} onClick={() => notReceived(charge)}>{busy ? <Spinner /> : t("claim.admin.notReceived.yes")}</button>
                                     <button type="button" className={btn.ghost} disabled={busy} onClick={() => setAsking(null)}>{t("queue.confirm.cancel")}</button>
                                   </div>
                                 </div>

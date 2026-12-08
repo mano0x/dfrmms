@@ -194,7 +194,10 @@ describe("marking a charge", () => {
     const mine = await own(student1);
     const charge = mine.charges.find((one) => one.month === MONTH);
     expect(charge).toMatchObject({ month: MONTH, amountCents: RENT, dueDate: dueDayOf(MONTH), state: "paid" });
-    expect(Object.keys(charge!).sort()).toEqual(["amountCents", "daysOverdue", "dueDate", "month", "paidAt", "state"]);
+    // Changed on purpose on 2026-12-08 (Group C, item 10; FR-PAY-10): four fields more than before. They say whether the student's
+    // "I have paid" waits, and the office's answer when the money was not received. Still no ID and nobody's name.
+    expect(Object.keys(charge!).sort()).toEqual(["amountCents", "claimedAt", "daysOverdue", "dueDate", "month", "paidAt", "refusedAt", "refusedReason", "state", "waiting"]);
+    expect(charge).toMatchObject({ waiting: false, claimedAt: null, refusedAt: null, refusedReason: null });
     // The other student's charge of the same month is not paid.
     const other = (await own(student2)).charges.find((one) => one.month === MONTH);
     expect(other).toMatchObject({ amountCents: RENT, paidAt: null });
@@ -306,7 +309,8 @@ describe("correcting and cancelling a charge", () => {
     // The student sees the corrected amount, and still no more than before about the charge.
     const mine = (await own(student2)).charges.find((one) => one.month === MONTH);
     expect(mine).toMatchObject({ amountCents: NEW });
-    expect(Object.keys(mine!).sort()).toEqual(["amountCents", "daysOverdue", "dueDate", "month", "paidAt", "state"]);
+    // Changed on purpose on 2026-12-08 (FR-PAY-10): the same four fields more, as above.
+    expect(Object.keys(mine!).sort()).toEqual(["amountCents", "claimedAt", "daysOverdue", "dueDate", "month", "paidAt", "refusedAt", "refusedReason", "state", "waiting"]);
     const [event] = await events("rent-charge-changed");
     expect(event).toMatchObject({ outcome: "ok", actorRole: "admin", subjectId: "test-student2", targetType: "rent-charge", targetId: id, detail: `Rent charge for ${MONTH}: amount changed from ${RENT} to ${NEW} cents.` });
   });

@@ -9,6 +9,7 @@ import { errorMessage } from "@/lib/reports";
 import { REQUEST_ANSWER_MAX, REQUEST_ANSWER_MIN, type OfficeRequest } from "@/lib/requests";
 import { answerOfficeRequest, fetchRequests, type RequestsBoard } from "@/lib/requests-client";
 import { Alert, AppShell, Card, LoadingScreen, PageHeader, Spinner, btn, cx, inputCls } from "@/components/ui";
+import { MoveOutBoard } from "@/components/MoveOut";
 
 type Note = { tone: "success" | "error"; text: string } | null;
 
@@ -70,6 +71,9 @@ export default function RequestsScreen() {
   return (
     <AppShell role="admin" name={user.name || user.email || t("role.badge.admin")} onSignOut={() => signOut().then(() => router.push("/"))}>
       <PageHeader title={t("requests.title")} subtitle={t("requests.lead")} />
+
+      {/* Students who said they move out: confirm or refuse (lib/move-out.ts). */}
+      <MoveOutBoard />
 
       {note && <div className="mb-5"><Alert tone={note.tone}>{note.text}</Alert></div>}
       {loadError && <div className="mb-4"><Alert tone="error">{t("requests.loadError")}</Alert></div>}

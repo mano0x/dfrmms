@@ -1,7 +1,7 @@
 import { HttpError, handle, ok, readJson } from "@/lib/server/http";
 import { requireCaller } from "@/lib/server/session";
 import {
-  assignTechnician, confirmRepair, editReport, forDisplay, getReportFor, needParts, overridePriority, partsArrived, planVisit, rejectReport, reportNotFixed, saveNote, setStatus,
+  askAgain, assignTechnician, confirmRepair, editReport, forDisplay, getReportFor, needParts, overridePriority, partsArrived, planVisit, rejectReport, reportNotFixed, saveNote, setStatus,
 } from "@/lib/server/reports";
 import { authoriseEntry, recordNoAccess, setEntryChoice, startWithoutCode, verifyVisit } from "@/lib/server/visits";
 
@@ -35,6 +35,7 @@ export async function GET(request: Request, { params }: Context) {
  *   { action: "need-parts", reason, date, time }                             technician of the report, while the work is in progress
  *   { action: "parts-arrived" }                                              technician of the report, while it waits for parts
  *   { action: "entry-permission", allowed }                                  resident (owner), for a fault in their room, while it waits for the visit
+ *   { action: "ask-again" }                                                  resident (owner), after the promised time, once in 24 hours
  */
 export async function PATCH(request: Request, { params }: Context) {
   return handle(async () => {
@@ -78,6 +79,8 @@ export async function PATCH(request: Request, { params }: Context) {
         return ok({ report: await forDisplay(caller, await partsArrived(caller, id)) });
       case "entry-permission":
         return ok({ report: await forDisplay(caller, await setEntryChoice(caller, id, body, request)) });
+      case "ask-again":
+        return ok({ report: await forDisplay(caller, await askAgain(caller, id, request)) });
       default:
         throw new HttpError(400, "Unknown action.");
     }

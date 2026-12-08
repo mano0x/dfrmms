@@ -18,7 +18,7 @@ import { placeLabel } from "./fault-location";
 import { inVilnius } from "./plain-words";
 
 export type ReportChange = {
-  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed" | "parts-needed" | "parts-arrived" | "entry-permission";
+  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed" | "parts-needed" | "parts-arrived" | "entry-permission" | "asked-again";
   from?: string | null;
   to?: string | null;
 };
@@ -253,5 +253,23 @@ export function messageNotifications(report: ReportParties, author: { id: string
   } else {
     tell(report.studentId, { type: "fault-message", title: author.role === "technician" ? "The technician wrote to you" : "The dormitory office wrote to you", body: `About ${quoted(report.title)}. Open the report to read the message.`, link: PAGE.resident });
   }
+  return out;
+}
+
+/**
+ * Who is told that a student asked again about a report that has waited
+ * longer than promised (lib/ask-again.ts): every administrator and the
+ * wardens of the report's dormitory. The student is not told about their
+ * own press, and the technician of the report is not told: the office
+ * decides what to do. The message names the report and its place only.
+ */
+export function askAgainNotifications(report: ReportParties, administratorIds: readonly string[] = [], wardenIds: readonly string[] = []): Outgoing[] {
+  const out: Outgoing[] = [];
+  const tell = (userId: string | null | undefined, link: string) => {
+    if (!userId || userId === report.studentId || out.some((o) => o.userId === userId)) return;
+    out.push({ userId, message: { type: "fault-ask-again", title: "A student asks again about a report", body: `${place(report)}: ${quoted(report.title)}. The promised time has passed.`, link } });
+  };
+  for (const adminId of administratorIds) tell(adminId, PAGE.admin);
+  for (const wardenId of wardenIds) tell(wardenId, PAGE.warden);
   return out;
 }

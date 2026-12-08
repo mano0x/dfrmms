@@ -11,6 +11,7 @@ type Context = { params: Promise<{ id: string }> };
  *   { action: "amount", amountCents, reason }   the amount was wrong
  *   { action: "cancel", reason }                the charge should not exist
  *   { action: "restore" }                       it was cancelled by mistake
+ *   { action: "not-received", reason }          the answer to a student's "I have paid" when the money did not arrive
  * A charge is never deleted. Each change is written to the security event log.
  */
 export async function PATCH(request: Request, { params }: Context) {

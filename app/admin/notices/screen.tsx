@@ -11,6 +11,7 @@ import { fetchOfficeNotices, publishOfficeNotice, removeOfficeNotice, type Offic
 import { momentLabel } from "@/lib/queue-words";
 import { errorMessage } from "@/lib/reports";
 import { fetchAccommodation } from "@/lib/rooms";
+import { OfficeTimesEditor } from "@/components/OfficeTimes";
 import { Alert, AppShell, Card, Field, LoadingScreen, PageHeader, Spinner, btn, cx, inputCls, selectCls } from "@/components/ui";
 
 type Note = { tone: "success" | "error"; text: string } | null;
@@ -219,6 +220,9 @@ export default function NoticesScreen() {
           </p>
         </section>
       </div>
+
+      {/* When somebody is in the office of each dormitory (Group C of the order of 2026-12-07, item 7). */}
+      <OfficeTimesEditor />
     </AppShell>
   );
 }

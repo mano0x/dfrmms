@@ -15,20 +15,20 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 ## 1. In numbers
 
-- Requirements with a number: **255**. A test carries the identifier of **205** of them; **50** have no test with their identifier.
-- Tests: **1806**. Unit tests: 1126 in 55 files, 996 with an identifier in the title. Server tests: 680 in 32 files, 548 with an identifier.
+- Requirements with a number: **263**. A test carries the identifier of **213** of them; **50** have no test with their identifier.
+- Tests: **1911**. Unit tests: 1191 in 59 files, 1061 with an identifier in the title. Server tests: 720 in 36 files, 588 with an identifier.
 - 5 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
-| Built | 213 | 196 | 17 |
+| Built | 221 | 204 | 17 |
 | Partly | 10 | 6 | 4 |
 | To build | 26 | 0 | 26 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
 | Other | 1 | 0 | 1 |
-| **All** | **255** | **205** | **50** |
+| **All** | **263** | **213** | **50** |
 
 Built requirements without a test of their identifier (17): FR-01, FR-02, FR-03, FR-07, FR-15, FR-19, FR-24, FR-30, FR-31, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
@@ -88,7 +88,7 @@ full text and the note on its state are in that file.
 | FR-UX-01 | One sign-in for everyone: e-mail and password only; the server reads the role from the account and opens the … | Built | 7 | 5 | auth-rules (2 unit); locale (5 unit); auth (2 server); roles (3 server) |
 | FR-UX-02 | The first screen speaks to the student first: "Something broken? Report it in one minute."; staff use the … | Built | 2 | 0 | locale (2 unit) |
 | FR-UX-03 | Emergency help without signing in: "Emergency? Call 112" and the dormitory's duty numbers; an administrator … | To build | 0 | 0 | – |
-| FR-UX-04 | Language switch, English and Lithuanian, on every page, starting with the first screen | Partly | 9 | 0 | locale (7 unit); profile-page (1 unit); public-pages (1 unit) |
+| FR-UX-04 | Language switch, English and Lithuanian, on every page, starting with the first screen | Partly | 13 | 0 | ask-again (1 unit); locale (7 unit); move-out (1 unit); office-times (1 unit); paid-claim (1 unit); profile-page (1 unit); public-pages (1 unit) |
 | FR-UX-05 | "New here?" page without signing in: how to get a place, where the building is, what to do in the first week; … | To build | 0 | 0 | – |
 | FR-UX-06 | Choose the fault by picture: no heating, no hot water, water leak, no electricity, broken lock or door, … | To build | 0 | 0 | – |
 | FR-UX-07 | "What to do right now" tip after the fault type is chosen; written by administrators; two or three seeded … | To build | 0 | 0 | – |
@@ -179,6 +179,8 @@ full text and the note on its state are in that file.
 | FR-STU-15 | An administrator corrects a student's name, student ID and university, and nothing else. A student ID cannot … | Built | 10 | 4 | students (10 unit, 4 server) |
 | FR-STU-16 | "Message student": an administrator sends one student a short message (5 to 280 characters). The student … | Built | 6 | 2 | student-message (6 unit); students (2 server) |
 | FR-STU-17 | When the office corrects a student's name, student ID or university, the student is told which of them were … | Built | 2 | 1 | student-message (2 unit); students (1 server) |
+| FR-STU-18 | "I am moving out": a student who has a room gives the day they move out (today or later, not after the end of … | Built | 8 | 6 | move-out (8 unit, 6 server) |
+| FR-STU-19 | An administrator sees all requests to move out and decides each once: refuses with a reason of 3 to 200 … | Built | 10 | 8 | move-out (10 unit, 8 server) |
 | FR-REP-01 | The student sees their reports in numbers in one small row: all, waiting, being repaired, repaired, closed. … | Built | 2 | 1 | report-form (2 unit, 1 server) |
 | FR-REP-02 | The category starts empty and must be chosen. Cleaning and Pests are categories | Built | 3 | 2 | report-form (3 unit, 2 server) |
 | FR-REP-03 | The place of a fault is the student's bed area, the whole room, or a shared area with its name. "My bed area" … | Built | 5 | 4 | report-form (5 unit, 4 server) |
@@ -205,6 +207,8 @@ full text and the note on its state are in that file.
 | FR-REP-24 | A rejected report is a closed report whose ending is "rejected": people read "Rejected" as its status, and … | Built | 4 | 1 | closing (4 unit, 1 server) |
 | FR-REP-25 | Under the message field of a report the page names who can read the messages: the student who sent the … | Built | 1 | 0 | report-tracking (1 unit) |
 | FR-REP-26 | Every message shows the role of its writer: "Student", "Dormitory office" (an administrator), "Warden" or … | Built | 1 | 0 | report-tracking (1 unit) |
+| FR-REP-27 | "Ask again": when the promised time of a report has passed (the response time of its urgency while nobody has … | Built | 11 | 4 | ask-again (11 unit, 4 server) |
+| FR-REP-28 | A report that waits after "Ask again" stands first in the administrator's queue and in the warden's list, the … | Built | 6 | 3 | ask-again (6 unit, 3 server) |
 | FR-WAR-01 | A warden sees the fault reports of the one dormitory they run and of no other. Which dormitory that is, is … | Built | 5 | 6 | warden-reports (5 unit, 5 server); roles (1 server) |
 | FR-WAR-02 | On a new report of their dormitory the warden says "Checked: a real fault", once. The server stores when and … | Built | 5 | 6 | warden-reports (5 unit, 6 server) |
 | FR-WAR-03 | The warden rejects a new report of their dormitory as not a fault, with a reason of 5 to 300 characters that … | Built | 4 | 3 | warden-reports (4 unit, 3 server) |
@@ -236,6 +240,8 @@ full text and the note on its state are in that file.
 | FR-NOT-04 | While a notice is active, the students it is for see it as a banner at the top of their fault report page: … | Built | 4 | 2 | office-notices-pages (2 unit); office-notices (2 unit, 2 server) |
 | FR-NOT-05 | An administrator removes a notice after a question, with a reason (3 to 200 characters). It is hidden from … | Built | 3 | 1 | office-notices-pages (2 unit); office-notices (1 unit, 1 server) |
 | FR-NOT-06 | The Notices page follows the prototype (the form on one side, the published notices on the other), in English … | Built | 4 | 0 | office-notices-pages (4 unit) |
+| FR-NOT-07 | An administrator sets, for each dormitory in use, the times somebody is in the office: each of the seven days … | Built | 7 | 5 | office-times (7 unit, 5 server) |
+| FR-NOT-08 | A student sees the office times on their first page and on the Help page: of their own dormitory when they … | Built | 3 | 3 | office-times (3 unit, 3 server) |
 | FR-STA-01 | The page "Statistics" is for administrators only. A period is chosen from four: this month, last month … | Built | 6 | 1 | statistics-pages (2 unit); statistics (4 unit, 1 server) |
 | FR-STA-02 | Five numbers for the period: reports received; average time to fix; the share fixed within the target time of … | Built | 4 | 1 | statistics-pages (1 unit); statistics (3 unit, 1 server) |
 | FR-STA-03 | Tables by category (reports, share, average time) and by dormitory (reports, open now, overdue now, average … | Built | 3 | 1 | statistics (3 unit, 1 server) |
@@ -260,6 +266,8 @@ full text and the note on its state are in that file.
 | FR-PAY-07 | An administrator sets the monthly rent of a room type on the Payments page ("Change"), in euros, after a … | Built | 4 | 3 | payments-pages (1 unit); payments (3 unit, 3 server) |
 | FR-PAY-08 | An administrator corrects the amount of one charge, with a reason (3 to 200 characters), after a question. … | Built | 2 | 2 | payments-pages (1 unit); payments (1 unit, 2 server) |
 | FR-PAY-09 | An administrator cancels a charge that should not exist, with a reason, and can restore it. Nothing is … | Built | 3 | 3 | payments-pages (1 unit); payments (2 unit, 3 server) |
+| FR-PAY-10 | "I have paid": on their Payments page a student presses the button on a charge that is not paid, after a … | Built | 9 | 7 | paid-claim (9 unit, 7 server) |
+| FR-PAY-11 | Only an administrator marks a charge as paid. The charges that wait after "I have paid" stand first in the … | Built | 7 | 4 | paid-claim (7 unit, 4 server) |
 | FR-REQ-01 | A student sends a request to the dormitory office with a form: a topic from a fixed list of five, a subject … | Built | 8 | 3 | requests-pages (4 unit); requests (4 unit, 3 server) |
 | FR-REQ-02 | The student sees their own requests with the state (waiting, answered) and the answer of the office. Nobody … | Built | 1 | 1 | requests-pages (1 unit); requests (1 server) |
 | FR-REQ-03 | An administrator sees all requests, the ones that wait first and the one that has waited longest on top, with … | Built | 4 | 1 | requests-pages (2 unit); requests (2 unit, 1 server) |

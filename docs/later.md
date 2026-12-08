@@ -232,3 +232,45 @@ From the table and the guides:
   students, and write the result into `docs/limitations.md`.
 - The user guides in Lithuanian, after a native speaker has read the
   Lithuanian text of the pages.
+
+## 14. Group C of the order of 2026-12-07 (2026-12-08)
+
+Office times:
+
+- A calendar of single days (closed days, holidays), a lunch break, and a
+  history of earlier times.
+- The box for wardens, technicians and cleaners.
+
+"Ask again":
+
+- A notice to the technician of the report, and the mark on "My jobs".
+- The promised time of a report with a technician counted from the moment
+  it was assigned, not from the moment it was sent.
+- "Ask again" for a repaired report that waits for the student.
+- A count of such reports in the statistics.
+
+Moving out:
+
+- Confirming in advance, with the daily job ending the stay and
+  suspending the account on the day.
+- A reminder to the office when the day of a waiting request has come.
+- Taking a request back; ending a later stay of the same student with the
+  confirmation; telling the student about the confirmation by e-mail.
+- The requests of their dormitory for the warden.
+- Retention for the table.
+
+"I have paid":
+
+- A reminder to the office for charges that wait for a long time.
+- Taking a press back; the history of the office's answers on the page.
+- Not to build, by the owner's order: receipts, online payment, reminders
+  to pay.
+
+For all four:
+
+- The four features in the threat model (`docs/threat-model.md`).
+- Server tests that reach the three limits not reached yet
+  (`docs/limitations.md`, section 1.2, row 21).
+- A person's look at the pages in Lithuanian and on a phone.
+- The table `move_out_requests` in `npm run appwrite:verify` (that script
+  is out of date already; section 13).

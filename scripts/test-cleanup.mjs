@@ -84,7 +84,7 @@ export async function cleanUpAfterTests() {
     if (page.users.length < 100) break;
   }
   for (const id of madeUp) {
-    for (const [tableId, column] of [["allocations", "residentId"], ["staff_notes", "studentId"], ["notifications", "userId"]]) {
+    for (const [tableId, column] of [["allocations", "residentId"], ["staff_notes", "studentId"], ["notifications", "userId"], ["move_out_requests", "studentId"]]) {
       const { rows } = await db.listRows({ databaseId: DB, tableId, queries: [Query.equal(column, id), Query.limit(100)] });
       for (const row of rows) await drop(tableId, row.$id);
     }

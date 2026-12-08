@@ -82,7 +82,9 @@ describe("the server part of Payments", () => {
     expect(mark).toContain(": { paidAt: null, paidById: null, unpaidAt: now, unpaidById: actor.id, unpaidReason: input.reason };");
     expect(server).not.toContain("deleteRow");
     // Three writes change a row: a mark, a change of a charge (FR-PAY-08, FR-PAY-09) and the rent of a room type (FR-PAY-07).
-    expect(server.match(/updateRow\(/g)).toHaveLength(3);
+    // Changed on purpose on 2026-12-08: two more since Group C, item 10. A student's "I have paid" (FR-PAY-10) and the
+    // office's answer "money not received" (FR-PAY-11) each write to the charge. Neither marks it as paid.
+    expect(server.match(/updateRow\(/g)).toHaveLength(5);
     expect(SECURITY_EVENT_TYPES).toEqual(expect.arrayContaining(["rent-charges-created", "rent-payment-marked"]));
     expect(SECURITY_EVENT_LABEL["rent-payment-marked"]).toBe("Rent charge marked as paid or as not paid");
     expect(OWNER_VISIBLE_TYPES).not.toContain("rent-payment-marked");
@@ -143,7 +145,8 @@ describe("the two pages", () => {
   });
   it("FR-PAY-04: creating the charges, marking as paid and marking as not paid each ask first; the reason has a visible label", () => {
     // Seven questions since 2026-12-05: the three of before, and a corrected amount, a cancelled charge, a restored one and a rent.
-    expect(board.match(/role="alertdialog"/g)).toHaveLength(7);
+    // Changed on purpose on 2026-12-08: an eighth, "Money not received" (FR-PAY-11), which also asks first.
+    expect(board.match(/role="alertdialog"/g)).toHaveLength(8);
     expect(board).toContain("onClick={() => ask({ what: \"create\" })}");
     expect(board).toContain("onClick={() => ask({ what: \"paid\", id: charge.id })}");
     expect(board).toContain("onClick={() => ask({ what: \"unpaid\", id: charge.id })}");
@@ -216,12 +219,16 @@ describe("the two pages", () => {
     // The student's page has no part in any of it.
     expect(mine).not.toMatch(/cancel|amountBefore|restore/i);
   });
-  it("FR-PAY-05: the student's page only shows: it has no button, no field and no form", () => {
+  it("FR-PAY-05: the student's page has no field and no form, and nothing is paid on it", () => {
+    // Changed on purpose on 2026-12-08 (Group C, item 10): the title was "the student's page only shows: it has no button,
+    // no field and no form". Since FR-PAY-10 a charge that is due has one press, "I have paid", in its own component. It
+    // sends the month and nothing else, and marks nothing as paid; its rules have their own tests (tests/unit/paid-claim.test.ts).
     expect([en["payments.my.title"], en["payments.my.open"], en["payments.my.paid"]]).toEqual(["Payments", "To pay", "Paid"]);
     expect(mine).not.toMatch(/<button|<input|<select|<textarea|<form/);
+    expect(read("components/PaidClaim.tsx")).not.toMatch(/<input|<select|<textarea|<form/);
     expect(mine).toContain("fetchMyRent()");
     expect(read("lib/payments-client.ts")).toContain("export const fetchMyRent = () => api<MyRent>(\"/api/payments/mine\");");
-    expect(en["payments.my.note"]).toBe("This page only shows what the office has recorded. You do not pay here. A payment is shown as paid after the office has marked it.");
+    expect(en["payments.my.note"]).toBe("You do not pay here. After you have paid, press \"I have paid\": the office checks it and then marks the charge as paid.");
   });
   it("FR-PAY-06: every word of the two pages is in English and in the Lithuanian draft, with the same blanks, and is used", () => {
     const keys = (Object.keys(en) as MessageKey[]).filter((key) => key.startsWith("payments."));

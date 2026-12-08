@@ -92,7 +92,9 @@ export async function sendMessage(actor: Actor, reportId: string, body: unknown,
         data: { reportId, reportOwnerId: report.studentId, authorId: stored.authorId, authorRole: stored.authorRole, text: stored.text, createdAt: now },
       });
       // The report remembers when the last message came and from which side, so a list can show that somebody waits for an answer.
-      await tablesDB.updateRow({ ...reportTable, rowId: reportId, transactionId, data: { lastMessageAt: now, lastMessageFrom: sideOf(actor.role) } });
+      // A message from the office is its answer to "Ask again": the report then leaves the front of the queue (lib/ask-again.ts).
+      const answered = !fromStudent && report.askAgainWaiting ? { askAgainWaiting: false } : {};
+      await tablesDB.updateRow({ ...reportTable, rowId: reportId, transactionId, data: { lastMessageAt: now, lastMessageFrom: sideOf(actor.role), ...answered } });
       for (const m of outgoing) await notify(transactionId, m.userId, m.message, now);
     });
     return messageView(stored, actor, () => actor.name);

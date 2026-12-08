@@ -8,6 +8,7 @@ import { errorMessage } from "@/lib/reports";
 import { VISIT_NOTIFY_VALUES, ownProfileInputSchema, type VisitNotify } from "@/lib/students";
 import { fetchProfile, saveProfile, type OwnProfile } from "@/lib/students-client";
 import { Alert, AppShell, Card, Field, LoadingScreen, PageHeader, Spinner, btn, inputCls, selectCls } from "@/components/ui";
+import { MoveOutCard } from "@/components/MoveOut";
 
 const checkCls = "h-5 w-5 accent-black";
 
@@ -130,6 +131,9 @@ export default function ProfileScreen() {
                 </dl>
               )}
             </Card>
+
+            {/* "I am moving out": the student gives the day, the office confirms or refuses (lib/move-out.ts). Shown only to a student with a room. */}
+            <MoveOutCard />
 
             <Card className="p-5">
               <h2 className="text-base font-semibold text-ink">{t("profile.reports")}</h2>

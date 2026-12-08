@@ -56,6 +56,7 @@ export const MANUAL: readonly ManualPart[] = [
       { progress: "mine.progress", next: "report.next.title" },
       { messages: "messages.title" },
       { history: "mine.history" },
+      { ask: "ask.button" },
     ]),
     task("student", "visit", [null, { make: "visit.make" }, { allow: "visit.switch.allow" }]),
     task("student", "confirm", [{ question: "repair.title" }, { yes: "repair.yes" }, { no: "repair.no", back: "repair.sendBack" }, null]),
@@ -64,6 +65,9 @@ export const MANUAL: readonly ManualPart[] = [
       { payments: "nav.payments" },
       { neighbour: "nav.neighbourNotices", free: "nav.freeStuff" },
       { requests: "nav.requests", send: "requests.send" },
+      { payments: "nav.payments", paid: "claim.button" },
+      { profile: "nav.myProfile", moving: "moveout.title", button: "moveout.button" },
+      { office: "office.title", help: "shell.help" },
     ]),
   ]),
   part("technician", [
@@ -74,7 +78,7 @@ export const MANUAL: readonly ManualPart[] = [
     task("technician", "call", [{ call: "job.call.show" }]),
   ]),
   part("warden", [
-    task("warden", "check", [{ tab: "nav.faultReports" }, null, { real: "warden.check.real", not: "warden.check.notFault" }, null]),
+    task("warden", "check", [{ tab: "nav.faultReports" }, null, { real: "warden.check.real", not: "warden.check.notFault" }, null, { mark: "ask.mark" }]),
     task("warden", "home", [{ tab: "nav.myDormitory" }]),
   ]),
   part("cleaner", [
@@ -82,7 +86,7 @@ export const MANUAL: readonly ManualPart[] = [
     task("cleaner", "couldnot", [{ could: "cleaning.my.couldNot" }, { send: "cleaning.my.couldNot.yes" }]),
   ]),
   part("admin", [
-    task("admin", "queue", [{ tab: "nav.reportsQueue" }, { assign: "queue.assign" }, { close: "queue.close" }, { export: "queue.export" }]),
+    task("admin", "queue", [{ tab: "nav.reportsQueue" }, { assign: "queue.assign" }, { close: "queue.close" }, { export: "queue.export" }, { mark: "ask.mark" }]),
     task("admin", "students", [
       { tab: "nav.students", add: "students.add" },
       { move: "student.action.move", message: "student.action.message", password: "student.action.password", suspend: "student.action.suspend" },
@@ -96,6 +100,7 @@ export const MANUAL: readonly ManualPart[] = [
     task("admin", "notices", [
       { notices: "nav.notices", create: "notices.new", publish: "notices.publish" },
       { cleaning: "nav.cleaning", add: "cleaning.add" },
+      { office: "office.edit.title", save: "office.edit.save", help: "shell.help" },
     ]),
     task("admin", "numbers", [
       { stats: "nav.statistics", export: "stats.export" },
@@ -103,6 +108,8 @@ export const MANUAL: readonly ManualPart[] = [
       { events: "nav.securityEvents", more: "nav.more" },
       { neighbour: "nav.neighbourNotices", free: "nav.freeStuff", more: "nav.more" },
       { requests: "nav.requests", more: "nav.more", answer: "requests.answer" },
+      { claim: "claim.button", payments: "nav.payments", paid: "payments.markPaid", not: "claim.admin.notReceived" },
+      { moving: "moveout.admin.title", requests: "nav.requests", confirm: "moveout.admin.confirm", refuse: "moveout.admin.refuse" },
     ]),
   ]),
 ];

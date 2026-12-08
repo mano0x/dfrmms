@@ -27,6 +27,13 @@ follows the repair, and says at the end whether it worked.
 - Change the own telephone number, emergency contact and password.
 - Send a request to the dormitory office, tell the office about a problem
   with a neighbour, and give away things with "Donations".
+- Ask again about an own report when the promised time has passed, once
+  in 24 hours for one report. The office and the warden are told.
+- Tell the office "I have paid" for a rent charge. The office checks it
+  and marks the charge as paid, or answers that no money arrived.
+- Tell the office the day of moving out. The office confirms or refuses.
+- See when somebody is in the office of the own dormitory, once the office
+  has entered its times.
 
 ## 2. What a student cannot do
 
@@ -39,7 +46,10 @@ The server refuses each of these, whatever a page shows.
 - Change the own name, student ID, room or bed. The dormitory office does
   that.
 - Create an account. Accounts are created by the dormitory office.
-- Pay in the system. "Payments" only shows what the office recorded.
+- Pay in the system, or mark an own charge as paid. "I have paid" only
+  tells the office; the office marks the charge.
+- Take back a request to move out, or end the own stay without the
+  office.
 - Change or remove a sent message, a sent request or a line of the history.
 - Send any number of reports, photos or messages: there are limits.
 
@@ -81,6 +91,7 @@ The server refuses each of these, whatever a page shows.
 2. "Progress" shows the steps of the repair. "What happens next" says in one sentence what happens now.
 3. Under "Messages" you write to the dormitory office about this report. A message cannot be changed after it is sent.
 4. "History" lists every change with its time.
+5. If the promised time has passed and nobody has answered, the report shows "Ask again". It tells the dormitory office and the warden, and your report comes first in their list. You can press it once a day for one report.
 
 ### When the technician comes
 
@@ -101,6 +112,9 @@ The server refuses each of these, whatever a page shows.
 2. "Payments" shows your rent as the office has recorded it. You cannot pay in the system.
 3. "Neighbour notices": tell the office about a problem in the dormitory. Other residents never see who sent it. "Donations": give away things you no longer need.
 4. To ask the dormitory office something, open "Requests", fill in the form and press "Send request". The answer appears on the same page.
+5. After you have paid your rent, open "Payments" and press "I have paid" on the charge. The office checks it and then marks the charge as paid. If the office does not find the money, you read the reason on the same page.
+6. When you leave the dormitory, open "My profile", choose the day under "Moving out" and press "I am moving out". The office confirms on that day or after it. Then your stay ends and you can no longer sign in.
+7. "Office times" on your first page and in "Help" shows when somebody is in the office of your dormitory.
 
 ## 5. Test checklist
 
@@ -132,7 +146,11 @@ Nobody has run this checklist by hand yet.
 | 16 | Open "My profile". | Your name, your room and your bed as the office set them, the people in your room by name only, and "Change my password". | FR-STU-11, FR-STU-12 | nothing | |
 | 17 | Open "Payments". | "Your rent, as the dormitory office has recorded it" and the note that you do not pay here. Only your own charges, or "No rent charges yet". | FR-PAY-05, FR-PAY-06 | nothing | |
 | 18 | Open "Requests". Fill in "Topic", "Subject" and "Your request". Press "Send request" and then "Yes, send it". | First the question "Send this request to the dormitory office?". Then "Your request was sent. The answer will appear on this page, and you will get a notification." The request stands under "Your requests" with "Waiting for an answer". | FR-REQ-01, FR-REQ-02 | stays | |
-| 19 | Press "Sign out". Then type `/student` at the end of the address. | The first page with the sign-in box, both times. | FR-RO-04, SEC-04 | nothing | |
+| 19 | Look at the first page ("Fault reports"), then open "Help". | The box "Office times" on both pages, with the seven days of your dormitory, or with "Not entered yet. Ask at the office of your dormitory." | FR-NOT-08 | nothing | |
+| 20 | Open "My reports" and a report that has waited longer than promised (a report that can wait: 48 hours without a technician). | The box "No answer yet?" with the button "Ask again". A report that is newer than that does not show the box. | FR-REP-27 | nothing | |
+| 21 | Open "Payments". On a charge that is not paid press "I have paid", and then "Cancel". | First a question that names the amount and the month, with "No money moves through this page." After "Cancel" nothing has changed. Without an unpaid charge the page has no such button. | FR-PAY-10 | nothing | |
+| 22 | Open "My profile" and find the box "Moving out". Choose a day, press "I am moving out", and then "Cancel". Do not send the request. | First a question that names the day, with "You cannot change the request after sending it." After "Cancel" nothing was sent. | FR-STU-18 | nothing | |
+| 23 | Press "Sign out". Then type `/student` at the end of the address. | The first page with the sign-in box, both times. | FR-RO-04, SEC-04 | nothing | |
 
 ## 6. Known limits
 
@@ -140,8 +158,15 @@ Nobody has run this checklist by hand yet.
   the page says so when Lithuanian is chosen.
 - What happens to a report is told under "Notifications" only. The system
   sends no e-mail about a report.
-- The "Help" page does not hold the telephone number or the opening hours
-  of the dormitory office yet.
+- The "Help" page does not hold the telephone number of the dormitory
+  office yet. "Office times" says "Not entered yet" until the office has
+  entered its times.
+- "I have paid" pays nothing. A charge is paid when the office marks it.
+- A request to move out cannot be changed or taken back after sending.
+  After the office confirms it, you can no longer sign in.
+- "Ask again" is offered only after the promised time has passed. The
+  promised times were chosen by the developer; no dormitory confirmed
+  them.
 - If the e-mail for a forgotten password does not arrive, only the office
   can help: it sets a new starting password.
 - No money moves through the system, and no receipt is made.

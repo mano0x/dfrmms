@@ -16,6 +16,12 @@
  * exist, each with a reason (FR-PAY-08, FR-PAY-09). No deposits, no
  * deductions and no refunds.
  *
+ * Since 2026-12-08 (Group C, item 10) a student can press "I have paid"
+ * on a charge that is due (FR-PAY-10). The charge then waits for
+ * confirmation. Only the administrator marks it as paid, or answers that
+ * the money was not received, with a reason the student reads (FR-PAY-11).
+ * The press moves no money and marks nothing as paid.
+ *
  * Money is whole cents, always. Nothing here divides or rounds an amount.
  */
 import { z } from "zod";
@@ -43,11 +49,16 @@ export const PRICE_CHANGES_PER_HOUR = 30;
 export const RENT_MAX_CENTS = 500_000;
 /** How many months of their own charges a student is shown. */
 export const MY_MONTHS_SHOWN = 24;
+/** How often one student can press "I have paid" in any 24 hours. */
+export const CLAIMS_PER_DAY = 5;
+export const CLAIM_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** Only an administrator creates charges and marks them. */
 export const canManagePayments = (actor: Actor): boolean => actor.role === "admin";
 /** A student reads their own charges, and nobody else's. */
 export const canSeeOwnRent = (actor: Actor): boolean => actor.role === "student";
+/** Only a student says "I have paid", and only about a charge of their own. */
+export const canClaimPayment = (actor: Actor): boolean => actor.role === "student";
 
 /* ------------------------------------------------------------------ */
 /* Months                                                              */
@@ -163,7 +174,11 @@ export function chargedStays<S extends Stay>(stays: readonly S[], month: Month):
 /* ------------------------------------------------------------------ */
 
 /** `cancelledAt` is set while the charge is cancelled (FR-PAY-09); it is left out by code that knows no cancelled charge. */
-export type ChargeFacts = { month: Month; amountCents: number; dueDate: Day; paidAt: string | null; cancelledAt?: string | null };
+export type ChargeFacts = {
+  month: Month; amountCents: number; dueDate: Day; paidAt: string | null; cancelledAt?: string | null;
+  /** When the student last pressed "I have paid", and when the office last answered that the money was not received (FR-PAY-10, FR-PAY-11). */
+  claimedAt?: string | null; claimRefusedAt?: string | null;
+};
 export type ChargeState = "paid" | "due" | "overdue" | "cancelled";
 
 /** Where a charge stands today: cancelled, paid, still due, or overdue once its due day has passed. */
@@ -171,6 +186,31 @@ export function chargeState(charge: Pick<ChargeFacts, "dueDate" | "paidAt" | "ca
   if (charge.cancelledAt) return "cancelled";
   if (charge.paidAt) return "paid";
   return today > charge.dueDate ? "overdue" : "due";
+}
+
+/**
+ * True while a charge waits for confirmation: the student pressed "I have
+ * paid", and the office has neither marked the charge as paid nor answered
+ * since then that the money was not received. A cancelled charge waits for
+ * nothing. The charge stays due or overdue underneath: no money is counted
+ * as received before the administrator marks it.
+ */
+export function claimWaits(charge: Pick<ChargeFacts, "paidAt" | "cancelledAt" | "claimedAt" | "claimRefusedAt">): boolean {
+  if (charge.paidAt || charge.cancelledAt || !charge.claimedAt) return false;
+  return !charge.claimRefusedAt || charge.claimRefusedAt < charge.claimedAt;
+}
+
+/** True when the last thing that happened to an unpaid charge is the office's answer "money not received": the student is shown the reason. */
+export function claimRefused(charge: Pick<ChargeFacts, "paidAt" | "cancelledAt" | "claimedAt" | "claimRefusedAt">): boolean {
+  return !charge.paidAt && !charge.cancelledAt && !!charge.claimedAt && !!charge.claimRefusedAt && charge.claimRefusedAt >= charge.claimedAt;
+}
+
+/** Why the student cannot press "I have paid" on this charge now, or null. */
+export function claimProblem(charge: Pick<ChargeFacts, "paidAt" | "cancelledAt" | "claimedAt" | "claimRefusedAt">): string | null {
+  if (charge.cancelledAt) return "This charge was cancelled. There is nothing to pay.";
+  if (charge.paidAt) return "This charge is already marked as paid.";
+  if (claimWaits(charge)) return "You already said that this charge is paid. The office has not answered yet.";
+  return null;
 }
 
 /** How many whole days a charge is overdue; 0 when it is not. */
@@ -210,11 +250,16 @@ export const markInputSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("amount"), amountCents: centsOf("Enter the new amount."), reason: reasonOf("Say why the amount is changed.") }),
   z.object({ action: z.literal("cancel"), reason: reasonOf("Say why the charge is cancelled.") }),
   z.object({ action: z.literal("restore") }),
+  // The answer to a student's "I have paid" when the money did not arrive (FR-PAY-11). The student reads the reason.
+  z.object({ action: z.literal("not-received"), reason: reasonOf("Say why the payment is not confirmed.") }),
 ], { message: "Choose what to do with the charge." });
 export type MarkInput = z.infer<typeof markInputSchema>;
 
 /** What the administrator sends to set the rent of a room type: whole cents a month. */
 export const rentInputSchema = z.object({ rentCents: centsOf("Enter the rent.") });
+
+/** What a student sends with "I have paid": the month of the charge, and nothing else. Whose charge it is comes from the session. */
+export const claimInputSchema = z.object({ month: z.string({ message: "Choose a charge." }).refine(isMonth, "Choose a charge.") });
 
 /** The month for which charges are created. The server also checks that it is one the page offers. */
 export const monthInputSchema = z.object({ month: z.string({ message: "Choose a month." }).refine(isMonth, "Choose a month.") });
@@ -227,9 +272,11 @@ export const monthProblem = (month: Month, now: Date = new Date()): string | nul
  * only be restored. A paid charge is not corrected or cancelled: the "paid"
  * mark is taken back first, so that the log shows each step.
  */
-export function markProblem(charge: Pick<ChargeFacts, "paidAt" | "cancelledAt"> & { amountCents?: number }, action: MarkInput["action"], amountCents?: number): string | null {
+export function markProblem(charge: Pick<ChargeFacts, "paidAt" | "cancelledAt" | "claimedAt" | "claimRefusedAt"> & { amountCents?: number }, action: MarkInput["action"], amountCents?: number): string | null {
   if (action === "restore") return charge.cancelledAt ? null : "This charge is not cancelled.";
   if (charge.cancelledAt) return "This charge is cancelled. Restore it first.";
+  // "Money not received" answers a student's "I have paid": there must be one that waits.
+  if (action === "not-received") return claimWaits(charge) ? null : "No \"I have paid\" of the student waits for an answer on this charge.";
   if (action === "paid" && charge.paidAt) return "This charge is already marked as paid.";
   if (action === "unpaid" && !charge.paidAt) return "This charge is not marked as paid.";
   if ((action === "amount" || action === "cancel") && charge.paidAt) return "This charge is marked as paid. Mark it as not paid first.";
@@ -241,6 +288,8 @@ export const chargeRunLimitProblem = (runsInLastHour: number): string | null =>
   runsInLastHour >= CHARGE_RUNS_PER_HOUR ? `Charges can be created at most ${CHARGE_RUNS_PER_HOUR} times in an hour. Please try again later.` : null;
 export const markLimitProblem = (marksInLastHour: number): string | null =>
   marksInLastHour >= MARKS_PER_HOUR ? `At most ${MARKS_PER_HOUR} charges can be marked in an hour. Please try again later.` : null;
+export const claimLimitProblem = (claimsInLastDay: number): string | null =>
+  claimsInLastDay >= CLAIMS_PER_DAY ? `"I have paid" can be pressed at most ${CLAIMS_PER_DAY} times in 24 hours. Please try again later.` : null;
 export const priceLimitProblem = (changesInLastHour: number): string | null =>
   changesInLastHour >= PRICE_CHANGES_PER_HOUR ? `At most ${PRICE_CHANGES_PER_HOUR} rents and charges can be changed in an hour. Please try again later.` : null;
 
@@ -249,6 +298,9 @@ export const chargeRunDetail = (month: Month, created: number, existing: number,
   `Rent charges for ${month}: ${created} created, ${existing} already there, ${noRent} without a rent for the room type.`;
 export const markDetail = (action: MarkInput["action"], month: Month, amountCents: number): string =>
   `Rent charge for ${month} (${amountCents} cents) marked as ${action === "paid" ? "paid" : "not paid"}.`;
+/** A student's "I have paid", and the office's answer that the money was not received, for the log. The reason is in the charge itself, not in the log. */
+export const claimDetail = (month: Month, amountCents: number): string => `Rent charge for ${month} (${amountCents} cents): the student said it is paid. It waits for confirmation.`;
+export const notReceivedDetail = (month: Month, amountCents: number): string => `Rent charge for ${month} (${amountCents} cents): the office answered that the money was not received.`;
 /** A corrected amount, a cancelled charge or a restored one, for the log. The reason is in the charge itself, not in the log. */
 export function changeDetail(action: "amount" | "cancel" | "restore", month: Month, amountCents: number, newCents?: number): string {
   if (action === "amount") return `Rent charge for ${month}: amount changed from ${amountCents} to ${newCents} cents.`;
@@ -270,13 +322,31 @@ export type ChargeLine = {
   amountReason: string | null;
   /** Why the charge is cancelled; null when it is not. */
   cancelReason: string | null;
+  /** True while the student's "I have paid" waits for the office's answer, and when it was pressed (FR-PAY-10). */
+  waiting: boolean;
+  claimedAt: string | null;
 };
+
+/**
+ * The order of the administrator's list: the charges that wait for
+ * confirmation first, the one that has waited longest on top; then the
+ * others by the name of the student.
+ */
+export function waitingFirst<T extends { id: string; studentName: string; waiting: boolean; claimedAt: string | null }>(lines: readonly T[]): T[] {
+  return [...lines].sort((a, b) => {
+    if (a.waiting !== b.waiting) return a.waiting ? -1 : 1;
+    if (a.waiting) return (a.claimedAt ?? "").localeCompare(b.claimedAt ?? "") || a.id.localeCompare(b.id);
+    return a.studentName.localeCompare(b.studentName) || a.id.localeCompare(b.id);
+  });
+}
 export type PaymentsBoard = {
   month: Month;
   months: Month[];
   today: Day;
   dueDate: Day;
   totals: Totals;
+  /** How many charges of the month wait for confirmation after "I have paid". */
+  waiting: number;
   charges: ChargeLine[];
   /** Students who have a room in the month and no charge yet. */
   withoutCharge: number;
@@ -285,6 +355,11 @@ export type PaymentsBoard = {
   /** The rent of each room type. `id` is that of the room type. `sample` is true while no administrator has set it and the amount is the default one of the settings file. */
   rents: { id: string; roomType: string; cents: number | null; sample: boolean }[];
 };
-/** One of the student's own charges. No ID: a student changes nothing about a charge. */
-export type MyCharge = { month: Month; amountCents: number; dueDate: Day; paidAt: string | null; state: ChargeState; daysOverdue: number };
+/**
+ * One of the student's own charges. No ID: the student names a charge by
+ * its month. `waiting` is true after "I have paid" until the office
+ * answers; `refusedReason` is the office's answer when the money was not
+ * received.
+ */
+export type MyCharge = { month: Month; amountCents: number; dueDate: Day; paidAt: string | null; state: ChargeState; daysOverdue: number; waiting: boolean; claimedAt: string | null; refusedAt: string | null; refusedReason: string | null };
 export type MyRent = { today: Day; charges: MyCharge[] };

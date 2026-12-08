@@ -5,14 +5,17 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
 import { helpFor } from "@/lib/plain-words";
+import { OfficeTimesCard } from "@/components/OfficeTimes";
 import { AppShell, Card, LoadingScreen, PageHeader, btn } from "@/components/ui";
 
 /**
  * Help: the common questions for the reader's own role, and how to reach
  * the dormitory office. Reached from the "?" at the top of every page.
  *
- * Everything here is text from lib/messages: the page asks the server for
- * nothing but who is signed in, and it shows a role only its own questions.
+ * The questions and answers are text from lib/messages, and the page shows
+ * a role only its own questions. For a student the page also asks the
+ * server for one thing: the office times of their dormitory (Group C of
+ * the order of 2026-12-07, item 7).
  * The answers say what the system does and name a button by the text the
  * page itself shows (helpFor in lib/plain-words.ts). The contact details of
  * the office are not entered, and the page says so. The page is shown in
@@ -48,6 +51,9 @@ export default function HelpPage() {
           ))}
         </dl>
       </Card>
+
+      {/* When somebody is in the office: the student's own dormitory, from the server (Group C, item 7). */}
+      {role === "student" && <OfficeTimesCard className="mt-6 sm:p-6" />}
 
       <Card className="mt-6 p-5 sm:p-6">
         <h2 className="text-base font-semibold text-ink">{t("help.contact.title")}</h2>

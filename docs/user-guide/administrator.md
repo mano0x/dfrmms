@@ -25,6 +25,12 @@ reports of every dormitory, the students, the rooms and the staff.
 - Mark a technician or a warden as on leave.
 - Publish and remove notices, set cleaning areas, create the rent charges
   of a month and mark a charge as paid.
+- Set the office times of each dormitory, with a note.
+- Answer a student's "I have paid": mark the charge as paid, or say that
+  the money was not received, with a reason.
+- Confirm a student's request to move out, on the day of moving out or
+  later, or refuse it with a reason.
+- See first the reports a student asked about again.
 - Read the statistics, the requests of students, the neighbour notices, the
   donations and the security events.
 
@@ -47,6 +53,8 @@ The server refuses each of these, whatever a page shows.
   replace it at the first sign-in.
 - Type a visit code for a technician, or start the work of a technician.
 - Move money. "Payments" only records what was paid outside the system.
+- Confirm a request to move out before the day of moving out. Confirming
+  ends the stay and suspends the account at once.
 - Open a page of another role. The administrator is sent back to "Reports
   queue".
 
@@ -78,6 +86,7 @@ The server refuses each of these, whatever a page shows.
 2. Open a report and choose a technician under "Assign to". The number beside a name is how many unfinished jobs that person has.
 3. "Close the report" ends a report. You are asked for a reason, and the student reads it.
 4. "Export list" saves the list as a file without the names of students. Each export is recorded.
+5. A report marked "Asked again" stands first in the list: the student asked again because the promised time has passed. It leaves the front when you answer: a new status, a technician or a message.
 
 ### Students
 
@@ -95,6 +104,7 @@ The server refuses each of these, whatever a page shows.
 
 1. "Notices": press "New notice", fill in the notice and press "Publish notice". The students it is for see it on their first page. A published notice cannot be changed, only removed.
 2. "Cleaning": "Add area" sets an area, its cleaner, the days and the planned time. The page shows today's rounds.
+3. "Office times", on the same page as the notices: choose a dormitory, set the days and times, write a note if needed and press "Save office times". Students see the times on their first page and in "Help".
 
 ### Statistics, payments and the log
 
@@ -103,6 +113,8 @@ The server refuses each of these, whatever a page shows.
 3. "Security events", under "More", is the log of sign-ins, refusals and sensitive actions.
 4. "Neighbour notices" and "Donations", also under "More": review what students sent there.
 5. What students wrote to the office is under "More", then "Requests". Press "Answer" to answer. A request is answered once.
+6. A charge that a student marked with "I have paid" stands first on "Payments". Answer with "Mark as paid", or with "Money not received" and a reason that the student reads.
+7. "Moving out", on the page "Requests": a student who moves out. "Confirm", on the day of moving out or later, ends the stay, frees the bed and suspends the account. "Refuse" needs a reason that the student reads.
 
 ## 5. Test checklist
 
@@ -136,7 +148,11 @@ Nobody has run this checklist by hand yet.
 | 16 | Open "More" and "Security events". | The newest lines: your sign-in, the two refused pages of row 3 and the exports of rows 9 and 13. No line can be changed or removed. | SEC-11, FR-29 | nothing | |
 | 17 | Open "More" and "Users". Do not create an account. | Every account with its role. One button adds a user. | FR-RO-01, FR-CLN-01 | nothing | |
 | 18 | Only on a project without real students: open "Notices", press "New notice", fill in the notice and press "Publish notice". | The question "Publish this notice to: …?" with "A published notice cannot be changed. To correct it, remove it and publish a new one." Then: "The notice is published." | FR-NOT-01 | stays | |
-| 19 | Press the bell at the top. Then press "Sign out" and type `/admin` at the end of the address. | The bell opens "Notifications". After "Sign out": the first page with the sign-in box, both times. | FR-ADM-03, FR-RO-04 | nothing | |
+| 19 | Open "Reports queue" and look at the top of the list. | A report that a student asked about again stands first, with the mark "Asked again". Without such a report the list is in its usual order and no report has the mark. | FR-REP-28 | nothing | |
+| 20 | Open "Notices" and find the box "Office times". Choose a dormitory. Do not press "Save office times": the students of that dormitory would see the times at once. | The seven days, each with "Open" and two times, the field "Note", and under it who saved the times last, or "Not entered yet." | FR-NOT-07 | nothing | |
+| 21 | Open "Payments" and look above the list of charges. | When a student pressed "I have paid": a line that says how many charges wait for confirmation, and those charges first in the list, each with "Money not received". Without such a charge there is no line and no such button. | FR-PAY-11 | nothing | |
+| 22 | Open "More" and "Requests" and find the box "Moving out". Do not press "Confirm": it ends the stay and suspends the account. | "No student has asked to move out.", or the requests that wait, each with "Confirm" and "Refuse". Before the day of moving out the page says from which day the request can be confirmed. | FR-STU-19 | nothing | |
+| 23 | Press the bell at the top. Then press "Sign out" and type `/admin` at the end of the address. | The bell opens "Notifications". After "Sign out": the first page with the sign-in box, both times. | FR-ADM-03, FR-RO-04 | nothing | |
 
 ## 6. Known limits
 
@@ -157,3 +173,9 @@ Nobody has run this checklist by hand yet.
   student who moved out is not made anonymous (FR-33 and FR-34 are not
   built).
 - The contact details of the office are not on the "Help" page yet.
+- A request to move out can be confirmed only on the day of moving out or
+  later. Nothing reminds the office of a request whose day has come.
+- "Waiting for confirmation" means only that the student said "I have
+  paid". The system does not know whether money arrived.
+- No office times are entered. Until the office enters them, students
+  read "Not entered yet".
