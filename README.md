@@ -154,6 +154,11 @@ Both print the project ID they act on. Look at it before you run setup.
 | `npm run reference:dry` | Print what the move from free-text dormitories and rooms to reference data would do | no |
 | `npm run reference:run` | Carry that out: backup file first, then the changes, then a read-back | **yes** |
 | `npm run backup:export` | Copy every table and the accounts (without password hashes) into `backups/<time>/` on this computer; `-- --files` adds the photos. Reads only. The folder holds personal data and is ignored by Git. A restore is not built | no |
+| `npm run details:check` | List which real details of the dormitory are still not entered, and where each is typed (`docs/real-details.md`) | no |
+| `npm run tp:env` | Write `.env.test.local`, the settings of the separate test project (`docs/test-project.md`). Refuses the live project | no |
+| `npm run tp:dev` | Start a second local server on port 3100 that works on the test project | no |
+| `npm run tp:check`, `tp:setup`, `tp:test-users`, `tp:test-api`, `tp:test-cleanup` | The same as the commands without `tp:`, for the test project | the test project only |
+| `npm run tp:backup`, `tp:empty`, `tp:restore` | The try of a restore on the test project (`docs/restore.md`). `tp:empty` removes every row, photo and account **of the test project** | the test project only |
 | `npm run key:set` | Save a new API key in `.env.local` with hidden input | no |
 | `npm run password:set -- <email>` | Set an account's password with hidden input | **yes** |
 | `npm run names:sync-dry`, `names:sync-run` | Align stored name copies with the accounts | run: **yes** |

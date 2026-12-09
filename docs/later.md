@@ -198,8 +198,9 @@ this page was asked about.
 
 From the threat model (`docs/threat-model.md`, section 6), in its order:
 
-- A second factor for staff (SEC-18), a second administrator who approves a
-  new administrator, and a warning for sensitive events.
+- A second factor for staff (SEC-18; built on 2026-12-09 as an option,
+  section 18), a second administrator who approves a new administrator,
+  and a warning for sensitive events.
 - Suspending and reactivating the account of every role (SEC-16, FR-04),
   with a guard for the last administrator. **Built on 2026-12-08 for
   technicians, wardens and cleaners** (Group E, `docs/staff.md`, section
@@ -390,3 +391,49 @@ For all of them:
   search by name.
 - The application form in the threat model (`docs/threat-model.md`).
 - A limit on reading answers per network address.
+
+## 18. Group F of the order of 2026-12-07 (2026-12-09)
+
+The separate test project (item 23):
+
+- Retire the plain command `npm run test:api` (the live project) once the
+  test project works; move the 14 test accounts out of the live project.
+- Server tests in the checks of GitHub, against the test project.
+- A test with 5,000 made-up reports for NFR-01 (speed).
+
+Restore (item 24):
+
+- Save the name of each photo in the export, so that a restored photo
+  keeps its name.
+- A restore that continues after a stop; a restore of chosen tables.
+- E-mail verification, telephone and preferences of an account.
+
+The second step at sign-in (item 26):
+
+- A QR picture of the key (needs a dependency or own code).
+- Forcing the second step for administrators, with a date from which it
+  holds.
+- A step in the in-app manual and in the user guides of staff.
+- New recovery codes without switching off and on.
+- A warning to the person when their second step was switched off.
+- Asking for the password again before the second step is switched on, so
+  that an open, unattended session cannot add somebody else's app. (Today
+  an administrator can switch it off again.)
+
+Retention (item 25):
+
+- The periods confirmed by the dormitory, and then `RETENTION_MODE=on`.
+- A link to the page "Data retention" in the administrator's menu.
+- Rules for the tables that have none: requests to the office, requests
+  to move out, incidents, key events, internal notes about a student.
+- Free text and photos of an anonymised student (they stay as they are).
+- The server refusing the other actions on an anonymised profile (they
+  are only hidden on the page).
+- The retention periods in the privacy notice, once they are confirmed.
+- Old backups that still hold the name of an anonymised student.
+
+Real details (item 27):
+
+- A page for the administrator with the list of `npm run details:check`.
+- Typing the values of the settings file on a page (response hours, the
+  day rent is due, the fee for a key).

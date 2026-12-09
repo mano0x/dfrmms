@@ -144,7 +144,8 @@ describe("the table of requirements and their tests", () => {
     const list = listFor("FR-REP-25", requirements, files);
     expect(list).toContain("FR-REP-25 (Built)");
     expect(list).toContain("unit   report-tracking: FR-REP-25: the page names who reads the messages, and the list is the server's rule");
-    expect(listFor("FR-06", requirements, files)).toContain("No test carries this identifier.");
+    // Changed on purpose on 2026-12-09: the example was FR-06 (a second factor), which was built that day and has tests now.
+    expect(listFor("FR-27", requirements, files)).toContain("No test carries this identifier.");
     expect(listFor("FR-999", requirements, files)).toContain("not in docs/requirements.md");
     // The two groups whose tests carry no identifier are linked by their files, and these files exist.
     for (const names of Object.values(FILES_OF_PREFIX) as string[][]) for (const name of names) expect(existsSync(`tests/unit/${name}.test.ts`), name).toBe(true);

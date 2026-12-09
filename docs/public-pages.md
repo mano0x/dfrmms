@@ -120,6 +120,11 @@ Code that is still missing (each is a piece of work of its own):
 2. Closing a staff account in the application.
 3. Retention: removing or anonymising data of a student who left.
 4. A restore that was tried.
+
+State on 2026-12-09: points 1, 3 and 4 were built on the working branch as
+Group F of the order of 2026-12-07 (`docs/second-step.md`,
+`docs/retention.md`, `docs/restore.md`). They are unit-tested and were not
+tried against a real project; the restore was not tried at all.
 5. A content policy without inline scripts.
 6. Server messages in Lithuanian.
 

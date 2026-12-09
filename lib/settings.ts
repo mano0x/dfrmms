@@ -179,6 +179,30 @@ export const SETTINGS = {
   /** How many keys one warden can hand over, take back or replace in any 60 minutes. Each change is logged. */
   keyChangesPerHour: 120,
 
+  /* ---------------- How long data is kept (Group F of the owner's order, item 25) ---------------- */
+
+  /**
+   * NOT CONFIRMED. After how many months data is removed, or a student who
+   * left is anonymised. Proposed by the developer; no dormitory has confirmed
+   * a period. The rules that use these numbers are in lib/retention.ts.
+   * Nothing is removed while the setting RETENTION_MODE is not "on"
+   * (.env.example): until then the daily job only counts.
+   */
+  retentionMonths: {
+    // Lines of the security event log, from the moment a line was written.
+    securityEvents: 12,
+    // Notifications, from the moment one was sent.
+    notifications: 6,
+    // An application for a room, from its decision.
+    applicationsDecided: 6,
+    // An application for a room that was never decided, from the day it was sent.
+    applicationsUndecided: 12,
+    // A visit registered by a student, from the day of the visit.
+    registeredVisits: 12,
+    // A student who left is anonymised this long after the last day of the last stay.
+    formerStudents: 12,
+  },
+
   /* ---------------- Students and profiles (Phase 3, D63) ---------------- */
 
   /** Students all administrators together can add in any 60 minutes. Far above normal use; it stops a runaway script or a stolen session. */
@@ -212,6 +236,7 @@ export const UNCONFIRMED_SETTINGS: { name: SettingName; needs: string }[] = [
   { name: "rentCentsByRoomType", needs: "The real monthly rent of each room type. The amounts in the file were chosen by the developer." },
   { name: "rentDueDay", needs: "The day of the month on which rent is due." },
   { name: "keyReplacementFeeCents", needs: "What the dormitory charges for a replaced key." },
+  { name: "retentionMonths", needs: "How long the dormitory keeps log lines, notifications, applications for a room and registered visits, and how long after the last stay a student who left is anonymised." },
 ];
 
 /*

@@ -2765,3 +2765,45 @@ The daily job of that night. The Lithuanian text read by a person.
 the pages of each role. Read every changed paragraph of the thesis, above
 all section 3.4.1, section 4.2 and Appendix 3. Decide about the three log
 lines and about Group F.
+
+## 2026-12-09, night: Group F (test project, restore, retention, second step, real details)
+
+**What was asked.** The owner, asked whether to start Group F of the order
+of 2026-12-07 now or after handing in: "Start Group F". The AI had
+recommended to wait until after the hand-in.
+
+**What the AI did.** It built the five items on the working branch. Item
+23: a settings file and commands for a second, separate project, and a
+guard that stops the server tests when the server works on another
+project than the tests. Item 26: a second step at staff sign-in, with the
+account service's own multi-factor sign-in. Item 27: a read-only command
+that lists the details nobody has entered yet. Items 24 (restore) and 25
+(retention, anonymising) were written by **two further AI sessions that
+the first one started**, each with a list of the files it may touch; the
+first session read their code and their reports, ran their unit tests and
+wrote the shared documents. It read the provider's pages about the free
+plan (two projects; a project without activity in the console is paused
+after seven days) and wrote the finding into `docs/limitations.md`.
+
+**What was run.** `npm test`: 1525 of 1525 in 76 files. Linter and type
+check: clean. A build into the folder `.next-test`: clean. Read-only
+against the live project: `npm run appwrite:check` (503 present, 2
+missing) and `npm run details:check` (12 of 15 details open). **No
+server test was run. Nothing was written to any project. The second step,
+the restore and the retention rules were never tried against the real
+service.**
+
+**Choices the AI made.** The second step is optional, not forced. The
+retention periods are a proposal and the rules are switched off until the
+owner gives the periods. The button "Anonymise this student" removes data
+by hand, which the working rules otherwise forbid; it is named as an
+exception for the owner to confirm (D115). The answer of the health
+address was left as it is and a second address was added for the mark of
+the project. Three older unit tests were changed on purpose and are named
+in `docs/dfrmms-progress.md`. The thesis was not changed: it describes
+the published version.
+
+**What the owner must check.** That the test project is a new, empty
+project. The retention periods. The two new columns. Whether the button
+"Anonymise this student" should exist. The Lithuanian words of the new
+pages (a draft).

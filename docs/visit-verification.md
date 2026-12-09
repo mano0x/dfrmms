@@ -210,7 +210,8 @@ no test forces it).
 
 - A technician's stolen session is not covered by the code: whoever holds it
   can type the code the resident says aloud. The second factor for staff
-  (module F2) is the answer to that.
+  (module F2) is the answer to that; it is built since 2026-12-09 as an
+  option (`docs/second-step.md`).
 - The resident must have a device with them to make the code.
 - A resident's page does not update by itself when the technician has typed
   the code; there is a button to check.

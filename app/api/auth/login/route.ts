@@ -9,6 +9,8 @@ import { residenceFor } from "@/lib/server/accommodation";
 import { recordEvent } from "@/lib/server/events";
 import { wardenDormitoryOf } from "@/lib/server/wardens";
 import { MUST_CHANGE_LABEL } from "@/lib/students";
+import { needsSecondStep } from "@/lib/second-step";
+import { setPendingCookie } from "@/lib/server/second-step";
 
 /**
  * Sign in. One box for everybody: the caller sends an e-mail address and a
@@ -81,7 +83,15 @@ export async function POST(request: Request) {
         mustChangePassword: user.labels?.includes(MUST_CHANGE_LABEL) === true,
       },
     });
-  } catch {
+  } catch (err) {
+    // The password was right, and the account has a second step (item 26 of the order of 2026-12-07):
+    // the identity service answers nothing about the account until a code was given. The session waits in
+    // its own cookie; the session cookie is NOT set, the failed attempts are not forgotten, and nothing
+    // about the account is in the answer. app/api/auth/second-step/route.ts finishes or ends the sign-in.
+    if (needsSecondStep(err)) {
+      await setPendingCookie(secret);
+      return ok({ secondStep: true });
+    }
     await endSession();
     return fail(500, "Sign-in could not be completed. Please try again.");
   }

@@ -1,7 +1,18 @@
 /** Shared helpers for the HTTP-level tests (see tests/api/auth.test.ts for how to run them). */
 import { Client, Query, Storage, TablesDB, Users } from "node-appwrite";
+import { sameProjectVerdict } from "../../lib/project-tag";
 
-export const BASE = process.env.TEST_BASE_URL ?? "http://localhost:3000";
+export const BASE = process.env.TEST_BASE_URL || "http://localhost:3000";
+
+// The server and the settings of this run must work on the same Appwrite
+// project; otherwise nothing is run (lib/project-tag.ts). `npm run test:api`
+// checks this once before the run; here it is checked again for a test file
+// that is started directly.
+{
+  const answer = await fetch(`${BASE}/api/health/project`).then((res) => res.json()).catch(() => null);
+  const verdict = sameProjectVerdict(process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID, answer, BASE);
+  if (!verdict.ok) throw new Error(verdict.message);
+}
 const PASSWORD = process.env.TEST_USER_PASSWORD!;
 export const account = (name: string) => `dfrmms.test.${name}@example.com`;
 

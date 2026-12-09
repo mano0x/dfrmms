@@ -204,8 +204,9 @@ Nobody has run this checklist by hand yet.
 
 - The Lithuanian text is a draft. No native speaker has checked it yet.
 - An administrator can do everything in the office part, also create
-  another administrator. There is no second approval and no second factor
-  (SEC-18 is not built).
+  another administrator. There is no second approval. A second step at
+  sign-in (a code from an app) is built since 2026-12-09 and is optional;
+  it is not on the public address yet (SEC-18, `docs/second-step.md`).
 - The account of an administrator cannot be changed or closed inside the
   system, and nobody's role or e-mail address can be changed. The account
   of a technician, a warden or a cleaner can be edited and closed on

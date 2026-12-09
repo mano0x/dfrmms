@@ -6,6 +6,7 @@ import { ApiError, api } from "@/lib/api";
 import { useAuth, type AuthUser } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
 import { firstPageFor, homeOf, isRole } from "@/lib/roles";
+import { cancelSignIn, finishSignIn, type SignInAnswer } from "@/lib/second-step-client";
 import { SETTINGS } from "@/lib/settings";
 import type { MessageKey } from "@/lib/messages/en";
 import { Landing } from "@/components/Landing";
@@ -32,6 +33,10 @@ const refusalKey = (status: number): MessageKey => {
  * page opens that role's first page. The words speak to the student first
  * (FR-UX-02); staff use the same box.
  *
+ * A staff account with a sign-in code from an app (item 26 of the order of
+ * 2026-12-07) is asked for that code in the same box, after the password.
+ * Until the code is right the server has signed nobody in.
+ *
  * Below the box the screen goes on as a landing page (FR-UX-36): how it
  * works, what each role gets, how personal data is treated, and the way to
  * the user manual and the privacy notice (components/Landing.tsx).
@@ -44,6 +49,9 @@ export default function SignInPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // The password was right and the account has a second step: the box asks for the code.
+  const [needCode, setNeedCode] = useState(false);
+  const [code, setCode] = useState("");
 
   // Already signed in: go on to the first page of the role. The server is asked again first, and its answer decides.
   // Every page sends a visitor whose role it does not expect to this screen. With a role remembered from before
@@ -69,16 +77,51 @@ export default function SignInPage() {
     setBusy(true);
     try {
       // The server checks the password and the lockout, reads the role from the account and sets the session cookie.
-      const { user: signedIn } = await api<{ user: AuthUser }>("/api/auth/login", { method: "POST", body: { email, password } });
-      await refresh();
-      // The role comes from the server. An answer without a role we know opens nothing.
-      router.push(signedIn.mustChangePassword ? "/change-password" : isRole(signedIn.role) ? homeOf(signedIn.role) : "/");
+      const answer = await api<SignInAnswer>("/api/auth/login", { method: "POST", body: { email, password } });
+      if (answer.secondStep) {
+        // Nobody is signed in yet. The password is not kept on the page while the code is typed.
+        setPassword("");
+        setCode("");
+        setNeedCode(true);
+        return;
+      }
+      await open(answer.user);
     } catch (err) {
       if (err instanceof ApiError) setError(locale === "en" ? err.message : t(refusalKey(err.status)));
       else setError(t("signin.error.other"));
     } finally {
       setBusy(false);
     }
+  };
+
+  /** After the server signed the person in: read who it is and open the first page of the role. */
+  const open = async (signedIn: AuthUser) => {
+    await refresh();
+    // The role comes from the server. An answer without a role we know opens nothing.
+    router.push(signedIn.mustChangePassword ? "/change-password" : isRole(signedIn.role) ? homeOf(signedIn.role) : "/");
+  };
+
+  /** The second half of the sign-in: the code of the app, or a recovery code. The server checks it and only then signs in. */
+  const sendCode = async () => {
+    setError("");
+    setBusy(true);
+    try {
+      await open((await finishSignIn(code)).user);
+    } catch (err) {
+      setCode("");
+      if (err instanceof ApiError) setError(locale === "en" ? err.message : t(err.status === 429 ? "signin.error.locked" : err.status === 400 || err.status === 401 ? "signin.code.error.wrong" : "signin.error.other"));
+      else setError(t("signin.error.other"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** "Back to the password": the waiting sign-in is ended on the server. */
+  const backToPassword = () => {
+    setNeedCode(false);
+    setCode("");
+    setError("");
+    void cancelSignIn().catch(() => {});
   };
 
   if (loading || (user && role)) return <LoadingScreen label={t("shell.checkingSession")} />;
@@ -126,6 +169,33 @@ export default function SignInPage() {
             <LanguageSwitch />
           </div>
 
+          {needCode ? (
+            <>
+              <h2 className="text-2xl font-bold tracking-tight text-ink">{t("signin.code.title")}</h2>
+              <p className="mt-2 text-sm text-ink-2">{t("signin.code.lead")}</p>
+              <form
+                className="mt-6 space-y-5"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendCode();
+                }}
+              >
+                <Field label={t("signin.code.label")} htmlFor="signin-code" hint={t("signin.code.hint")}>
+                  <input id="signin-code" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={80} value={code} onChange={(e) => setCode(e.target.value)} className={inputCls} />
+                </Field>
+
+                {error && <Alert tone="error">{error}</Alert>}
+
+                <button type="submit" disabled={busy || !code.trim()} className={cx(btn.primary, "w-full py-3")}>
+                  {busy ? <Spinner /> : t("signin.code.button")}
+                </button>
+                <button type="button" disabled={busy} onClick={backToPassword} className={cx(btn.secondary, "w-full")}>
+                  {t("signin.code.back")}
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
           <h2 className="text-2xl font-bold tracking-tight text-ink">{t("signin.title")}</h2>
           <p className="mt-2 text-sm text-muted">{t("signin.staff")}</p>
 
@@ -168,6 +238,8 @@ export default function SignInPage() {
               </Link>
             </div>
           </form>
+            </>
+          )}
 
           <p className="mt-6 flex items-center gap-2 text-xs text-muted">
             <Icon.Shield width={14} height={14} />

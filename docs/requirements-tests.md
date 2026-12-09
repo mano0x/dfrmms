@@ -15,19 +15,19 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 ## 1. In numbers
 
-- Requirements with a number: **292**. A test carries the identifier of **245** of them; **47** have no test with their identifier.
-- Tests: **2190**. Unit tests: 1388 in 71 files, 1258 with an identifier in the title. Server tests: 802 in 44 files, 670 with an identifier.
+- Requirements with a number: **297**. A test carries the identifier of **253** of them; **44** have no test with their identifier.
+- Tests: **2354**. Unit tests: 1525 in 76 files, 1395 with an identifier in the title. Server tests: 829 in 46 files, 697 with an identifier.
 - 7 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
-| Built | 255 | 236 | 19 |
+| Built | 263 | 244 | 19 |
 | Partly | 12 | 6 | 6 |
-| To build | 20 | 0 | 20 |
+| To build | 17 | 0 | 17 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
-| **All** | **292** | **245** | **47** |
+| **All** | **297** | **253** | **44** |
 
 Built requirements without a test of their identifier (19): FR-01, FR-02, FR-03, FR-07, FR-15, FR-16, FR-19, FR-24, FR-30, FR-31, FR-UX-11, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
@@ -44,7 +44,7 @@ full text and the note on its state are in that file.
 | FR-03 | Administrator creates an account with a role and profile | Built | 0 | 0 | – |
 | FR-04 | Administrator edits a profile, deactivates or reactivates an account, triggers a password reset | Partly | 0 | 0 | – |
 | FR-05 | User changes own password; a starting password must be changed at first sign-in | To build | 0 | 0 | – |
-| FR-06 | Second factor for administrator and technician accounts | To build | 0 | 0 | – |
+| FR-06 | Second step at sign-in for staff accounts (administrator, technician, warden, cleaner): after the password, a … | Built | 6 | 5 | second-step (6 unit, 5 server) |
 | FR-07 | Resident submits a fault: title, category, classification, description, optional photo | Built | 0 | 0 | – |
 | FR-08 | Resident chooses the location: own room or a shared area | Built | 6 | 2 | fault-location (6 unit, 2 server) |
 | FR-09 | Resident edits own report while it is open, unassigned and not triaged | Built | 0 | 1 | fault-location (1 server) |
@@ -67,11 +67,11 @@ full text and the note on its state are in that file.
 | FR-26 | In-app notifications for fault events | Built | 12 | 16 | report-notifications (12 unit, 9 server); confirmation (3 server); fault-location (2 server); visits (2 server) |
 | FR-27 | E-mail for selected events | To build | 0 | 0 | – |
 | FR-28 | Daily check of reports past their target | Partly | 1 | 7 | platform (1 unit); abuse-limits (1 server); confirmation (2 server); jobs (3 server); visits (1 server) |
-| FR-29 | Security event log | Built | 6 | 11 | platform (6 unit); events (7 server); jobs (2 server); limits (2 server) |
+| FR-29 | Security event log | Built | 6 | 12 | platform (6 unit); events (7 server); jobs (2 server); limits (2 server); retention (1 server) |
 | FR-30 | Confidential neighbour notices | Built | 0 | 0 | – |
 | FR-31 | Free-item sharing | Built | 0 | 0 | – |
 | FR-32 | Privacy notice | To build | 0 | 0 | – |
-| FR-33 | Anonymise a departed resident and keep the fault history | To build | 0 | 0 | – |
+| FR-33 | Anonymise a departed resident and keep the fault history | Built | 3 | 0 | retention (3 unit) |
 | FR-34 | Remove old photos and closed reports after a set period | To build | 0 | 0 | – |
 | FR-24.1 | An administrator manages dormitories: name, address, coordinates, active | Built | 2 | 5 | accommodation (2 unit, 5 server) |
 | FR-24.2 | Room types are data an administrator manages | Built | 1 | 1 | accommodation (1 unit, 1 server) |
@@ -131,6 +131,7 @@ full text and the note on its state are in that file.
 | FR-RO-05 | Each role sees only its own tabs; a tab exists only for a page that exists | Built | 6 | 0 | roles (6 unit) |
 | FR-RO-06 | Until Phase 5 a warden can sign in, see their first page, their own notifications, their own access log and … | Built | 4 | 3 | roles (4 unit, 3 server) |
 | FR-SET-01 | The values the dormitory may want to change are in one settings file; a value no dormitory has confirmed is … | Built | 10 | 0 | settings (10 unit) |
+| FR-SET-02 | One command lists which real details of the dormitory are still not entered (address, office times and duty … | Built | 8 | 0 | details (8 unit) |
 | FR-SEED-01 | Demo data is created only by a separate seed script, with made-up people, that writes nothing unless the … | Built | 10 | 0 | seed (10 unit) |
 | FR-BED-01 | Every room has one bed for each place, lettered A, B, C and so on, made by the server and never typed in; a … | Built | 9 | 3 | beds (9 unit, 3 server) |
 | FR-BED-02 | A bed is free, occupied or blocked, worked out from the stays and today's date, never stored; a resident is … | Built | 5 | 0 | beds (5 unit) |
@@ -302,12 +303,15 @@ full text and the note on its state are in that file.
 | FR-APP-04 | An administrator sees all applications on the page "Applications", the ones that wait first and the one that … | Built | 4 | 1 | applications-pages (2 unit); applications (2 unit, 1 server) |
 | FR-APP-05 | An administrator accepts an application (a note is optional) or rejects it (a reason of 3 to 500 characters … | Built | 5 | 3 | applications-pages (3 unit); applications (2 unit, 3 server) |
 | FR-APP-06 | Sending and deciding are written to the security event log in the same transaction as the change, without the … | Built | 3 | 1 | applications-pages (2 unit); applications (1 unit, 1 server) |
+| FR-RET-01 | The retention rules and their periods are in one place: lines of the security event log 12 months, … | Built | 10 | 0 | retention (10 unit) |
+| FR-RET-02 | The daily job applies the rules only when the setting RETENTION_MODE is exactly "on". Empty or any other word … | Built | 17 | 1 | retention (17 unit, 1 server) |
+| FR-RET-03 | An administrator sees on the page "Data retention" (/admin/retention) the words "proposed, not confirmed", … | Built | 7 | 2 | retention (7 unit, 2 server) |
 | SEC-01 | Authentication by e-mail and password; no passwords stored by the application; one message for unknown … | Built | 0 | 0 | – |
 | SEC-02 | Brute-force protection that an attacker cannot turn against the account owner; a limit per network address | Partly | 0 | 0 | – |
 | SEC-03 | Session secret only in an httpOnly, Secure, SameSite=Strict cookie; revoked at sign-out | Built | 0 | 0 | – |
-| SEC-04 | Identity, role and object checks on the server for every route | Built | 12 | 36 | platform (2 unit); reports-queue (1 unit); session-rules (8 unit); threat-model (1 unit); abuse-limits (1 server); admin-today (2 server); beds (4 server); fault-location (4 server); jobs (3 server); report-list (4 server); roles (3 server); students (11 server); visits (4 server) |
+| SEC-04 | Identity, role and object checks on the server for every route | Built | 12 | 38 | platform (2 unit); reports-queue (1 unit); session-rules (8 unit); threat-model (1 unit); abuse-limits (1 server); admin-today (2 server); beds (4 server); fault-location (4 server); jobs (3 server); report-list (4 server); retention (2 server); roles (3 server); students (11 server); visits (4 server) |
 | SEC-05 | Tables and buckets grant the browser nothing | Built | 0 | 1 | abuse-limits (1 server) |
-| SEC-06 | Requests that change data must come from this site's origin | Built | 0 | 7 | accommodation (1 server); confirmation (1 server); roles (1 server); students (2 server); visits (2 server) |
+| SEC-06 | Requests that change data must come from this site's origin | Built | 0 | 8 | accommodation (1 server); confirmation (1 server); retention (1 server); roles (1 server); students (2 server); visits (2 server) |
 | SEC-07 | Schema validation and size limits on the server | Built | 9 | 19 | beds (1 unit, 2 server); reports-queue (2 unit); students (3 unit, 7 server); visit (3 unit); admin-today (1 server); confirmation (1 server); events (1 server); fault-location (1 server); report-form (1 server); report-list (2 server); roles (1 server); visits (2 server) |
 | SEC-08 | Uploads checked by content, size-limited, private, served through an authorised route, metadata removed on … | Built | 11 | 7 | abuse-limits (11 unit, 7 server) |
 | SEC-09 | Security headers; a content policy without inline scripts | Partly | 0 | 0 | – |
@@ -318,8 +322,8 @@ full text and the note on its state are in that file.
 | SEC-14 | Generic error messages; no internal detail leaves the server | Built | 1 | 0 | session-rules (1 unit) |
 | SEC-15 | Secrets only in server settings; dependency audit and secret scan in CI | Built | 5 | 0 | platform (3 unit); threat-model (1 unit); user-guides (1 unit) |
 | SEC-16 | A deactivated account cannot sign in and loses its sessions; starting passwords must be changed | Built | 0 | 1 | students (1 server) |
-| SEC-17 | Minimal personal data in responses; privacy notice; retention and erasure; processing in the EU | Partly | 7 | 3 | profile-page (1 unit); public-pages (5 unit); report-notifications (1 unit, 1 server); admin-today (1 server); report-list (1 server) |
-| SEC-18 | Second factor for staff | To build | 0 | 0 | – |
+| SEC-17 | Minimal personal data in responses; privacy notice; retention and erasure; processing in the EU | Partly | 28 | 11 | profile-page (1 unit); public-pages (5 unit); report-notifications (1 unit, 1 server); retention (21 unit, 8 server); admin-today (1 server); report-list (1 server) |
+| SEC-18 | Second factor for staff | Built | 15 | 7 | second-step (15 unit, 7 server) |
 | SEC-19 | Sensitive fields are encrypted with authenticated encryption, bound to their record; keys can be replaced … | Built | 8 | 2 | platform (8 unit); students (2 server) |
 | NFR-01 | A page of 25 rows is answered within 1 second at the 95th percentile with 5,000 reports stored | Not verified | 0 | 0 | – |
 | NFR-02 | A first-time resident submits a report in under 2 minutes | Not verified | 0 | 0 | – |
@@ -328,9 +332,10 @@ full text and the note on its state are in that file.
 | NFR-05 | A change and its history are atomic; of simultaneous reservations exactly one succeeds | Built | 0 | 0 | – |
 | NFR-06 | Rules in pure modules with unit tests; lint, type-check and tests pass in CI | Built | 14 | 0 | requirements-tests (8 unit); threat-model (6 unit) |
 | NFR-07 | Lists are paged and filtered on the server | Built | 8 | 5 | maintenance (1 unit); platform (4 unit); reports-queue (3 unit); events (1 server); report-list (4 server) |
-| NFR-08 | Data can be exported and restored with a documented script | Partly | 5 | 0 | backup (5 unit) |
-| NFR-09 | Interface in English, Lithuanian as an option | Partly | 12 | 0 | locale (2 unit); plain-words (4 unit); platform (3 unit); reports-queue (3 unit) |
+| NFR-08 | Data can be exported and restored with a documented script | Partly | 39 | 0 | backup (5 unit); restore (34 unit) |
+| NFR-09 | Interface in English, Lithuanian as an option | Partly | 13 | 0 | locale (2 unit); plain-words (4 unit); platform (3 unit); reports-queue (3 unit); second-step (1 unit) |
 | NFR-10 | A report that cannot be read from the database is answered "try again" (503), not "not found". Only a report … | Built | 2 | 1 | queue-extras (2 unit, 1 server) |
+| NFR-11 | The server tests can run against a separate test project, and they refuse to run when the server and the … | Built | 15 | 0 | test-project (15 unit) |
 
 ## 3. Groups that have a prefix only
 

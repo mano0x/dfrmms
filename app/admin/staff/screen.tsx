@@ -11,6 +11,7 @@ import { STAFF_JOBS_SHOWN, TRADE_VALUES, canHaveLeave, isOnLeave, staffSummary }
 import { editStaff, fetchStaffList, reassignStaffWork, setStaffClosed, setStaffLeave, type StaffList, type StaffPerson } from "@/lib/staff-client";
 import { useWide } from "@/lib/useWide";
 import { ConfirmAsk } from "@/components/ConfirmAsk";
+import { StaffSecondStep } from "@/components/StaffSecondStep";
 import { Alert, AppShell, Card, Field, Icon, LoadingScreen, PageHeader, Spinner, btn, cx, inputCls, selectCls } from "@/components/ui";
 
 type Note = { tone: "success" | "error"; text: string } | null;
@@ -149,6 +150,9 @@ export default function StaffScreen() {
           <div className={fact}><dt className="text-ink-2">{t("staff.row.account")}</dt><dd className="text-right font-medium text-ink">{closed ? t("staff.account.closed", { date: momentLabel(p.closedAt, dates) }) : t("staff.account.open")}</dd></div>
           {closed && p.closedReason && <div className={fact}><dt className="text-ink-2">{t("staff.row.reason")}</dt><dd className="min-w-0 break-words text-right font-medium text-ink">{p.closedReason}</dd></div>}
         </dl>
+
+        {/* Item 26 of the order of 2026-12-07: the sign-in code of this person, and switching it off after a lost phone. */}
+        <StaffSecondStep key={p.id} staffId={p.id} name={p.name} />
 
         <h3 className="mt-4 text-sm font-semibold text-ink">{t("staff.work")}</h3>
         {p.role === "cleaner" ? (

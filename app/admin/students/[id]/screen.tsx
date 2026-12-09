@@ -3,12 +3,15 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
+import { api } from "@/lib/api";
 import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
 import { errorMessage } from "@/lib/reports";
+import { ANONYMISE_REASON_MAX, ANONYMISE_REASON_MIN, type AnonymiseState } from "@/lib/retention";
 import { fetchAccommodation, type Accommodation } from "@/lib/rooms";
 import { STUDENT_MESSAGE_MAX, STUDENT_MESSAGE_MIN, changedFields, dayLabel, studentEditSchema, type EmergencyContact } from "@/lib/students";
 import { editStudent, fetchStudent, messageStudent, moveStudent, saveNote, setStartingPassword, showContact, suspendStudent, type StudentDetails } from "@/lib/students-client";
+import { ConfirmAsk } from "@/components/ConfirmAsk";
 import { Alert, AppShell, Card, Field, LoadingScreen, Spinner, StatusBadge, btn, categoryLabel, cx, inputCls, selectCls } from "@/components/ui";
 
 type Panel = "message" | "edit" | "move" | "password" | "suspend" | null;
@@ -42,6 +45,12 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
  * (fast mode, section 2): the student reads it under Notifications, and it
  * is kept here as an internal note. "Send password reset" is a new starting
  * password typed here, because no e-mail is sent (decision D54).
+ *
+ * "Anonymise" (Group F of the order of 2026-12-07, item 25) is for a
+ * student who has left: the server says whether it is possible and why
+ * not; a reason is required and the page asks first, because it cannot be
+ * undone. An anonymised student is shown as "Former resident", with what is
+ * kept and without any action (lib/retention.ts).
  */
 export default function StudentScreen() {
   const { user, role, loading, signOut } = useAuth();
@@ -64,6 +73,9 @@ export default function StudentScreen() {
   const [rooms, setRooms] = useState<Accommodation | null>(null);
   const [target, setTarget] = useState(""); // "<room ID>|<bed ID>"
   const [details, setDetails] = useState({ name: "", studentNumber: "", university: "" });
+  const [anon, setAnon] = useState<AnonymiseState | null>(null);
+  const [anonAsking, setAnonAsking] = useState(false);
+  const [anonReason, setAnonReason] = useState("");
 
   useEffect(() => {
     if (!loading && (!user || role !== "admin")) router.push("/");
@@ -73,6 +85,31 @@ export default function StudentScreen() {
   useEffect(() => {
     if (user && role === "admin") load();
   }, [user, role, load]);
+
+  /** Whether this student can be anonymised, already is, or why not. Without an answer the box is not shown. */
+  const loadAnon = useCallback(() => api<AnonymiseState>(`/api/students/${encodeURIComponent(id)}/anonymise`).then(setAnon).catch(() => setAnon(null)), [id]);
+  useEffect(() => {
+    if (user && role === "admin") loadAnon();
+  }, [user, role, loadAnon]);
+
+  /** Anonymise this student, after the question. The server checks the role, the reason and the rules again. */
+  const anonymise = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      await api(`/api/students/${encodeURIComponent(id)}/anonymise`, { method: "POST", body: { reason: anonReason.trim() } });
+      setAnonAsking(false);
+      setAnonReason("");
+      setContact(null);
+      setPanel(null);
+      await Promise.all([load(), loadAnon()]);
+      setNote({ tone: "success", text: t("retention.anonymise.done") });
+    } catch (err) {
+      setNote({ tone: "error", text: errorMessage(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   /** Run one change, read the student again, and say what happened. */
   const act = async (work: () => Promise<unknown>, done: string, after?: () => void) => {
@@ -106,6 +143,49 @@ export default function StudentScreen() {
   );
   if (missing) return shell(<><Link href="/admin/students" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">{t("students.back")}</Link><div className="mt-4"><Alert tone="error">{t("student.notFound")}</Alert></div></>);
   if (!data) return <LoadingScreen label={t("student.loading")} />;
+
+  // An anonymised student: no name, no contact, no sign-in account. The page says what was removed and what is kept, and offers no action.
+  if (anon?.state === "done") {
+    return shell(
+      <>
+        <nav aria-label="Breadcrumb" className="text-sm text-ink-2">
+          <Link href="/admin/students" className="inline-flex min-h-11 items-center underline underline-offset-4">{t("students.title")}</Link>
+          <span className="mx-1.5 text-muted">/</span>
+          <span className="font-medium text-ink">{t("retention.former.name")}</span>
+        </nav>
+        {note && <div className="mt-3"><Alert tone={note.tone}>{note.text}</Alert></div>}
+        <Card className="mt-3 p-5">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">{t("retention.former.name")}</h1>
+          <p className="text-sm text-ink-2">{t("retention.former.kind")}</p>
+          <p className="mt-3 text-sm font-medium text-ink">{t("retention.anonymise.doneOn", { date: dayLabel(anon.at, dates) })}</p>
+          <p className="mt-1 max-w-3xl text-sm text-ink-2">{t("retention.anonymise.gone")}</p>
+          <p className="mt-3 max-w-3xl text-sm text-ink-2">{t("retention.anonymise.kept")}</p>
+          <p className="mt-1 max-w-3xl text-sm text-muted">{t("retention.anonymise.limit")}</p>
+          <h2 className="mt-4 text-base font-semibold text-ink">{t("student.reports")}</h2>
+          <ul className="mt-2 flex flex-wrap gap-1.5 text-sm">
+            <li className="rounded-lg border border-line px-2.5 py-1">{t("student.reports.total", { count: data.reportCounts.total })}</li>
+            <li className="rounded-lg border border-line px-2.5 py-1">{t("student.reports.inProgress", { count: data.reportCounts.inProgress })}</li>
+            <li className="rounded-lg border border-line px-2.5 py-1">{t("student.reports.resolved", { count: data.reportCounts.resolved })}</li>
+            <li className="rounded-lg border border-line px-2.5 py-1">{t("student.reports.closed", { count: data.reportCounts.closed })}</li>
+          </ul>
+          <Link href="/admin/retention" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">{t("retention.anonymise.rules")}</Link>
+        </Card>
+        {data.notes.length > 0 && (
+          <Card className="mt-5 p-5">
+            <h2 className="text-base font-semibold text-ink">{t("student.notes")}</h2>
+            <ul className="mt-3 space-y-3">
+              {data.notes.map((item) => (
+                <li key={item.id} className="rounded-lg bg-surface-2 p-3">
+                  <p className="whitespace-pre-wrap break-words text-sm text-ink">{item.text}</p>
+                  <p className="mt-1 text-xs text-muted">{item.authorName} · {dayLabel(item.createdAt, dates)}</p>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </>,
+    );
+  }
 
   const { student, stay, visit } = data;
   const initials = student.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join("");
@@ -424,6 +504,39 @@ export default function StudentScreen() {
             {student.mustChangePassword && <p className="mt-2 text-sm font-medium text-ink">{t("student.mustChange")}</p>}
             {student.suspendedReason && <p className="mt-2 break-words text-sm text-ink-2">{t("student.suspendedBecause", { reason: student.suspendedReason })}</p>}
           </Card>
+
+          {/* A student who has left can be anonymised. The server decides whether it is possible and says why not. */}
+          {anon && (
+            <Card className="p-5">
+              <h2 className="text-base font-semibold text-ink">{t("retention.anonymise.title")}</h2>
+              <p className="mt-1 text-sm text-ink-2">{t("retention.anonymise.body")}</p>
+              <p className="mt-2 text-sm text-ink-2">{t("retention.anonymise.kept")}</p>
+              <p className="mt-2 text-sm text-muted">{t("retention.anonymise.limit")}</p>
+              {anon.state === "blocked" ? (
+                <p className="mt-3 text-sm font-medium text-ink">{t("retention.anonymise.blocked")} <span className="font-normal text-ink-2">{anon.problem}</span></p>
+              ) : !anonAsking ? (
+                <button type="button" className={cx(btn.secondary, "mt-3 w-full border-2 border-ink font-semibold text-ink")} disabled={busy} onClick={() => { setAnonAsking(true); setNote(null); }}>{t("retention.anonymise.open")}</button>
+              ) : (
+                <ConfirmAsk
+                  id="anonymise-confirm"
+                  question={t("retention.anonymise.confirm", { name: student.name })}
+                  note={t("retention.anonymise.confirm.note")}
+                  yes={t("retention.anonymise.yes")}
+                  busy={busy}
+                  disabled={anonReason.trim().length < ANONYMISE_REASON_MIN}
+                  onYes={anonymise}
+                  onNo={() => { setAnonAsking(false); setAnonReason(""); }}
+                >
+                  <div className="mt-3">
+                    <Field label={t("retention.anonymise.reason")} required htmlFor="anonymise-reason" hint={t("retention.anonymise.reason.hint", { min: ANONYMISE_REASON_MIN })}>
+                      <input id="anonymise-reason" autoFocus value={anonReason} onChange={(e) => setAnonReason(e.target.value)} maxLength={ANONYMISE_REASON_MAX} autoComplete="off" className={inputCls} />
+                    </Field>
+                  </div>
+                </ConfirmAsk>
+              )}
+              <Link href="/admin/retention" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">{t("retention.anonymise.rules")}</Link>
+            </Card>
+          )}
         </div>
       </div>
     </>,

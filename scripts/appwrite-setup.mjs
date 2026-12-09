@@ -121,6 +121,10 @@ const TABLES = [
       date("suspendedAt"),
       text("suspendedById", 36),
       text("suspendedReason", 200),
+      // Group F, item 25 (lib/retention.ts): since when the profile of a student who left is anonymised, and who did
+      // it: the account ID of an administrator, or "retention-job" for the daily job.
+      date("anonymisedAt"),
+      text("anonymisedById", 36),
       date("createdAt"),
     ],
     indexes: [

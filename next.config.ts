@@ -40,7 +40,15 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
 
+/**
+ * The local server for tests (`npm run tp:dev`) builds into its own folder,
+ * so that it can run beside the usual one. Only that one other name is
+ * accepted; anything else means the usual folder.
+ */
+const distDir = process.env.DFRMMS_DIST_DIR === ".next-test" ? ".next-test" : ".next";
+
 const nextConfig: NextConfig = {
+  distDir,
   // Do not advertise the framework in responses.
   poweredByHeader: false,
   async headers() {

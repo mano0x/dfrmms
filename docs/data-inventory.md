@@ -85,6 +85,7 @@ All data in the project is made up, except as listed here.
 | `fault_reports.completionPhotoId` (Group E; added on 2026-12-08) | **A photo the technician of the job took of the repaired place.** It can show a student's room, and by accident a person or a document. Written anew from its pixels like every upload. One for a report; a replaced one is removed by the daily job | To show that and how the fault was repaired | The people who may see the report: the student who sent it, administrators, the warden of the dormitory, the technician of the job |
 | `users.trades` (Group E; added on 2026-12-08; empty on every existing profile) | The kinds of fault a technician repairs. Empty: every kind | So that "Assign to" offers the right technicians | Administrators |
 | `users.suspendedAt`, `suspendedById`, `suspendedReason` for staff (Group E; the columns existed for students) | Since when the account of a technician, a warden or a cleaner is closed, the account ID of the administrator who closed it, and **the reason that administrator typed** (free text about a member of staff, 3 to 200 characters) | So that a person who left cannot sign in, and the office knows why | Administrators, on the Staff page. The reason is also in the log entry of the closing |
+| `users.anonymisedAt`, `users.anonymisedById` (Group F of the order of 2026-12-07, item 25; written into the set-up script on 2026-12-09, **not in the database yet**) | Since when the profile of a student who left is anonymised, and who did it: the account ID of an administrator, or the word "retention-job" for the daily job. The profile then holds no name, no e-mail address of a person, no telephone number, no emergency contact, no student ID and no university | To know that a profile is anonymised and must not be shown or used as a person | Administrators |
 | `office_notices.draft`, `editedAt`, `editedById`, `notifiedAt` (Group E; added on 2026-12-08) | Whether a notice is a draft; when and by which administrator it was last edited; when it was sent as a notification. No student | Drafts, edits and sending once | Administrators. Students get a notice without any of these |
 | `notifications`, a notice of the office sent as a notification (Group E) | For each student with a room in the dormitory of the notice: the title and the first 300 characters of the notice. No name, unless the administrator wrote one into the notice | So that students learn of a notice without opening the report page | The student who got it |
 | `dormitories.dutyPhone`, `dutyPhoneSetAt`, `dutyPhoneSetById` (Group E; added on 2026-12-08; empty) | **A duty telephone number for emergencies, shown to everybody without signing in** on `/emergency` and `/poster`; when and by which administrator it was set. Meant to be the number of a desk or a duty phone; nothing stops an administrator from entering a person's own number | So that a person in the building finds whom to call | **The number: everybody.** When and by whom it was set: administrators. The log entry names the dormitory, never the number |
@@ -185,7 +186,10 @@ here before they are built.
 
 ## Open points
 
-- Retention periods and the erasure of a departed resident: module F1.
+- Retention periods and the erasure of a departed resident: built on
+  2026-12-09 as Group F, item 25 (`docs/retention.md`). The periods are a
+  proposal that no dormitory confirmed, and the rules are switched off:
+  nothing is deleted automatically yet.
 - "Who looked at my data" exists since A3 for one kind of lookup (the sender of a notice); C2 and C3 add theirs. Phase 3 of the upgrade adds the look at a resident's telephone and emergency contact.
 - How long staff notes, telephone numbers and emergency contacts are kept after a resident has left: not decided.
 - Staff notes are free text. Nothing stops an administrator from writing sensitive facts about a person there; the page should say what belongs in a note.

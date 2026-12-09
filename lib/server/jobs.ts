@@ -14,12 +14,15 @@
  * more". Running it twice, or not at all for a day, changes nothing that
  * matters.
  *
- * This is the only place in the application that deletes rows, and it only
- * deletes rows that carry no information: locks that were left behind, and
- * visit codes that expired more than a day ago (a keyed hash nobody can use
- * any more). It is also the only place that deletes files: photos that were
- * uploaded more than a day ago and never attached to a report or an item.
- * What it did is written to the security event log.
+ * This file deletes only rows that carry no information: locks that were
+ * left behind, and visit codes that expired more than a day ago (a keyed
+ * hash nobody can use any more). It is also the only place that deletes
+ * files: photos that were uploaded more than a day ago and never attached
+ * to a report or an item. What it did is written to the security event log.
+ *
+ * The retention rules run last (Group F, item 25; lib/server/retention.ts).
+ * That file is the only other place that deletes rows. It removes nothing
+ * unless the setting RETENTION_MODE is "on"; by default it only counts.
  */
 import { timingSafeEqual } from "node:crypto";
 import { Query } from "node-appwrite";
@@ -27,6 +30,7 @@ import { adminServices } from "../appwrite/server";
 import { DATABASE_ID, FREE_PHOTO_BUCKET_ID, PHOTO_BUCKET_ID, TABLES } from "../appwrite/config";
 import { recordEvent } from "./events";
 import { closeUnanswered, photoIsAttached } from "./reports";
+import { runRetention } from "./retention";
 import { listingPhotoIsAttached } from "./sharing";
 import { removeUnattachedUploads } from "./uploads";
 
@@ -82,5 +86,8 @@ export async function runDailyJob(now: Date = new Date()): Promise<DailyResult> 
     type: "job-run", outcome: "ok", targetType: "daily-job",
     detail: `Leftover locks removed: ${result.limitLocksRemoved} for limits, ${result.allocationLocksRemoved} for room allocation. Unanswered reports closed: ${result.reportsClosed}. Expired visit codes removed: ${result.visitCodesRemoved}. Unattached photos removed: ${result.faultPhotosRemoved} of faults, ${result.freePhotosRemoved} of free items.`,
   });
+  // The retention rules come last and write their own line to the log. Nothing is removed unless RETENTION_MODE is "on".
+  // A failure there is not a failure of the tasks above, so it is noted and the job still reports what it did.
+  await runRetention(now).catch((err) => console.error("The retention rules could not be run:", (err as { type?: string })?.type ?? "unknown error"));
   return result;
 }

@@ -55,3 +55,6 @@ backups/
 
 # Local tool settings
 .claude/
+
+# the local server for tests builds here (npm run tp:dev)
+/.next-test/

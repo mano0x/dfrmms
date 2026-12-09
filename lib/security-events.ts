@@ -25,9 +25,12 @@ export const SECURITY_EVENT_TYPES = [
   "guest-registered", "guest-answered", "guest-decided", "guest-checked", "key-changed", "key-fee-marked", "incident-recorded", "incident-replied",
   "work-reassigned", "duty-phone-set", "office-notice-changed",
   "room-application-sent", "room-application-decided",
+  "second-step-on", "second-step-off", "second-step-reset", "second-step-failed",
   "allocation-created", "allocation-changed", "reference-data-changed",
   "visit-code-void", "room-entered", "emergency-entry-authorised",
   "job-run",
+  // Group F, item 25 (lib/retention.ts).
+  "retention-run", "account-anonymised",
 ] as const;
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
 
@@ -39,6 +42,10 @@ export const SECURITY_EVENT_LABEL: Record<SecurityEventType, string> = {
   "sign-in-failed": "Sign-in failed",
   "sign-in-locked": "Sign-in blocked after repeated failures",
   "sign-out": "Signed out",
+  "second-step-on": "Sign-in code from an app switched on by the person",
+  "second-step-off": "Sign-in code from an app switched off by the person",
+  "second-step-reset": "Sign-in code of a staff member switched off by an administrator",
+  "second-step-failed": "Wrong sign-in code",
   "account-created": "Account created",
   "account-changed": "Name, student ID or university of a student corrected",
   "account-suspended": "Account suspended",
@@ -85,6 +92,8 @@ export const SECURITY_EVENT_LABEL: Record<SecurityEventType, string> = {
   "room-entered": "Room entered without the resident",
   "emergency-entry-authorised": "Emergency entry authorised",
   "job-run": "Scheduled job run",
+  "retention-run": "Retention rules checked or applied by the daily job",
+  "account-anonymised": "Student who left anonymised",
 };
 
 /** What a caller of the writer passes in. The writer adds the time and the address hash. */

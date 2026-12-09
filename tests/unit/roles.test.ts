@@ -229,11 +229,12 @@ describe("a warden whose dormitory is not known can do nothing with fault report
       for (const match of text.matchAll(/requireCaller\(request, ([^)]*)\)/g)) {
         guarded++;
         const allowed = match[1].trim();
-        // An allow-list is either written out, or it is one of the two names for "everybody".
+        // An allow-list is either written out, or it is one of the two names for "everybody", or (since 2026-12-09)
+        // the name of the staff roles that can have a second step at sign-in, which the warden is one of.
         if (allowed.startsWith("[")) {
           if (allowed.includes("warden")) open.push(route);
         } else {
-          expect(["ROLES", "EVERYONE"], `${route}: ${allowed}`).toContain(allowed);
+          expect(["ROLES", "EVERYONE", "SECOND_STEP_ROLES"], `${route}: ${allowed}`).toContain(allowed);
           open.push(route);
         }
       }
@@ -243,7 +244,10 @@ describe("a warden whose dormitory is not known can do nothing with fault report
     // messages, and the warden's own check. Every other route still refuses a warden.
     // Changed on purpose on 2026-12-08 (Group D of the order of 2026-12-07, FR-WAR-17): the warden's own work has routes
     // of its own: the guests, keys and incidents of the warden's dormitory.
+    // Changed on purpose on 2026-12-09 (Group F of the order of 2026-12-07, item 26; FR-06): every member of staff, so
+    // also the warden, reads and changes the second step of their OWN sign-in. The route works on the caller's account only.
     expect([...new Set(open)].sort()).toEqual([
+      "app/api/auth/second-factor/route.ts",
       "app/api/guests/[id]/route.ts",
       "app/api/guests/route.ts",
       "app/api/incidents/route.ts",

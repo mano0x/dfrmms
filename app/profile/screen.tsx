@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
 import { STUDENT_PROFILE_PAGE } from "@/lib/roles";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { SecondStepCard } from "@/components/SecondStepCard";
 import { AppShell, Card, LoadingScreen, PageHeader, btn } from "@/components/ui";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -25,7 +26,12 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
  * The page asks the server for nothing of its own. What it shows is the
  * answer to "who is signed in" that every page already has (useAuth): the
  * caller's own name, e-mail address and role, read by the server from its
- * own records. Nothing can be changed here, so nothing is sent.
+ * own records. The page itself changes nothing and sends nothing.
+ *
+ * One box has its own life since item 26 of the order of 2026-12-07: the
+ * sign-in code from an app (components/SecondStepCard.tsx). It asks the
+ * server for the state of the caller's own second step and can switch it
+ * on or off. This page is for staff only, and so is that box.
  *
  * A student has a fuller page of their own (/student/profile), with the
  * room and what they may change, and is sent there.
@@ -68,6 +74,8 @@ export default function AccountScreen() {
             <p className="mt-2 text-sm leading-6 text-ink-2">{t("account.password.hint")}</p>
             <Link href="/change-password" className={`${btn.secondary} mt-3`}>{t("profile.password.link")}</Link>
           </Card>
+
+          <SecondStepCard />
 
           <Card className="p-5">
             <h2 className="text-base font-semibold text-ink">{t("lang.label")}</h2>
