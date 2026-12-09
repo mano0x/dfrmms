@@ -151,6 +151,7 @@ The server refuses each of these, whatever a page shows.
 7. "Moving out", on the page "Requests": a student who moves out. "Confirm", on the day of moving out or later, ends the stay, frees the bed and suspends the account. "Refuse" needs a reason that the student reads.
 8. "Key replacement fees" on "Payments": a warden gave a replacement for a lost key. Press "Mark as paid" when the student has paid, or "Cancel the fee" and write a reason.
 9. On "Statistics" you can also choose "Between two days" and one dormitory. A number in a frame can be clicked: it shows the reports it counts. "Monthly summary to print" opens the numbers of one month on a page to print, without names.
+10. A person without an account can ask for a place with the form "Apply for a room" on the first page. These applications are under "More", then "Applications". Press "Accept", or "Reject" and write a reason. The person reads your answer with their code. Accepting makes no account: create it on "Students".
 
 ## 5. Test checklist
 

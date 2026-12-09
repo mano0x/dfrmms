@@ -875,6 +875,41 @@ const TABLES = [
     ],
   },
   {
+    // Item 34 of the order of 2026-12-07, first part (2026-12-09, FR-APP): a person without an account applies for a
+    // room with a public form; an administrator accepts or rejects the application, once. An application is never
+    // deleted by a user action and its text is never changed. The row ID is a one-way hash of the code that the
+    // applicant was shown; the code itself is not stored (lib/server/applications.ts).
+    id: "room_applications",
+    name: "Applications for a room",
+    columns: [
+      // What the applicant typed. The telephone number is encrypted like the one of a student.
+      text("fullName", 120, true),
+      text("email", 320, true),
+      text("phoneEnc", 400),
+      // The dormitory the applicant asks for, one that the server knows, or empty for any dormitory.
+      text("dormitoryId", 36),
+      // The day the applicant wants to move in, as "2027-02-01".
+      text("moveInDate", 10, true),
+      text("message", 1000),
+      // The language of the form when it was sent ("en" or "lt"), so the office knows how to answer.
+      text("language", 2),
+      // "waiting" until an administrator decides, then "accepted" or "rejected".
+      text("status", 12, true),
+      // The reason of a rejection (always given) or a note with an acceptance (may be empty).
+      text("decisionText", 500),
+      date("decidedAt"),
+      text("decidedById", 36),
+      // A keyed hash of the address the form was sent from, for the limit per address. Never the address itself.
+      text("addressHash", 32),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "status_createdAt", type: TablesDBIndexType.Key, columns: ["status", "createdAt"] },
+      { key: "addressHash_createdAt", type: TablesDBIndexType.Key, columns: ["addressHash", "createdAt"] },
+      { key: "createdAt", type: TablesDBIndexType.Key, columns: ["createdAt"] },
+    ],
+  },
+  {
     // The beds of a room: one row per bed, lettered A, B, C and so on, made by
     // the server from the room's number of places (lib/bed-plan.ts). A bed is
     // never deleted: when a room gets fewer places the bed is marked as not

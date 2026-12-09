@@ -76,7 +76,7 @@ export function Landing() {
         <div className={sectionCls}>
           <h2 id="landing-links" className={h2Cls}>{t("landing.links.title")}</h2>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {([["/manual", "public.manual", "landing.links.manual.body"], ["/privacy", "public.privacy", "landing.links.privacy.body"]] as const).map(([href, title, body]) => (
+            {([["/manual", "public.manual", "landing.links.manual.body"], ["/privacy", "public.privacy", "landing.links.privacy.body"], ["/apply", "public.apply", "landing.links.apply.body"]] as const).map(([href, title, body]) => (
               <Link key={href} href={href} className={`${cardCls} block min-h-11 transition hover:border-line-strong focus:outline-none focus-visible:ring-4 focus-visible:ring-ring`}>
                 <span className="text-base font-semibold text-ink underline underline-offset-4">{t(title)}</span>
                 <span className="mt-1 block text-sm leading-6 text-ink-2">{t(body)}</span>

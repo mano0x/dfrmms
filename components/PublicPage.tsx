@@ -23,6 +23,7 @@ export function PublicFooter() {
           <Link href="/manual" className={linkCls}>{t("public.manual")}</Link>
           <Link href="/privacy" className={linkCls}>{t("public.privacy")}</Link>
           <Link href="/emergency" className={linkCls}>{t("emergency.title")}</Link>
+          <Link href="/apply" className={linkCls}>{t("public.apply")}</Link>
         </nav>
         <p className="mt-3 text-sm font-semibold text-ink">{t("signin.emergency", { number: SETTINGS.emergencyNumber })}</p>
         <p className="mt-1 text-xs text-muted">DFRMMS · {t("shell.system")}</p>

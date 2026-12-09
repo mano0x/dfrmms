@@ -34,9 +34,12 @@ export const homeOf = (role: Role): string => HOME[role];
  * call no address under /api. "Emergency help" and the poster (Group E of
  * the order of 2026-12-07) also show the duty numbers of the dormitories,
  * which the server part of the page reads; they too read no account and
- * call no address under /api.
+ * call no address under /api. "Apply for a room" (2026-12-09) is the one
+ * public page that sends something: its form and its code go to the two
+ * addresses under /api/applications that need no session
+ * (lib/server/applications.ts).
  */
-export const PUBLIC_PAGES: readonly string[] = ["/", "/login", "/forgot-password", "/reset-password", "/manual", "/privacy", "/emergency", "/poster"];
+export const PUBLIC_PAGES: readonly string[] = ["/", "/login", "/forgot-password", "/reset-password", "/manual", "/privacy", "/emergency", "/poster", "/apply"];
 
 /** Pages every signed-in person may open, whatever their role. "/profile" (2026-12-05) shows the caller their own account. */
 export const SHARED_PAGES: readonly string[] = ["/notifications", "/help", "/change-password", "/profile"];
@@ -189,6 +192,8 @@ const ADMIN_MORE: readonly Tab[] = [
   { href: "/admin/events", label: "nav.securityEvents" },
   // What students wrote to the office, and the answers (2026-12-06, docs/requests.md).
   { href: "/admin/requests", label: "nav.requests" },
+  // What people without an account sent with the public form "Apply for a room" (2026-12-09, docs/applications.md).
+  { href: "/admin/applications", label: "nav.applications" },
   // The administrator's own account (FR-UX-38, 2026-12-05).
   { href: "/profile", label: "nav.myProfile" },
 ];

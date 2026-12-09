@@ -124,6 +124,7 @@ export const MANUAL: readonly ManualPart[] = [
       { moving: "moveout.admin.title", requests: "nav.requests", confirm: "moveout.admin.confirm", refuse: "moveout.admin.refuse" },
       { fees: "keyfees.office.title", payments: "nav.payments", paid: "keyfees.paid", cancel: "keyfees.cancel" },
       { stats: "nav.statistics", custom: "stats.period.custom", summary: "summary.open" },
+      { apply: "apply.title", applications: "nav.applications", more: "nav.more", accept: "applications.accept", reject: "applications.reject", students: "nav.students" },
     ]),
   ]),
 ];

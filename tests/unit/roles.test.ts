@@ -307,10 +307,11 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
     expect(nav).toContain("if (!longRow) return;\n    strip.current?.querySelector(\"[aria-current=page]\")?.scrollIntoView({ block: \"nearest\", inline: \"nearest\" });");
   });
   // Changed on purpose on 2026-12-06 (FR-REQ-03): the requests of students are in the menu too, so that the row of tabs stays the prototype's (D64).
-  it("FR-ADM-02: the More menu holds Users, Neighbour notices, Donations, Security events, Requests and My profile", () => {
+  it("FR-ADM-02: the More menu holds Users, Neighbour notices, Donations, Security events, Requests, Applications and My profile", () => {
     // Changed on purpose on 2026-12-05 (D87): "Free stuff" is shown as "Donations", and the administrator's own profile was added (FR-UX-38).
-    expect(moreFor("admin").map((link) => en[link.label])).toEqual(["Users", "Neighbour notices", "Donations", "Security events", "Requests", "My profile"]);
-    expect(moreFor("admin").map((link) => link.href)).toEqual(["/admin/users", "/admin/neighbour", "/admin/free", "/admin/events", "/admin/requests", "/profile"]);
+    // Changed on purpose on 2026-12-09: "Applications" was added (the public form "Apply for a room", FR-APP-04).
+    expect(moreFor("admin").map((link) => en[link.label])).toEqual(["Users", "Neighbour notices", "Donations", "Security events", "Requests", "Applications", "My profile"]);
+    expect(moreFor("admin").map((link) => link.href)).toEqual(["/admin/users", "/admin/neighbour", "/admin/free", "/admin/events", "/admin/requests", "/admin/applications", "/profile"]);
     expect(en["nav.more"]).toBe("More");
     expect(lt["nav.more"].length).toBeGreaterThan(2);
   });

@@ -15,19 +15,19 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 ## 1. In numbers
 
-- Requirements with a number: **286**. A test carries the identifier of **239** of them; **47** have no test with their identifier.
-- Tests: **2150**. Unit tests: 1359 in 69 files, 1229 with an identifier in the title. Server tests: 791 in 43 files, 659 with an identifier.
-- 5 tests carry two identifiers and are counted for both requirements.
+- Requirements with a number: **292**. A test carries the identifier of **245** of them; **47** have no test with their identifier.
+- Tests: **2190**. Unit tests: 1388 in 71 files, 1258 with an identifier in the title. Server tests: 802 in 44 files, 670 with an identifier.
+- 7 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
-| Built | 249 | 230 | 19 |
+| Built | 255 | 236 | 19 |
 | Partly | 12 | 6 | 6 |
 | To build | 20 | 0 | 20 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
-| **All** | **286** | **239** | **47** |
+| **All** | **292** | **245** | **47** |
 
 Built requirements without a test of their identifier (19): FR-01, FR-02, FR-03, FR-07, FR-15, FR-16, FR-19, FR-24, FR-30, FR-31, FR-UX-11, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
@@ -87,7 +87,7 @@ full text and the note on its state are in that file.
 | FR-UX-01 | One sign-in for everyone: e-mail and password only; the server reads the role from the account and opens the … | Built | 7 | 5 | auth-rules (2 unit); locale (5 unit); auth (2 server); roles (3 server) |
 | FR-UX-02 | The first screen speaks to the student first: "Something broken? Report it in one minute."; staff use the … | Built | 2 | 0 | locale (2 unit) |
 | FR-UX-03 | Emergency help without signing in: "Emergency? Call 112" and the dormitory's duty numbers; an administrator … | Built | 13 | 3 | emergency (13 unit, 3 server) |
-| FR-UX-04 | Language switch, English and Lithuanian, on every page, starting with the first screen | Partly | 16 | 0 | ask-again (1 unit); guests (1 unit); incidents (1 unit); keys (1 unit); locale (7 unit); move-out (1 unit); office-times (1 unit); paid-claim (1 unit); profile-page (1 unit); public-pages (1 unit) |
+| FR-UX-04 | Language switch, English and Lithuanian, on every page, starting with the first screen | Partly | 17 | 0 | applications-pages (1 unit); ask-again (1 unit); guests (1 unit); incidents (1 unit); keys (1 unit); locale (7 unit); move-out (1 unit); office-times (1 unit); paid-claim (1 unit); profile-page (1 unit); public-pages (1 unit) |
 | FR-UX-05 | "New here?" page without signing in: how to get a place, where the building is, what to do in the first week; … | To build | 0 | 0 | – |
 | FR-UX-06 | Choose the fault by picture: no heating, no hot water, water leak, no electricity, broken lock or door, … | To build | 0 | 0 | – |
 | FR-UX-07 | "What to do right now" tip after the fault type is chosen; written by administrators; two or three seeded … | To build | 0 | 0 | – |
@@ -122,7 +122,7 @@ full text and the note on its state are in that file.
 | FR-UX-36 | The first screen goes on below the sign-in box as a landing page: how a report goes in three steps, what each … | Built | 4 | 0 | public-pages (4 unit) |
 | FR-UX-37 | A user manual at /manual, readable without signing in: a part for everybody and a part for each role, each … | Built | 11 | 0 | public-pages (7 unit); user-guides (4 unit) |
 | FR-UX-38 | Every signed-in person has "My profile". The student keeps the page of Phase 3. The technician, the warden, … | Built | 4 | 0 | profile-page (4 unit) |
-| FR-UX-39 | On every page, whatever does an action looks like a button: a border or a filled background, at least 44 px … | Built | 8 | 0 | buttons (8 unit) |
+| FR-UX-39 | On every page, whatever does an action looks like a button: a border or a filled background, at least 44 px … | Built | 9 | 0 | applications-pages (1 unit); buttons (8 unit) |
 | FR-UX-40 | The student is told plainly when and where the one-time visit code is made: a note on the student's first … | Built | 4 | 0 | visit (4 unit) |
 | FR-RO-01 | Five roles: student, technician, administrator, warden and, since 2026-12-02, cleaner (FR-CLN-01; there were … | Built | 4 | 0 | roles (4 unit) |
 | FR-RO-02 | A warden runs exactly one dormitory, chosen by an administrator from the dormitories that exist and are in … | Built | 3 | 6 | roles (3 unit, 6 server) |
@@ -296,6 +296,12 @@ full text and the note on its state are in that file.
 | FR-REQ-04 | An administrator answers a request once, after a question. The server stores who answered and when. An answer … | Built | 5 | 2 | requests-pages (4 unit); requests (1 unit, 2 server) |
 | FR-REQ-05 | Sending and answering are written to the security event log in the same transaction as the change, with the … | Built | 3 | 1 | requests-pages (2 unit); requests (1 unit, 1 server) |
 | FR-REQ-06 | The two pages are in English and Lithuanian, every field has a visible label, every button is at least 44 px … | Built | 2 | 0 | requests-pages (2 unit) |
+| FR-APP-01 | A person without an account applies for a room with a public form: first name and surname (3 to 120 … | Built | 7 | 3 | applications-pages (3 unit); applications (4 unit, 3 server) |
+| FR-APP-02 | After sending, the applicant is shown a code of twelve signs, once. With the code they read the state … | Built | 5 | 2 | applications-pages (3 unit); applications (2 unit, 2 server) |
+| FR-APP-03 | The form is taken only from this site, and it is limited: at most 3 applications from one network address in … | Built | 3 | 2 | applications-pages (2 unit); applications (1 unit, 2 server) |
+| FR-APP-04 | An administrator sees all applications on the page "Applications", the ones that wait first and the one that … | Built | 4 | 1 | applications-pages (2 unit); applications (2 unit, 1 server) |
+| FR-APP-05 | An administrator accepts an application (a note is optional) or rejects it (a reason of 3 to 500 characters … | Built | 5 | 3 | applications-pages (3 unit); applications (2 unit, 3 server) |
+| FR-APP-06 | Sending and deciding are written to the security event log in the same transaction as the change, without the … | Built | 3 | 1 | applications-pages (2 unit); applications (1 unit, 1 server) |
 | SEC-01 | Authentication by e-mail and password; no passwords stored by the application; one message for unknown … | Built | 0 | 0 | – |
 | SEC-02 | Brute-force protection that an attacker cannot turn against the account owner; a limit per network address | Partly | 0 | 0 | – |
 | SEC-03 | Session secret only in an httpOnly, Secure, SameSite=Strict cookie; revoked at sign-out | Built | 0 | 0 | – |
@@ -317,7 +323,7 @@ full text and the note on its state are in that file.
 | SEC-19 | Sensitive fields are encrypted with authenticated encryption, bound to their record; keys can be replaced … | Built | 8 | 2 | platform (8 unit); students (2 server) |
 | NFR-01 | A page of 25 rows is answered within 1 second at the 95th percentile with 5,000 reports stored | Not verified | 0 | 0 | – |
 | NFR-02 | A first-time resident submits a report in under 2 minutes | Not verified | 0 | 0 | – |
-| NFR-03 | Key flows work by keyboard and meet WCAG 2.2 level AA for contrast and labels | Not verified | 6 | 0 | page-rules (5 unit); public-pages (1 unit) |
+| NFR-03 | Key flows work by keyboard and meet WCAG 2.2 level AA for contrast and labels | Not verified | 7 | 0 | applications-pages (1 unit); page-rules (5 unit); public-pages (1 unit) |
 | NFR-04 | Current Chrome, Firefox, Safari and Edge; usable at 360 px wide | Not verified | 8 | 0 | page-rules (4 unit); public-pages (1 unit); report-tracking (1 unit); reports-queue (1 unit); roles (1 unit) |
 | NFR-05 | A change and its history are atomic; of simultaneous reservations exactly one succeeds | Built | 0 | 0 | – |
 | NFR-06 | Rules in pure modules with unit tests; lint, type-check and tests pass in CI | Built | 14 | 0 | requirements-tests (8 unit); threat-model (6 unit) |

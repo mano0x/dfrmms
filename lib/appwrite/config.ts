@@ -44,6 +44,7 @@ export const TABLES = {
   keyFees: "key_fees",
   incidents: "incidents",
   incidentReplies: "incident_replies",
+  roomApplications: "room_applications",
   securityEvents: "security_events",
   limitPlaces: "rate_limit_places",
   visitCodes: "visit_codes",
