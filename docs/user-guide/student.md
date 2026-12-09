@@ -135,6 +135,11 @@ The server refuses each of these, whatever a page shows.
 9. "Payments" also lists "Key replacement fees" when the warden gave you a replacement for a lost key. You pay at the dormitory office.
 10. On "My profile", "Open incidents" shows what the warden recorded about you. You can reply there.
 
+### Events
+
+1. Open "Events". You see the events of your dormitory that have not ended. Press "Take a place" to take a place. You get a reminder on the day before.
+2. To propose an event, fill in the form and press "Send the proposal". The warden or the dormitory office publishes it, or tells you why not.
+
 ## 5. Test checklist
 
 Tested by: ____________  Date: ____________  Address: ____________  Browser: ____________

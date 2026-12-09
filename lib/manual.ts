@@ -74,6 +74,7 @@ export const MANUAL: readonly ManualPart[] = [
       { payments: "nav.payments", fees: "keyfees.my.title" },
       { profile: "nav.myProfile", open: "profile.incidents.open" },
     ]),
+    task("student", "events", [{ tab: "nav.dormEvents", take: "dormEvents.take" }, { propose: "dormEvents.propose.send" }]),
   ]),
   part("technician", [
     task("technician", "jobs", [{ tab: "nav.workQueue" }, null, null]),
@@ -88,6 +89,7 @@ export const MANUAL: readonly ManualPart[] = [
     task("warden", "guests", [{ tab: "nav.guests", approve: "guests.approve", refuse: "guests.refuse" }, { in: "guests.checkin", out: "guests.checkout" }, null]),
     task("warden", "keys", [{ tab: "nav.keys", hand: "keys.hand", take: "keys.take" }, { lost: "keys.replace" }]),
     task("warden", "incidents", [{ tab: "nav.incidents", send: "incidents.send" }, null]),
+    task("warden", "events", [{ tab: "nav.dormEvents", publish: "dormEvents.publish", refuse: "dormEvents.refuse" }, { make: "dormEvents.make.send", cancel: "dormEvents.cancel" }]),
   ]),
   part("cleaner", [
     task("cleaner", "rounds", [{ tab: "nav.myRounds" }, { done: "cleaning.my.done", yes: "cleaning.my.done.yes" }]),
@@ -126,6 +128,7 @@ export const MANUAL: readonly ManualPart[] = [
       { stats: "nav.statistics", custom: "stats.period.custom", summary: "summary.open" },
       { apply: "apply.title", applications: "nav.applications", more: "nav.more", accept: "applications.accept", reject: "applications.reject", students: "nav.students" },
     ]),
+    task("admin", "community", [{ more: "nav.more", events: "nav.dormEvents" }]),
   ]),
 ];
 

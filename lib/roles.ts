@@ -113,7 +113,8 @@ const MY_PROFILE: TabGroup = { tabs: [{ href: "/profile", label: "nav.myProfile"
 const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
   student: [
     { name: "nav.group.maintenance", tabs: [{ href: "/student", label: "nav.faultReports" }] },
-    { name: "nav.group.community", tabs: [{ href: "/student/neighbour", label: "nav.neighbourNotices" }, { href: "/student/free", label: "nav.freeStuff" }] },
+    // Events for students (Group G, item 28) stand with the other things of the community.
+    { name: "nav.group.community", tabs: [{ href: "/student/neighbour", label: "nav.neighbourNotices" }, { href: "/student/free", label: "nav.freeStuff" }, { href: "/student/events", label: "nav.dormEvents" }] },
     NOTIFICATIONS,
     // The student's own rent charges (fast mode, section 8) and the form to the office (2026-12-06), beside the profile.
     // Guests (Group D of the order of 2026-12-07, item 11) stand beside the payments and the form to the office.
@@ -127,7 +128,8 @@ const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
   warden: [
     { name: "nav.group.dormitory", tabs: [{ href: "/warden", label: "nav.myDormitory" }, { href: "/warden/reports", label: "nav.faultReports" }] },
     // The warden's work of Group D (order of 2026-12-07): guests, keys and incidents of the warden's own dormitory.
-    { tabs: [{ href: "/warden/guests", label: "nav.guests" }, { href: "/warden/keys", label: "nav.keys" }, { href: "/warden/incidents", label: "nav.incidents" }] },
+    // Events for the students of the dormitory (Group G, item 28) follow them.
+    { tabs: [{ href: "/warden/guests", label: "nav.guests" }, { href: "/warden/keys", label: "nav.keys" }, { href: "/warden/incidents", label: "nav.incidents" }, { href: "/warden/events", label: "nav.dormEvents" }] },
     NOTIFICATIONS,
     MY_PROFILE,
   ],
@@ -194,6 +196,8 @@ const ADMIN_MORE: readonly Tab[] = [
   { href: "/admin/requests", label: "nav.requests" },
   // What people without an account sent with the public form "Apply for a room" (2026-12-09, docs/applications.md).
   { href: "/admin/applications", label: "nav.applications" },
+  // Events for students in every dormitory (Group G, item 28, docs/dorm-events.md). "/admin/events" is the security log.
+  { href: "/admin/student-events", label: "nav.dormEvents" },
   // The administrator's own account (FR-UX-38, 2026-12-05).
   { href: "/profile", label: "nav.myProfile" },
 ];

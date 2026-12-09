@@ -28,6 +28,7 @@ import { timingSafeEqual } from "node:crypto";
 import { Query } from "node-appwrite";
 import { adminServices } from "../appwrite/server";
 import { DATABASE_ID, FREE_PHOTO_BUCKET_ID, PHOTO_BUCKET_ID, TABLES } from "../appwrite/config";
+import { sendEventReminders } from "./dorm-events";
 import { recordEvent } from "./events";
 import { closeUnanswered, photoIsAttached } from "./reports";
 import { runRetention } from "./retention";
@@ -86,6 +87,9 @@ export async function runDailyJob(now: Date = new Date()): Promise<DailyResult> 
     type: "job-run", outcome: "ok", targetType: "daily-job",
     detail: `Leftover locks removed: ${result.limitLocksRemoved} for limits, ${result.allocationLocksRemoved} for room allocation. Unanswered reports closed: ${result.reportsClosed}. Expired visit codes removed: ${result.visitCodesRemoved}. Unattached photos removed: ${result.faultPhotosRemoved} of faults, ${result.freePhotosRemoved} of free items.`,
   });
+  // Group G, item 28: one reminder to everybody with a place at an event of tomorrow. The events are marked, so a second run
+  // on the same day reminds nobody twice. A failure here is not a failure of the tasks above.
+  await sendEventReminders(now).catch((err) => console.error("The event reminders could not be sent:", (err as { type?: string })?.type ?? "unknown error"));
   // The retention rules come last and write their own line to the log. Nothing is removed unless RETENTION_MODE is "on".
   // A failure there is not a failure of the tasks above, so it is noted and the job still reports what it did.
   await runRetention(now).catch((err) => console.error("The retention rules could not be run:", (err as { type?: string })?.type ?? "unknown error"));

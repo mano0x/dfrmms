@@ -98,6 +98,11 @@ The server refuses each of these, whatever a page shows.
 1. Open "Incidents". Choose the room and the students concerned, write what happened and the action taken, and press "Record incident".
 2. An incident cannot be changed or deleted. Each student concerned can read it and reply. You read the replies on the same page.
 
+### Events
+
+1. Open "Events". The proposals of students wait at the top. Press "Publish", or press "Do not publish" and write the reason.
+2. To make an event yourself, fill in the form and press "Publish the event". It is published at once. To call off a published event, press "Cancel the event" and write the reason. Everybody with a place is told.
+
 ## 5. Test checklist
 
 Tested by: ____________  Date: ____________  Address: ____________  Browser: ____________

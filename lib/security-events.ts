@@ -31,6 +31,11 @@ export const SECURITY_EVENT_TYPES = [
   "job-run",
   // Group F, item 25 (lib/retention.ts).
   "retention-run", "account-anonymised",
+  // Group G of the order of 2026-12-07 (docs/group-g-plan.md).
+  "event-proposed", "event-made", "event-decided",
+  "document-published", "document-accepted", "confirmation-requested", "confirmation-decided",
+  "fine-given", "fine-changed", "fine-appealed", "fine-appeal-decided",
+  "cleaning-request-sent", "cleaning-request-answered", "students-imported", "invitation-sent",
 ] as const;
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
 
@@ -94,6 +99,21 @@ export const SECURITY_EVENT_LABEL: Record<SecurityEventType, string> = {
   "job-run": "Scheduled job run",
   "retention-run": "Retention rules checked or applied by the daily job",
   "account-anonymised": "Student who left anonymised",
+  "event-proposed": "Event proposed by a student",
+  "event-made": "Event made and published by staff",
+  "event-decided": "Event published, refused, cancelled or withdrawn",
+  "document-published": "New version of a dormitory text published (rules, agreement, confirmation, welcome text or checklist)",
+  "document-accepted": "Rules read or agreement accepted by a student",
+  "confirmation-requested": "Residence confirmation asked for by a student",
+  "confirmation-decided": "Residence confirmation issued or refused",
+  "fine-given": "Fine given to a student",
+  "fine-changed": "Fine marked as paid, as not paid, or cancelled",
+  "fine-appealed": "Appeal against a fine sent by the student",
+  "fine-appeal-decided": "Appeal against a fine decided",
+  "cleaning-request-sent": "Cleaning complaint or request for supplies sent",
+  "cleaning-request-answered": "Cleaning complaint or request for supplies answered",
+  "students-imported": "Students added from a file",
+  "invitation-sent": "Invitation e-mail to set a password sent",
 };
 
 /** What a caller of the writer passes in. The writer adds the time and the address hash. */

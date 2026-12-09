@@ -153,14 +153,16 @@ describe("the tabs", () => {
     // Changed on purpose in Phase 5, Step A: the warden's fault reports are built, so their tab is listed.
     // Changed on purpose on 2026-12-05 (FR-UX-38): every role has "My profile", a page that shows each person their own account.
     // Changed on purpose on 2026-12-08 (Group D of the order of 2026-12-07, FR-WAR-09 to FR-WAR-17): the warden has guests, keys and incidents.
-    expect(tabsOf("warden").map((tab) => tab.href)).toEqual(["/warden", "/warden/reports", "/warden/guests", "/warden/keys", "/warden/incidents", "/notifications", "/profile"]);
+    // Changed on purpose on 2026-12-10 (Group G of the order of 2026-12-07, item 28, FR-EV-01): the warden has the events of the dormitory.
+    expect(tabsOf("warden").map((tab) => tab.href)).toEqual(["/warden", "/warden/reports", "/warden/guests", "/warden/keys", "/warden/incidents", "/warden/events", "/notifications", "/profile"]);
   });
   it("FR-RO-05: the tabs of the three older roles are what they were", () => {
     // Changed on purpose in Phase 3: the student has "My profile", the administrator has "Students".
     // Changed on purpose in fast mode, section 8: the student has a page for their own rent charges.
     // Changed on purpose on 2026-12-06 (FR-REQ-01): the student has the form to the office, "Requests".
     // Changed on purpose on 2026-12-08 (FR-WAR-09): the student registers guests on a page of their own, "Guests".
-    expect(tabsOf("student").map((tab) => tab.href)).toEqual(["/student", "/student/neighbour", "/student/free", "/notifications", "/student/payments", "/student/requests", "/student/guests", "/student/profile"]);
+    // Changed on purpose on 2026-12-10 (Group G, item 28, FR-EV-01): the student has "Events" with the other things of the community.
+    expect(tabsOf("student").map((tab) => tab.href)).toEqual(["/student", "/student/neighbour", "/student/free", "/student/events", "/notifications", "/student/payments", "/student/requests", "/student/guests", "/student/profile"]);
     // Changed on purpose on 2026-12-05 (FR-UX-38): the technician has "My profile" too.
     expect(tabsOf("technician").map((tab) => tab.href)).toEqual(["/technician", "/notifications", "/profile"]);
     // Changed on purpose on 2026-11-29 (decision D64): the administrator's row is the prototype's row. Users, the two
@@ -244,10 +246,14 @@ describe("a warden whose dormitory is not known can do nothing with fault report
     // messages, and the warden's own check. Every other route still refuses a warden.
     // Changed on purpose on 2026-12-08 (Group D of the order of 2026-12-07, FR-WAR-17): the warden's own work has routes
     // of its own: the guests, keys and incidents of the warden's dormitory.
+    // Changed on purpose on 2026-12-10 (Group G, item 28, FR-EV-02): the warden answers, makes and cancels the events of their
+    // own dormitory. The server checks the dormitory of each event (runsDormitory in lib/dorm-events.ts).
     // Changed on purpose on 2026-12-09 (Group F of the order of 2026-12-07, item 26; FR-06): every member of staff, so
     // also the warden, reads and changes the second step of their OWN sign-in. The route works on the caller's account only.
     expect([...new Set(open)].sort()).toEqual([
       "app/api/auth/second-factor/route.ts",
+      "app/api/dorm-events/[id]/route.ts",
+      "app/api/dorm-events/route.ts",
       "app/api/guests/[id]/route.ts",
       "app/api/guests/route.ts",
       "app/api/incidents/route.ts",
@@ -294,11 +300,12 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
   it("FR-ADM-01: the student, the technician and the warden see their own tabs, no menu and no bell", () => {
     // Changed on purpose on 2026-12-05 (D87): the owner renamed "Free stuff" to "Donations".
     // Changed on purpose on 2026-12-06 (FR-REQ-01): "Requests" is new.
-    expect(tabsOf("student").map((tab) => en[tab.label])).toEqual(["Fault reports", "Neighbour notices", "Donations", "Notifications", "Payments", "Requests", "Guests", "My profile"]); // "Guests" since 2026-12-08 (FR-WAR-09)
+    expect(tabsOf("student").map((tab) => en[tab.label])).toEqual(["Fault reports", "Neighbour notices", "Donations", "Events", "Notifications", "Payments", "Requests", "Guests", "My profile"]); // "Guests" since 2026-12-08 (FR-WAR-09)
     // Changed on purpose on 2026-12-05 (FR-UX-38): every role has "My profile".
     expect(tabsOf("technician").map((tab) => en[tab.label])).toEqual(["My jobs", "Notifications", "My profile"]); // "Work queue" until Phase 5, Step B
     // Changed on purpose on 2026-12-08 (Group D, FR-WAR-09 to FR-WAR-17): "Guests", "Keys" and "Incidents" are new.
-    expect(tabsOf("warden").map((tab) => en[tab.label])).toEqual(["My dormitory", "Fault reports", "Guests", "Keys", "Incidents", "Notifications", "My profile"]); // "Fault reports" since Phase 5, Step A
+    // Changed on purpose on 2026-12-10 (Group G, item 28): "Events" is new for the student and the warden.
+    expect(tabsOf("warden").map((tab) => en[tab.label])).toEqual(["My dormitory", "Fault reports", "Guests", "Keys", "Incidents", "Events", "Notifications", "My profile"]); // "Fault reports" since Phase 5, Step A
     for (const role of ["student", "technician", "warden"] as const) {
       expect(moreFor(role), role).toEqual([]);
       expect(hasBell(role), role).toBe(false);
@@ -311,11 +318,12 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
     expect(nav).toContain("if (!longRow) return;\n    strip.current?.querySelector(\"[aria-current=page]\")?.scrollIntoView({ block: \"nearest\", inline: \"nearest\" });");
   });
   // Changed on purpose on 2026-12-06 (FR-REQ-03): the requests of students are in the menu too, so that the row of tabs stays the prototype's (D64).
-  it("FR-ADM-02: the More menu holds Users, Neighbour notices, Donations, Security events, Requests, Applications and My profile", () => {
+  // Changed on purpose on 2026-12-10 (Group G of the order of 2026-12-07): the pages of Group G for the administrator are in the menu too.
+  it("FR-ADM-02: the More menu holds Users, Neighbour notices, Donations, Security events, Requests, Applications, the pages of Group G and My profile", () => {
     // Changed on purpose on 2026-12-05 (D87): "Free stuff" is shown as "Donations", and the administrator's own profile was added (FR-UX-38).
     // Changed on purpose on 2026-12-09: "Applications" was added (the public form "Apply for a room", FR-APP-04).
-    expect(moreFor("admin").map((link) => en[link.label])).toEqual(["Users", "Neighbour notices", "Donations", "Security events", "Requests", "Applications", "My profile"]);
-    expect(moreFor("admin").map((link) => link.href)).toEqual(["/admin/users", "/admin/neighbour", "/admin/free", "/admin/events", "/admin/requests", "/admin/applications", "/profile"]);
+    expect(moreFor("admin").map((link) => en[link.label])).toEqual(["Users", "Neighbour notices", "Donations", "Security events", "Requests", "Applications", "Events", "My profile"]);
+    expect(moreFor("admin").map((link) => link.href)).toEqual(["/admin/users", "/admin/neighbour", "/admin/free", "/admin/events", "/admin/requests", "/admin/applications", "/admin/student-events", "/profile"]);
     expect(en["nav.more"]).toBe("More");
     expect(lt["nav.more"].length).toBeGreaterThan(2);
   });
