@@ -2522,7 +2522,7 @@ export const en = {
   // Group F, item 25: how long data is kept, and anonymising a student who left (lib/retention.ts).
   "retention.title": "Data retention",
   "retention.subtitle": "How long data is kept, and what happens when the time is over.",
-  "retention.proposed": "These periods are proposed, not confirmed by the dormitory. The developer chose them.",
+  "retention.proposed": "The owner of the system chose these periods on 9 December 2026. The dormitory has not confirmed them.",
   "retention.loading": "Loading the rules…",
   "retention.error": "The rules could not be loaded. Please refresh the page.",
   "retention.mode.title": "What the daily job does now",

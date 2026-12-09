@@ -841,9 +841,11 @@ describe("the page \"Data retention\"", () => {
     expect(screen).not.toMatch(/<button|<form|<input|<select|method:/);
     expect(screen).toContain("<Alert tone=\"info\">{t(\"retention.proposed\")}</Alert>");
   });
-  it("FR-RET-03: the page says that the periods are proposed and not confirmed, in English and in the Lithuanian draft", () => {
-    expect(en["retention.proposed"]).toBe("These periods are proposed, not confirmed by the dormitory. The developer chose them.");
-    expect(lt["retention.proposed"]).toContain("bendrabutis jų nepatvirtino");
+  // Changed on purpose on 2026-12-09 (D118): the owner chose the periods ("Use your proposal"), so the page no longer
+  // calls them a proposal. It still says that the dormitory has not confirmed them.
+  it("FR-RET-03: the page says who chose the periods and that the dormitory has not confirmed them, in English and in the Lithuanian draft", () => {
+    expect(en["retention.proposed"]).toBe("The owner of the system chose these periods on 9 December 2026. The dormitory has not confirmed them.");
+    expect(lt["retention.proposed"]).toContain("Bendrabutis jų nepatvirtino");
     expect(en["retention.mode.report"]).toContain("removes nothing");
     expect(en["retention.mode.on"]).toContain("{rows}");
     expect(en["retention.mode.on"]).toContain("{students}");

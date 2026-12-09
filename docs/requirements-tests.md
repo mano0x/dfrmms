@@ -305,7 +305,7 @@ full text and the note on its state are in that file.
 | FR-APP-06 | Sending and deciding are written to the security event log in the same transaction as the change, without the … | Built | 3 | 1 | applications-pages (2 unit); applications (1 unit, 1 server) |
 | FR-RET-01 | The retention rules and their periods are in one place: lines of the security event log 12 months, … | Built | 10 | 0 | retention (10 unit) |
 | FR-RET-02 | The daily job applies the rules only when the setting RETENTION_MODE is exactly "on". Empty or any other word … | Built | 17 | 1 | retention (17 unit, 1 server) |
-| FR-RET-03 | An administrator sees on the page "Data retention" (/admin/retention) the words "proposed, not confirmed", … | Built | 7 | 2 | retention (7 unit, 2 server) |
+| FR-RET-03 | An administrator sees on the page "Data retention" (/admin/retention) who chose the periods and that the … | Built | 7 | 2 | retention (7 unit, 2 server) |
 | SEC-01 | Authentication by e-mail and password; no passwords stored by the application; one message for unknown … | Built | 0 | 0 | – |
 | SEC-02 | Brute-force protection that an attacker cannot turn against the account owner; a limit per network address | Partly | 0 | 0 | – |
 | SEC-03 | Session secret only in an httpOnly, Secure, SameSite=Strict cookie; revoked at sign-out | Built | 0 | 0 | – |

@@ -2807,3 +2807,9 @@ the published version.
 project. The retention periods. The two new columns. Whether the button
 "Anonymise this student" should exist. The Lithuanian words of the new
 pages (a draft).
+
+**Later the same night.** Asked which retention periods the system should
+use, the owner chose "Use your proposal". The AI wrote the choice into the
+comment of the settings file, the words of the page, the documents and
+decision D118. It left the rules switched off: the answer was about the
+periods, not about removing data. It did not change the privacy notice.

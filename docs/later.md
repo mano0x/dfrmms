@@ -422,14 +422,17 @@ The second step at sign-in (item 26):
 
 Retention (item 25):
 
-- The periods confirmed by the dormitory, and then `RETENTION_MODE=on`.
+- `RETENTION_MODE=on`, after the two columns exist and the server tests
+  have passed on the test project. (The owner chose the periods on
+  2026-12-09; a dormitory that uses the system should confirm them.)
 - A link to the page "Data retention" in the administrator's menu.
 - Rules for the tables that have none: requests to the office, requests
   to move out, incidents, key events, internal notes about a student.
 - Free text and photos of an anonymised student (they stay as they are).
 - The server refusing the other actions on an anonymised profile (they
   are only hidden on the page).
-- The retention periods in the privacy notice, once they are confirmed.
+- The retention periods in the privacy notice, once the rules are
+  switched on.
 - Old backups that still hold the name of an anonymised student.
 
 Real details (item 27):

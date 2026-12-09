@@ -4,9 +4,10 @@
  * Pure: no Appwrite, no Next.js, no React. The server part is
  * lib/server/retention.ts; the module document is docs/retention.md.
  *
- * THE PERIODS ARE PROPOSED, NOT CONFIRMED. The developer chose them
- * (`retentionMonths` in lib/settings.ts) and the owner of the dormitory has
- * not confirmed them. A rule here never removes anything by itself:
+ * THE PERIODS WERE CHOSEN BY THE OWNER OF THE SYSTEM ON 2026-12-09 ("Use
+ * your proposal": the developer's proposal, `retentionMonths` in
+ * lib/settings.ts, unchanged; D118). NO DORMITORY HAS CONFIRMED THEM.
+ * A rule here never removes anything by itself:
  *   - the daily job only COUNTS what is due while the setting RETENTION_MODE
  *     is not exactly "on" (the default is "report");
  *   - an administrator can anonymise one student who has left with a button,
@@ -428,7 +429,7 @@ export function retentionRunDetail(run: RetentionRun): string {
 export type RetentionRuleView = { id: RetentionRuleId; what: string; action: RetentionAction; periods: RetentionPeriod[]; due: number | null };
 export type RetentionOverview = {
   mode: RetentionMode;
-  /** The periods were proposed by the developer and are not confirmed by the dormitory. */
+  /** The owner of the system chose the periods on 2026-12-09 (the developer's proposal). No dormitory has confirmed them. */
   confirmed: false;
   rules: RetentionRuleView[];
   caps: { rowsPerRule: number; studentsPerRun: number };

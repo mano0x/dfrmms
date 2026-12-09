@@ -42,7 +42,7 @@ is never printed, only "entered" or not.
 | How fast the office reacts to a report | **default** (emergency 1 h, urgent 8 h, normal 48 h) | settings file |
 | Day of the month on which rent is due | **default** (10) | settings file |
 | Fee for a replaced key | **default amount** (10.00 EUR) | settings file |
-| How long data is kept (item 25) | **default** | settings file: `docs/retention.md` |
+| How long data is kept (item 25) | chosen by the owner on 2026-12-09 (D118); **not confirmed by a dormitory** | settings file: `docs/retention.md` |
 
 "Entered" means that a text is stored. Whether the two addresses are the
 real ones was **not checked**: the command does not print them.

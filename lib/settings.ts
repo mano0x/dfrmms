@@ -183,8 +183,9 @@ export const SETTINGS = {
 
   /**
    * NOT CONFIRMED. After how many months data is removed, or a student who
-   * left is anonymised. Proposed by the developer; no dormitory has confirmed
-   * a period. The rules that use these numbers are in lib/retention.ts.
+   * left is anonymised. Proposed by the developer and chosen by the owner of
+   * the system on 9 December 2026 ("Use your proposal", D118); no dormitory has
+   * confirmed a period. The rules that use these numbers are in lib/retention.ts.
    * Nothing is removed while the setting RETENTION_MODE is not "on"
    * (.env.example): until then the daily job only counts.
    */

@@ -10,11 +10,14 @@ Requirements: FR-33, SEC-17, and three new ones:
 | FR-RET-02 | The daily job applies the rules only when they are switched on, and logs what it did |
 | FR-RET-03 | The administrator sees the rules and what is due |
 
-## 1. Status: proposed, not confirmed, and switched off
+## 1. Status: periods chosen by the owner, and switched off
 
-- **The periods are proposed by the developer.** No dormitory confirmed them.
-  They are in the settings file (`retentionMonths` in `lib/settings.ts`) and
-  are named in `UNCONFIRMED_SETTINGS`.
+- **The owner chose the periods on 2026-12-09.** Asked "Which retention
+  periods should the system use?", the owner answered "Use your proposal"
+  (D118). They are the developer's proposal, unchanged. **No dormitory
+  confirmed them.** They are in the settings file (`retentionMonths` in
+  `lib/settings.ts`) and stay named in `UNCONFIRMED_SETTINGS`, the list of
+  values that no dormitory has confirmed.
 - **Nothing is removed by default.** The setting `RETENTION_MODE` is empty.
   Empty means "report": the daily job counts and removes nothing.
 - **The two new columns are not in the database yet.** They are written in
@@ -164,7 +167,8 @@ student ID.
 ## 6. What the administrator sees
 
 - **The page "Data retention"** (`/admin/retention`). Read-only. It shows the
-  words "proposed, not confirmed by the dormitory", the mode, each rule with
+  words "The owner of the system chose these periods on 9 December 2026.
+  The dormitory has not confirmed them.", the mode, each rule with
   its period, and how many rows are due now. The numbers come from
   `GET /api/retention` (administrators only). No row and no name is sent.
   The page counts in every mode, also in "off".
@@ -197,7 +201,8 @@ new types of log line need no change: the column `type` is a text.
 
 ## 8. How to switch it on
 
-1. The dormitory confirms the periods, or changes them in `lib/settings.ts`.
+1. The periods: chosen by the owner on 2026-12-09 (done). A dormitory that
+   uses the system confirms them, or changes them in `lib/settings.ts`.
 2. The owner approves the two columns; `npm run appwrite:setup` adds them.
 3. Run the server tests (`tests/api/retention.test.ts`) against the test project.
 4. Look at the numbers on the page "Data retention".

@@ -187,8 +187,9 @@ here before they are built.
 ## Open points
 
 - Retention periods and the erasure of a departed resident: built on
-  2026-12-09 as Group F, item 25 (`docs/retention.md`). The periods are a
-  proposal that no dormitory confirmed, and the rules are switched off:
+  2026-12-09 as Group F, item 25 (`docs/retention.md`). The owner chose
+  the periods on 2026-12-09 (D118); no dormitory confirmed them, and the
+  rules are switched off:
   nothing is deleted automatically yet.
 - "Who looked at my data" exists since A3 for one kind of lookup (the sender of a notice); C2 and C3 add theirs. Phase 3 of the upgrade adds the look at a resident's telephone and emergency contact.
 - How long staff notes, telephone numbers and emergency contacts are kept after a resident has left: not decided.

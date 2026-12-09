@@ -2515,7 +2515,7 @@ export const lt: Messages = {
   // Group F, item 25: how long data is kept, and anonymising a student who left (a draft, as all of this file).
   "retention.title": "Duomenų saugojimas",
   "retention.subtitle": "Kiek laiko saugomi duomenys ir kas daroma, kai laikas baigiasi.",
-  "retention.proposed": "Šie terminai yra pasiūlyti, bendrabutis jų nepatvirtino. Juos parinko kūrėjas.",
+  "retention.proposed": "Šiuos terminus sistemos savininkas pasirinko 2026 m. gruodžio 9 d. Bendrabutis jų nepatvirtino.",
   "retention.loading": "Įkeliamos taisyklės…",
   "retention.error": "Taisyklių įkelti nepavyko. Atnaujinkite puslapį.",
   "retention.mode.title": "Ką dabar daro kasdienė užduotis",

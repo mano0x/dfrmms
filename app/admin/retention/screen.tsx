@@ -26,8 +26,9 @@ const COUNTS_FROM: Record<RetentionRuleId, MessageKey[]> = {
  * of 2026-12-07, item 25). Read-only: the rules with their periods, what the
  * daily job does with them now, and how many rows are due.
  *
- * Nothing can be changed here. The periods are in the settings file and are
- * proposed, not confirmed by the dormitory; the mode is a setting of the
+ * Nothing can be changed here. The periods are in the settings file: the
+ * owner of the system chose them on 2026-12-09 and no dormitory has
+ * confirmed them; the mode is a setting of the
  * server (RETENTION_MODE). One student who has left is anonymised on that
  * student's own page.
  */
