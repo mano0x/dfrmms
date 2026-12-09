@@ -138,8 +138,10 @@ Run on 2026-12-09.
   and at 360 px: no sideways scrolling, no button lower than 44 px. The
   Lithuanian words of the form were read once.
 
-Not run: the other 43 server test files after this change. Accepting was
-run by the server test only, not by hand.
+Four related files of server tests were run again after the change
+(`events`, `requests`, `emergency`, `roles`): 56 of 56. Not run after this
+change: the other 39 server test files (735 tests). Accepting was run by
+the server test only, not by hand.
 
 ## 7. Limitations and not implemented
 

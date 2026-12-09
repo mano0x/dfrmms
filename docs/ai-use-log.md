@@ -2707,8 +2707,9 @@ asked about them.
   again without the third one that corrects them. It also found an old
   number in two figures and a wrong subtraction in the testing chapter.
 
-**What was not run or not seen.** The other 43 files of server tests after
-this change. Accepting an application by hand. The pages on a real phone.
+**What was not run or not seen.** 39 of the 44 files of server tests after
+this change (the new file and four related ones were run: 11 of 11 and 56
+of 56). Accepting an application by hand. The pages on a real phone.
 The feature on the public address. A reading of the Lithuanian text by a
 person. The threat model was not redone.
 
