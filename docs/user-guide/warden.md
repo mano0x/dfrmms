@@ -138,8 +138,7 @@ Nobody has run this checklist by hand yet.
   page "Staff".
 - The warden's check is not needed: the office can give a new report to a
   technician before the warden has looked at it.
-- Guests, keys and incidents were built on 8 December 2026 and are on the
-  working branch, not on the public address.
+- Guests, keys and incidents were built on 8 December 2026 and are on the public address since the evening of 9 December 2026.
 - Visiting hours and a largest number of overnight stays are not checked:
   no dormitory has given these rules. The warden decides each visit.
 - The warden cannot answer a reply of a student inside the system.

@@ -139,8 +139,7 @@ Run on 2026-12-09.
   Lithuanian words of the form were read once.
 
 Four related files of server tests were run again after the change
-(`events`, `requests`, `emergency`, `roles`): 56 of 56. Not run after this
-change: the other 39 server test files (735 tests). Accepting was run by
+(`events`, `requests`, `emergency`, `roles`): 56 of 56. After the publication of the same evening all 802 server tests in 44 files were run once: 801 passed, and the one failure is the known count of a technician's reports, which has nothing to do with this module. Accepting was run by
 the server test only, not by hand.
 
 ## 7. Limitations and not implemented
@@ -168,7 +167,7 @@ the server test only, not by hand.
   trying (32^12), and a wrong code shows nothing.
 - **Server messages are in English** also when the page is in Lithuanian,
   as everywhere in the system.
-- Not on the live site: the module is on the branch `dfrmms-upgrade`.
+- On the live site since the evening of 2026-12-09. There the page `/apply` was opened; no application was sent or decided there.
 
 ## How it works in ten lines
 

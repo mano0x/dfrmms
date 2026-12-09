@@ -2718,3 +2718,50 @@ for this dormitory office. The two limits (3 and 30). The sentence of the
 privacy notice. Whether "any dormitory" should be allowed. The Lithuanian
 words. And in the thesis: every changed paragraph and figure, because the
 author answers for the text.
+
+## 2026-12-09, late evening: publication, full test run, the thesis
+
+**What was asked.** The owner, asked whether to put the new version on the
+live site now or after handing in: "Go live now". Then: "also complete all
+the still pending tsk and polish the paper too".
+
+**What the AI did.** Before the push it checked that the working branch was
+a plain step ahead of `main`, that the new code needs no new setting, that
+the database held everything the code needs (the read-only check of the
+set-up script: 503 present, 0 missing), that the health address of the
+public address reported all settings as present, and that the checks on
+GitHub and the preview build had passed. It pushed the branch to `main`
+with one command. When the public address answered on the new page, it
+checked it from outside, without signing in: six public pages, six pages
+behind the sign-in, seven server addresses, the health address, and the
+first page and `/apply` in a browser. It then ran all 802 server tests on
+the local server (801 passed; the one failure is the known count of a
+technician's reports), counted the rows of all tables before and after,
+and changed the sentences of the documents that said "not on the public
+address". A second AI session proofread the thesis and listed
+contradictions and slips of grammar; the first one checked each against
+the code before changing the text.
+
+**Choices the AI made.** It did not sign in on the public address and sent
+no application there. It did not remove the three log lines of its look in
+a browser: "complete all the still pending tasks" is not a clear yes to
+deleting from the security log. It did not start Group F or the rest of
+Group G: these need the owner's part first (a second project for tests,
+real rents, periods for the retention rules) and change the sign-in.
+In the thesis it moved the record of the test runs and the table of test
+examples from section 4.2 into Appendix 3, word for word, so that the main
+text has 55 pages.
+
+**What did not go smoothly.** The first page of the public address draws
+its links in the browser, so a plain request did not show the new link; it
+was then seen in a browser. A first patch of the thesis left a sentence
+without a verb; the proofreading found it.
+
+**What was not run or not seen.** Any page behind the sign-in on the public
+address after the publication. An application sent on the public address.
+The daily job of that night. The Lithuanian text read by a person.
+
+**What the author has to check.** Sign in on the public address and open
+the pages of each role. Read every changed paragraph of the thesis, above
+all section 3.4.1, section 4.2 and Appendix 3. Decide about the three log
+lines and about Group F.

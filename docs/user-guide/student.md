@@ -192,8 +192,7 @@ Nobody has run this checklist by hand yet.
 - "Ask again" is offered only after the promised time has passed. The
   promised times were chosen by the developer; no dormitory confirmed
   them.
-- Guests, key fees and incidents were built on 8 December 2026 and are
-  on the working branch, not on the public address. So are the photo of
+- Guests, key fees and incidents were built on 8 December 2026 and are on the public address since the evening of 9 December 2026. So are the photo of
   the finished repair, merged reports and the page "Emergency help".
 - A report the office merged into another one is closed as a duplicate.
   You are told when the other report is repaired. Only the office can

@@ -14,7 +14,7 @@ other. Only an administrator writes these.
 **Added on 2026-12-08 (Group E of the owner's order of 2026-12-07, item
 16):** a notice can be saved as a draft, edited, and sent once as a
 notification. Requirements FR-NOT-09 to FR-NOT-11, decision D107,
-section 9 below. On the working branch, not on the live site. The duty
+section 9 below. On the live site since the evening of 2026-12-09; not tried there. The duty
 numbers for emergencies are set on the same page; they are described in
 `docs/emergency.md`.
 

@@ -92,7 +92,7 @@ text of a page.
 - The unit test reads class names. It cannot see a height that a style
   elsewhere would override. It reads all class names of a button together,
   also those that are used in one state only.
-- The change is on the working branch, not on the public address.
+- The change is on the public address since the evening of 2026-12-09; it was not tried there.
 - Chrome's engine only. Firefox, Safari and a real phone were not used.
 - A tab inside a page and the two language buttons have no border of
   their own while they are not chosen; the group around them has one.

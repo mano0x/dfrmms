@@ -130,7 +130,7 @@ Nobody has run this checklist by hand yet.
 - The Lithuanian text is a draft. No native speaker has checked it yet.
 - One photo of the finished repair for one job. A second photo replaces
   the first, and the photo is not required. This was built on 8 December
-  2026 and is on the working branch, not on the public address.
+  2026 and is on the public address since the evening of 9 December 2026.
 - The system does not suggest who should get a job; the office chooses.
 - A job is told under "Notifications" only. The system sends no e-mail and
   no text message.

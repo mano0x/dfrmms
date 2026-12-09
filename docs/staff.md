@@ -12,7 +12,7 @@ server-tested. On the live site since 2026-12-02.
 15, 17 and 19):** the cleaners in the list, the trades of a technician,
 editing and closing a staff account, and "give all work to somebody
 else". Requirements FR-STF-06 to FR-STF-10, decisions D102 to D104,
-section 8 below. On the working branch, not on the live site.
+section 8 below. On the live site since the evening of 2026-12-09; not tried there.
 
 ## 1. What the owner asked for
 

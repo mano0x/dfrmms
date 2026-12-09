@@ -277,7 +277,7 @@ test student.
 - Nobody made a real code after reading the new words, and no student has
   read them.
 - The Lithuanian words are an unchecked draft.
-- The change is on the working branch, not on the public address.
+- The change is on the public address since the evening of 2026-12-09; it was not tried there.
 
 ## How it works in ten lines
 

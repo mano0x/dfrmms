@@ -10,8 +10,7 @@ leads to "Emergency help". The manual has 6 parts, 25 tasks and 99 steps;
 eleven of the steps are new and one was changed for Group E. The rest of
 this document is as it was written.
 
-State: built, unit-tested and seen in a browser on a local server. **On the
-branch `dfrmms-upgrade`, not on the live site.**
+State: built, unit-tested and seen in a browser on a local server. **On the live site: the pages of 5 December since 2026-12-06, the later ones ("Emergency help", the poster, "Apply for a room") since the evening of 2026-12-09, when they were opened there without signing in.**
 
 ## What was asked, and what was built
 

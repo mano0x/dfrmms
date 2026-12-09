@@ -213,8 +213,7 @@ Nobody has run this checklist by hand yet.
 - Merging reports, the trades of technicians, staff accounts, drafts and
   edited notices, the statistics between two days, the photo of the
   finished repair, the page "Emergency help", the poster and the monthly
-  summary were built on 8 December 2026. They are on the working branch,
-  not on the public address.
+  summary were built on 8 December 2026. They are on the public address since the evening of 9 December 2026 and were not tried there.
 - No duty number is entered. Until the office enters one, the page
   "Emergency help" shows only the emergency number.
 - Sending a notice as a notification was not tried on the live project:
@@ -237,8 +236,7 @@ Nobody has run this checklist by hand yet.
   paid". The system does not know whether money arrived.
 - No office times are entered. Until the office enters them, students
   read "Not entered yet".
-- Guests, keys and incidents were built on 8 December 2026 and are on
-  the working branch, not on the public address. They need a warden
+- Guests, keys and incidents were built on 8 December 2026 and are on the public address since the evening of 9 December 2026. They need a warden
   account for the dormitory; today the only warden is a test account.
 - The fee for a replaced key is one default amount for every dormitory,
   chosen by the developer. It is not in the totals of "Payments" and not

@@ -5,7 +5,7 @@ for the logged in user".
 
 State: built and unit-tested. **Not yet seen in a browser** (a signed-in
 look writes a line into the security log of the live project, so it waits
-for the owner's word). On the branch `dfrmms-upgrade`, not on the live site.
+for the owner's word). On the live site since 2026-12-06.
 
 ## What existed, and what is new
 
