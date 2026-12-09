@@ -1,17 +1,35 @@
 import { adminServices, guestServices } from "@/lib/appwrite/server";
 import { firstError } from "@/lib/maintenance";
-import { recoveryConfirmSchema, recoveryRequestSchema } from "@/lib/auth-rules";
+import { RESET_PER_ADDRESS, RESET_PER_EMAIL, recoveryConfirmSchema, recoveryRequestSchema, resetLimitedMessage, resetRefusal } from "@/lib/auth-rules";
 import { fail, isSameOrigin, ok, readJson, siteOrigin } from "@/lib/server/http";
+import { countRowId, emailKey, getCount, networkKey, recordCount } from "@/lib/server/throttle";
+import { recordEvent } from "@/lib/server/events";
 
 /**
  * Request a password-reset email. The answer is always the same, whether or
  * not the address has an account, so it cannot be used to find out who is
  * registered.
+ *
+ * Limits of our own (SEC-13, decision D119): at most 3 requests an hour for
+ * one e-mail address, so a mailbox cannot be flooded, and at most 10 an hour
+ * from one network address. The requests are counted whether or not the
+ * address has an account, so a refusal reveals nothing either. A refusal is
+ * written to the security event log without the e-mail address.
  */
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return fail(403, "Request blocked: it did not come from this site.");
   const parsed = recoveryRequestSchema.safeParse(await readJson(request));
   if (!parsed.success) return fail(400, firstError(parsed));
+
+  const emailRow = countRowId("reset-email", emailKey(parsed.data.email));
+  const addressRow = countRowId("reset-address", networkKey(request));
+  const [forEmail, fromAddress] = await Promise.all([getCount(emailRow), getCount(addressRow)]);
+  const refusal = resetRefusal(forEmail, fromAddress);
+  if (refusal) {
+    await recordEvent({ type: "rate-limited", outcome: "refused", detail: refusal.detail }, request);
+    return fail(429, resetLimitedMessage(refusal.minutes));
+  }
+  await Promise.all([recordCount(emailRow, forEmail, RESET_PER_EMAIL), recordCount(addressRow, fromAddress, RESET_PER_ADDRESS)]);
 
   try {
     await guestServices().account.createRecovery({

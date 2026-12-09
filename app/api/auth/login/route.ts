@@ -1,9 +1,9 @@
 import { adminServices, sessionServices } from "@/lib/appwrite/server";
 import { firstError } from "@/lib/maintenance";
-import { isLockedOut, lockoutMinutesLeft, loginSchema } from "@/lib/auth-rules";
+import { SIGN_IN_PER_ADDRESS, isLockedOut, lockoutMinutesLeft, loginSchema, networkBlockedMessage } from "@/lib/auth-rules";
 import { fail, isSameOrigin, ok, readJson } from "@/lib/server/http";
 import { roleFromLabels, setSessionCookie } from "@/lib/server/session";
-import { clearAttempts, getAttemptState, recordFailedAttempt } from "@/lib/server/throttle";
+import { clearAttempts, countRowId, getAttemptState, getCount, networkKey, recordCount, recordFailedAttempt } from "@/lib/server/throttle";
 import { getProfile } from "@/lib/server/profiles";
 import { residenceFor } from "@/lib/server/accommodation";
 import { recordEvent } from "@/lib/server/events";
@@ -27,8 +27,15 @@ export async function POST(request: Request) {
   if (!parsed.success) return fail(400, firstError(parsed));
   const { email, password } = parsed.data;
 
-  // Brute-force protection: refuse while the address is locked out.
-  const attempts = await getAttemptState(email);
+  // Brute-force protection (SEC-02). First the network address (D119): while 30 failures from it in
+  // 15 minutes block it, nothing from it reaches the identity service, the right password included.
+  // Then the e-mail address: refuse while that address is locked out.
+  const addressRow = countRowId("sign-in-address", networkKey(request));
+  const [attempts, fromAddress] = await Promise.all([getAttemptState(email), getCount(addressRow)]);
+  if (isLockedOut(fromAddress)) {
+    await recordEvent({ type: "sign-in-locked", outcome: "refused", detail: "Attempt while sign-in from this network address is blocked." }, request);
+    return fail(429, networkBlockedMessage(lockoutMinutesLeft(fromAddress)));
+  }
   if (isLockedOut(attempts)) {
     const minutes = lockoutMinutesLeft(attempts);
     // The e-mail address is not written to the log; the address hash shows where the attempts come from.
@@ -43,11 +50,17 @@ export async function POST(request: Request) {
   } catch {
     // Same message for a wrong password and an unknown address, so the
     // response does not reveal which addresses have accounts.
-    const next = await recordFailedAttempt(email, attempts);
-    await recordEvent({ type: "sign-in-failed", outcome: "refused", detail: isLockedOut(next) ? "Wrong password or unknown address. Sign-in is now blocked for a while." : "Wrong password or unknown address." }, request);
+    // The failure counts for the e-mail address and for the network address (D119).
+    const [next, nextFromAddress] = await Promise.all([recordFailedAttempt(email, attempts), recordCount(addressRow, fromAddress, SIGN_IN_PER_ADDRESS)]);
+    const addressBlocked = isLockedOut(nextFromAddress);
+    const detail = addressBlocked
+      ? "Wrong password or unknown address. Sign-in from this network address is now blocked for a while."
+      : isLockedOut(next) ? "Wrong password or unknown address. Sign-in is now blocked for a while." : "Wrong password or unknown address.";
+    await recordEvent({ type: "sign-in-failed", outcome: "refused", detail }, request);
     if (isLockedOut(next)) {
       return fail(429, `Too many failed attempts. Try again in ${lockoutMinutesLeft(next)} minutes.`);
     }
+    if (addressBlocked) return fail(429, networkBlockedMessage(lockoutMinutesLeft(nextFromAddress)));
     return fail(401, "Invalid email or password.");
   }
 
@@ -62,6 +75,7 @@ export async function POST(request: Request) {
       return fail(403, "This account has no role yet. Ask your administrator to set it up.");
     }
 
+    // Only the count of this e-mail address is forgotten; the count of the network address stays (D119).
     await clearAttempts(email);
     await setSessionCookie(secret);
     await recordEvent({ type: "sign-in", outcome: "ok", actorId: user.$id, actorRole: role }, request);

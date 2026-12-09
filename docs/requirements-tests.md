@@ -15,19 +15,19 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 ## 1. In numbers
 
-- Requirements with a number: **297**. A test carries the identifier of **253** of them; **44** have no test with their identifier.
-- Tests: **2354**. Unit tests: 1525 in 76 files, 1395 with an identifier in the title. Server tests: 829 in 46 files, 697 with an identifier.
+- Requirements with a number: **297**. A test carries the identifier of **254** of them; **43** have no test with their identifier.
+- Tests: **2371**. Unit tests: 1539 in 77 files, 1409 with an identifier in the title. Server tests: 832 in 47 files, 700 with an identifier.
 - 7 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
 | Built | 263 | 244 | 19 |
-| Partly | 12 | 6 | 6 |
+| Partly | 12 | 7 | 5 |
 | To build | 17 | 0 | 17 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
-| **All** | **297** | **253** | **44** |
+| **All** | **297** | **254** | **43** |
 
 Built requirements without a test of their identifier (19): FR-01, FR-02, FR-03, FR-07, FR-15, FR-16, FR-19, FR-24, FR-30, FR-31, FR-UX-11, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
@@ -307,7 +307,7 @@ full text and the note on its state are in that file.
 | FR-RET-02 | The daily job applies the rules only when the setting RETENTION_MODE is exactly "on". Empty or any other word … | Built | 17 | 1 | retention (17 unit, 1 server) |
 | FR-RET-03 | An administrator sees on the page "Data retention" (/admin/retention) who chose the periods and that the … | Built | 7 | 2 | retention (7 unit, 2 server) |
 | SEC-01 | Authentication by e-mail and password; no passwords stored by the application; one message for unknown … | Built | 0 | 0 | – |
-| SEC-02 | Brute-force protection that an attacker cannot turn against the account owner; a limit per network address | Partly | 0 | 0 | – |
+| SEC-02 | Brute-force protection that an attacker cannot turn against the account owner; a limit per network address | Partly | 8 | 1 | sign-in-limits (8 unit, 1 server) |
 | SEC-03 | Session secret only in an httpOnly, Secure, SameSite=Strict cookie; revoked at sign-out | Built | 0 | 0 | – |
 | SEC-04 | Identity, role and object checks on the server for every route | Built | 12 | 38 | platform (2 unit); reports-queue (1 unit); session-rules (8 unit); threat-model (1 unit); abuse-limits (1 server); admin-today (2 server); beds (4 server); fault-location (4 server); jobs (3 server); report-list (4 server); retention (2 server); roles (3 server); students (11 server); visits (4 server) |
 | SEC-05 | Tables and buckets grant the browser nothing | Built | 0 | 1 | abuse-limits (1 server) |
@@ -318,7 +318,7 @@ full text and the note on its state are in that file.
 | SEC-10 | Append-only histories written with the change | Built | 0 | 0 | – |
 | SEC-11 | Security events recorded and readable by administrators | Built | 10 | 13 | platform (9 unit); students (1 unit, 3 server); abuse-limits (2 server); events (3 server); fault-location (1 server); roles (2 server); visits (2 server) |
 | SEC-12 | A notice never reveals its sender; a lookup needs a reason and is logged | Built | 2 | 4 | platform (2 unit); events (4 server) |
-| SEC-13 | Abuse limits on every create route | Partly | 23 | 13 | accommodation (1 unit); account-limit (6 unit); confirmation (1 unit, 1 server); platform (8 unit); students (3 unit, 1 server); visit (4 unit); abuse-limits (1 server); limits (6 server); roles (1 server); visits (3 server) |
+| SEC-13 | Abuse limits on every create route | Partly | 29 | 15 | accommodation (1 unit); account-limit (6 unit); confirmation (1 unit, 1 server); platform (8 unit); sign-in-limits (6 unit, 2 server); students (3 unit, 1 server); visit (4 unit); abuse-limits (1 server); limits (6 server); roles (1 server); visits (3 server) |
 | SEC-14 | Generic error messages; no internal detail leaves the server | Built | 1 | 0 | session-rules (1 unit) |
 | SEC-15 | Secrets only in server settings; dependency audit and secret scan in CI | Built | 5 | 0 | platform (3 unit); threat-model (1 unit); user-guides (1 unit) |
 | SEC-16 | A deactivated account cannot sign in and loses its sessions; starting passwords must be changed | Built | 0 | 1 | students (1 server) |

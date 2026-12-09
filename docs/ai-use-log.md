@@ -2813,3 +2813,41 @@ use, the owner chose "Use your proposal". The AI wrote the choice into the
 comment of the settings file, the words of the page, the documents and
 decision D118. It left the rules switched off: the answer was about the
 periods, not about removing data. It did not change the privacy notice.
+
+## 2026-12-09, late night: the two missing security limits (D119)
+
+**Module:** the sign-in and the request for a password-reset e-mail
+(SEC-02, SEC-13). The owner, asked "Shall I build the two missing security
+limits on the working branch now?", answered "Yes, build them".
+
+**What the AI generated or changed.** In `lib/auth-rules.ts` one rule for
+counting inside a window (`afterCounted`), the numbers of the new limits
+and the words of the two refusals; the old lockout per e-mail address now
+uses the same rule with its old numbers. In `lib/server/throttle.ts` the
+new counts, kept in the existing table `auth_attempts` under row IDs made
+from a keyed hash. The sign-in route checks the network address before the
+identity service is asked and counts every failure for it; the reset route
+checks and counts the e-mail address and the network address and writes a
+refusal to the security event log. 14 new unit tests
+(`tests/unit/sign-in-limits.test.ts`) and a new file of server tests
+(`tests/api/sign-in-limits.test.ts`). The documents: requirements (SEC-02,
+SEC-13), limitations (section 3 and row 44 of section 1.2), threat model,
+data inventory, personal data, build plan (D119), later (section 19).
+
+**What was run.** `npm test`: 1539 of 1539 in 77 files. Type check and
+linter: clean. A build into the folder `.next-test`: clean (105 pages).
+`npm run trace`: 297 requirements, a test carries the number of 254.
+**No server test was run. Nothing was written to any Appwrite project.
+The limits were never tried against a running server.**
+
+**Choices the AI made.** The numbers (30 failures in 15 minutes per network
+address; 3 reset requests an hour per e-mail address and 10 per network
+address); no database addition; the computer itself is not counted per
+network address; a failure to write a new count does not fail the
+request. No older test was changed. The thesis was not changed: it
+describes the published version.
+
+**What the owner must check.** The three numbers, above all whether 30
+failures in 15 minutes can happen in one building by mistake. That the
+server tests are run once, on the test project or on a local server with
+the owner's word, before this is published.

@@ -440,3 +440,18 @@ Real details (item 27):
 - A page for the administrator with the list of `npm run details:check`.
 - Typing the values of the settings file on a page (response hours, the
   day rent is due, the fee for a key).
+
+## 19. Limits on sign-in and on reset requests, D119 (2026-12-09)
+
+- A count per pair of e-mail address and network address, so that somebody
+  who knows a person's address cannot keep that person out of the sign-in
+  (the part of SEC-02 that remains) or keep them from asking for a reset
+  link.
+- The retention job removing rows of `auth_attempts` whose window and
+  block ended long ago (they are overwritten now, never removed).
+- A security event for every request for a reset e-mail, not only for a
+  refused one.
+- Wrong codes of the second step counted per network address as well.
+- A sentence in the privacy notice about these counts (it names the keyed
+  hash of the network address for the security log only).
+- The two reset pages in Lithuanian (they are English only).
