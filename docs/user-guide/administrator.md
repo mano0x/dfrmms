@@ -198,6 +198,7 @@ Nobody has run this checklist by hand yet.
 | 28 | Open "Statistics", choose "Between two days", set a first and a last day and click a number in a frame. Then press "Monthly summary to print". | The numbers of those days. After the click: "Reports behind the number: …" with the reports it counts. The summary shows the numbers of one month with "Print this page", and no name of a student or a technician. | FR-STA-09, FR-STA-10, FR-UX-15 | nothing | |
 | 29 | Press the bell at the top. Then press "Sign out" and type `/admin` at the end of the address. | The bell opens "Notifications". After "Sign out": the first page with the sign-in box, both times. | FR-ADM-03, FR-RO-04 | nothing | |
 | 30 | On the first page, without signing in, press "Emergency help" at the foot of the page. | "Emergency? Call 112" and "Duty numbers of the dormitories". Until the office has entered a number: "No duty number is entered yet. In an emergency call 112." | FR-UX-03 | nothing | |
+| 31 | On the first page, without signing in, press "Apply for a room" at the foot of the page. Fill in nothing and do not send. Then sign in and open "More", then "Applications". | The form "Your application" with "Send application", and under it "Read the answer" with the field "Your code". After signing in: the page "Applications for a room" with "Waiting for a decision: …", or "No applications". | FR-APP-01, FR-APP-04 | nothing | |
 
 ## 6. Known limits
 

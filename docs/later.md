@@ -376,3 +376,17 @@ For all of them:
 - The features of Group E in the threat model (`docs/threat-model.md`).
 - A person's look at the pages in Lithuanian and on a phone.
 - Not to build, by the owner's order: QR codes on rooms.
+
+## 17. Applications for a room (2026-12-09)
+
+- An e-mail to the applicant when the office has decided.
+- "Create the account from this application": the form "Add student"
+  filled in with the name and the e-mail address of an accepted applicant.
+- Agreements and the residence confirmation (the rest of item 34).
+- A retention rule: remove or anonymise a decided application after a
+  set time (with item 25).
+- Withdrawing an application with the code.
+- A filter on the office's page (waiting, accepted, rejected) and a
+  search by name.
+- The application form in the threat model (`docs/threat-model.md`).
+- A limit on reading answers per network address.

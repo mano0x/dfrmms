@@ -124,6 +124,17 @@ Code that is still missing (each is a piece of work of its own):
 5. A content policy without inline scripts.
 6. Server messages in Lithuanian.
 
+## 7. A public page that sends something (2026-12-09)
+
+"Apply for a room" (`/apply`, `docs/applications.md`) is public like the
+pages above, but it is not text only: its form and the code for reading
+the answer go to two addresses under `/api/applications` that need no
+session. They are the only such addresses besides signing in, the
+password reset, the health check and the daily job. What protects them is
+in `docs/applications.md`, section 4. The rule "a public page asks the
+server for nothing" still holds for the landing part, the manual, the
+privacy notice and the frame, and a unit test still checks it for them.
+
 ## How it works in ten lines
 
 1. `/`, `/manual` and `/privacy` are in `PUBLIC_PAGES` (`lib/roles.ts`).

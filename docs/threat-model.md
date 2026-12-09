@@ -261,6 +261,13 @@ This table says which threats of section 5 belong to each group.
 
 ## 8. What was not analysed
 
+- **The public form "Apply for a room" (built on 2026-12-09, after this
+  model was written).** It is a new border: a person without a session
+  writes to the database. Its measures (a strict form, the same-site
+  check, two limits, a code that is stored only as a hash, an answer
+  without personal data) are in `docs/applications.md`, section 4, and
+  its weak points in section 7 there. The threats and the numbers above
+  were not counted again for it.
 - **The services themselves**: the hosting service, the database and
   account service and the service that holds the code, with their own
   consoles and accounts. Three settings of the account service matter here

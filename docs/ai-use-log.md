@@ -2642,3 +2642,78 @@ approved the list of database additions once ("Yes, add them").
 - After the state of FR-UX-11 was rewritten, a unit test failed: it had
   allowed exactly that one requirement to have a state of its own. The
   test now allows none. This makes the test stricter, not weaker.
+
+## 2026-12-09, evening: applications for a room (item 34, first part)
+
+**What was asked.** The owner, during the work on Group E: "can you make it
+so that the studesnta rae able to apply for a dorm room via a form for
+registering and then thet admin will get the request and they can accept or
+rejct ther request with a valid reason response". Asked whether to build
+it on the day the thesis is due, the owner first answered "After hand-in"
+and then "build it now". Later the same evening: "and also for the paper
+update it with this and also fix the formating according to the
+methodological guideline and also make sure to check if everything meets
+the requrements and also digrams meet the requirements", and "try to make
+a completed verison of teh paper and as well as the production ready
+product".
+
+**What the AI did.** It read the closest module (requests to the office),
+added one table to the set-up script, showed the project ID and the output
+of the read-only check ("486 already present, 2 missing") and added the
+table after the owner's "Yes, add it". It wrote the rules
+(`lib/applications.ts`), the server part, three addresses, the public page
+`/apply`, the administrator's page, the words in English and Lithuanian, a
+step of the manual and of the administrator's guide, a point of the
+privacy notice, 29 unit tests and a file of 11 server tests. It ran the
+server tests twice, compared the row counts of all tables before and
+after, and looked at both pages in a browser. It wrote
+`docs/applications.md` and the rows in the other documents. A second AI
+session, started by the first, read the faculty's guidelines (66 pages)
+and the thesis (79 pages) and listed where the thesis does not meet them;
+a third one was started to correct the thesis and to build it again.
+
+**Choices the AI made (D111).** A code instead of an e-mail, because the
+system sends no e-mail for this. The code is not stored; the row ID is a
+hash of it. Two limits instead of a CAPTCHA, because the content security
+policy allows no script of another site. A strict form: any field that is
+not in the form is refused. The notification to administrators does not
+name the applicant. One decision, never changed. Accepting makes no
+account. "Any dormitory" is allowed. The plan shown to the owner before
+"build it now" held the form without an account, the one table, the code,
+the decision with a required reason and that accepting makes no account.
+The hash, the two limits, the strict form, the notification without a
+name and "any dormitory" are the AI's own choices; the owner was not
+asked about them.
+
+**What did not go smoothly.**
+- A first version of the form's schema answered a wrong telephone number
+  with "Invalid input". The unit test showed it and the schema was
+  changed.
+- Three checks in the AI's own new unit tests were wrong (a pattern that
+  matched the first line of a function, a word that also stood in a
+  comment, a shell command that ate two backslashes). They were corrected;
+  no existing test was weakened.
+- Two existing tests were changed on purpose, with a dated comment: the
+  list of the administrator's "More" menu (one entry more), and nothing
+  else. The manual step first named the form by a word of the public
+  pages; a test refused that, and the step now uses the title of the page.
+- The look by hand left three entries in the security event log of the
+  live project (application sent, sign-in of the test administrator,
+  application decided). The made-up application itself and the
+  notifications about it were removed by the next test run.
+- The check against the guidelines found that two diagrams of the thesis
+  (the context diagram and the data flow diagram) had been garbled by the
+  AI's own rebuild of the same morning: two drawing scripts had been run
+  again without the third one that corrects them. It also found an old
+  number in two figures and a wrong subtraction in the testing chapter.
+
+**What was not run or not seen.** The other 43 files of server tests after
+this change. Accepting an application by hand. The pages on a real phone.
+The feature on the public address. A reading of the Lithuanian text by a
+person. The threat model was not redone.
+
+**What the author has to check.** That the form asks for the right things
+for this dormitory office. The two limits (3 and 30). The sentence of the
+privacy notice. Whether "any dormitory" should be allowed. The Lithuanian
+words. And in the thesis: every changed paragraph and figure, because the
+author answers for the text.

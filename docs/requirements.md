@@ -62,9 +62,11 @@ state: FR-04 (partly), FR-16 (built), FR-21 (partly), FR-UX-03 (emergency
 help), FR-UX-15 (monthly summary) and FR-UX-19 (poster). They are built
 on the working branch and are not on the public address. The server
 tests of Group E ran on 8 and 9 December 2026; `docs/limitations.md`,
-section 1.1, gives the numbers and says what was not run. The file now lists 286
-requirements; the table shows that a test carries the number of 239 of
-them.
+section 1.1, gives the numbers and says what was not run. On the evening of
+9 December 2026 six requirements were added for the applications for a
+room (FR-APP-01 to FR-APP-06, built on the working branch). The file now
+lists 292 requirements; the table shows that a test carries the number of
+245 of them.
 
 **Language.** Wherever a row says "English and Lithuanian" or "both
 languages", the Lithuanian text is an unchecked draft written by the AI
