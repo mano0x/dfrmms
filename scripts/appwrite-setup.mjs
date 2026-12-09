@@ -85,6 +85,9 @@ const date = (key, required = false) => ({ kind: "datetime", key, required });
 const flag = (key, required = false) => ({ kind: "boolean", key, required });
 const whole = (key, required = false) => ({ kind: "integer", key, required });
 const decimal = (key, required = false) => ({ kind: "float", key, required });
+// A long text that is not kept inside the row (Appwrite "text" column, up to 16,383 characters). The server limits its
+// length with its own schema. Used for texts an administrator writes, such as the rules of a dormitory (Group G).
+const longText = (key, required = false) => ({ kind: "text", key, required });
 
 // Row IDs: users use the account ID; reports and history keep their
 // Firestore document IDs so existing relationships stay valid.
@@ -125,6 +128,9 @@ const TABLES = [
       // it: the account ID of an administrator, or "retention-job" for the daily job.
       date("anonymisedAt"),
       text("anonymisedById", 36),
+      // Group G, item 33 (welcome cards): when a student pressed "Skip" or "Done" on the welcome cards. Empty: the
+      // cards are shown at the next sign-in.
+      date("welcomeDoneAt"),
       date("createdAt"),
     ],
     indexes: [
@@ -913,6 +919,214 @@ const TABLES = [
       { key: "createdAt", type: TablesDBIndexType.Key, columns: ["createdAt"] },
     ],
   },
+  /* ---- Group G of the order of 2026-12-07 (docs/group-g-plan.md) ---- */
+  {
+    // Item 28 (events for students): a student proposes an event in their own dormitory; the warden of that dormitory
+    // or an administrator publishes it or refuses it with a reason; staff can also make one that is published at
+    // once. An event is never deleted: "refused" and "cancelled" are states.
+    id: "dorm_events",
+    name: "Events for students",
+    columns: [
+      text("dormitoryId", 36, true),
+      text("title", 80, true),
+      text("description", 1000, true),
+      // Where in the building, as it was written, for example "Common room, floor 1".
+      text("place", 80, true),
+      date("startsAt", true),
+      date("endsAt", true),
+      // How many places there are. Empty: no limit.
+      whole("capacity"),
+      // "proposed", "published", "refused" or "cancelled".
+      text("status", 12, true),
+      text("proposedById", 36, true),
+      // The role of the person who made it: "student", "warden" or "admin".
+      text("proposedByRole", 12, true),
+      date("decidedAt"),
+      text("decidedById", 36),
+      // Why it was refused or cancelled. The person who proposed it reads it.
+      text("reason", 200),
+      // When the daily job sent the reminder of the day before. Empty: not sent.
+      date("remindedAt"),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "dormitoryId_startsAt", type: TablesDBIndexType.Key, columns: ["dormitoryId", "startsAt"] },
+      { key: "status_startsAt", type: TablesDBIndexType.Key, columns: ["status", "startsAt"] },
+      { key: "proposedById_createdAt", type: TablesDBIndexType.Key, columns: ["proposedById", "createdAt"] },
+    ],
+  },
+  {
+    // Item 28: a place at an event. One row for each student and event (the row ID is made from both); giving the
+    // place back sets `givenBackAt`, taking it again clears it. Places are counted under a lock (allocation_locks).
+    id: "event_places",
+    name: "Places at events",
+    columns: [
+      text("eventId", 36, true),
+      text("studentId", 36, true),
+      date("takenAt", true),
+      date("givenBackAt"),
+    ],
+    indexes: [
+      { key: "eventId", type: TablesDBIndexType.Key, columns: ["eventId"] },
+      { key: "studentId_takenAt", type: TablesDBIndexType.Key, columns: ["studentId", "takenAt"] },
+    ],
+  },
+  {
+    // Items 29, 33 and 34: texts an administrator writes for one dormitory and publishes as versions: the rules, the
+    // agreement, the text of a residence confirmation, the welcome text of "New here?" and the first-week checklist.
+    // A version is never changed or deleted; a change is a new row with the next number.
+    id: "dorm_documents",
+    name: "Dormitory texts",
+    columns: [
+      text("dormitoryId", 36, true),
+      // "rules", "agreement", "confirmation", "welcome" or "checklist".
+      text("kind", 12, true),
+      whole("version", true),
+      text("title", 120, true),
+      longText("body", true),
+      // What changed since the version before, in one line. Empty for version 1.
+      text("changeNote", 200),
+      // SHA-256 of the title and the text, so an acceptance can show which words were accepted.
+      text("sha256", 64, true),
+      date("publishedAt", true),
+      text("publishedById", 36, true),
+    ],
+    indexes: [
+      { key: "version_unique", type: TablesDBIndexType.Unique, columns: ["dormitoryId", "kind", "version"] },
+      { key: "kind_publishedAt", type: TablesDBIndexType.Key, columns: ["kind", "publishedAt"] },
+    ],
+  },
+  {
+    // Items 29 and 34: a student confirmed that they have read a version of the rules, or accepted a version of the
+    // agreement by typing their full name. One row for each student and version (the row ID is made from both); only
+    // added, never changed.
+    id: "document_acceptances",
+    name: "Read and accepted",
+    columns: [
+      text("documentId", 36, true),
+      text("kind", 12, true),
+      text("dormitoryId", 36, true),
+      text("studentId", 36, true),
+      // For the agreement only: the name the student typed, and the facts of their stay as the server had them then.
+      text("typedName", 120),
+      text("facts", 400),
+      // SHA-256 of what the student saw: the text of the version and, for the agreement, the facts.
+      text("sha256", 64, true),
+      date("acceptedAt", true),
+    ],
+    indexes: [
+      { key: "documentId", type: TablesDBIndexType.Key, columns: ["documentId"] },
+      { key: "studentId_acceptedAt", type: TablesDBIndexType.Key, columns: ["studentId", "acceptedAt"] },
+    ],
+  },
+  {
+    // Item 33: a student's tick on the first-week checklist of their dormitory. The row ID is made from the student
+    // and the item; only that student reads it. `done` false: the tick was taken back.
+    id: "checklist_ticks",
+    name: "First-week checklist ticks",
+    columns: [
+      text("studentId", 36, true),
+      text("dormitoryId", 36, true),
+      // A short hash of the words of the item, so a tick stays when a new version keeps the same item.
+      text("itemKey", 16, true),
+      flag("done", true),
+      date("updatedAt", true),
+    ],
+    indexes: [
+      { key: "studentId", type: TablesDBIndexType.Key, columns: ["studentId"] },
+    ],
+  },
+  {
+    // Item 34: a student asks the office for a confirmation that they live in the dormitory; an administrator issues
+    // it with the signer's name and position, or refuses it with a reason, once. The words and the facts are fixed
+    // when it is issued. Never deleted.
+    id: "residence_confirmations",
+    name: "Residence confirmations",
+    columns: [
+      text("studentId", 36, true),
+      text("allocationId", 36, true),
+      text("dormitoryId", 36, true),
+      // What the student needs it for, as they wrote it. May be empty.
+      text("purpose", 120),
+      // "waiting", "issued" or "refused".
+      text("status", 12, true),
+      // The dormitory's confirmation text with the facts filled in, as it was issued, and the version it came from.
+      text("issuedText", 3000),
+      text("documentId", 36),
+      text("signerName", 80),
+      text("signerPosition", 80),
+      date("decidedAt"),
+      text("decidedById", 36),
+      text("reason", 200),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "studentId_createdAt", type: TablesDBIndexType.Key, columns: ["studentId", "createdAt"] },
+      { key: "status_createdAt", type: TablesDBIndexType.Key, columns: ["status", "createdAt"] },
+    ],
+  },
+  {
+    // Item 31: a student's complaint about the cleaning of an area of their dormitory, or a cleaner's request for
+    // supplies. An administrator answers once. Never deleted; the text is never changed.
+    id: "cleaning_requests",
+    name: "Cleaning complaints and supplies",
+    columns: [
+      // "complaint" (from a student) or "supplies" (from a cleaner).
+      text("kind", 12, true),
+      text("dormitoryId", 36, true),
+      // The cleaning area a complaint is about. Empty for supplies.
+      text("areaId", 36),
+      text("authorId", 36, true),
+      text("text", 500, true),
+      // "open", then "done" or "refused".
+      text("status", 12, true),
+      text("answer", 300),
+      date("answeredAt"),
+      text("answeredById", 36),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "kind_status_createdAt", type: TablesDBIndexType.Key, columns: ["kind", "status", "createdAt"] },
+      { key: "authorId_createdAt", type: TablesDBIndexType.Key, columns: ["authorId", "createdAt"] },
+    ],
+  },
+  {
+    // Item 35: a fine for breaking a dormitory rule, never for damage (damage charges are on the DO NOT BUILD list).
+    // Given by an administrator, read by the student on the Payments page; whole cents. The student may appeal once
+    // within 14 days; an administrator keeps the fine, lowers it or cancels it, with a reason. Never deleted.
+    id: "fines",
+    name: "Fines",
+    columns: [
+      text("studentId", 36, true),
+      text("dormitoryId", 36),
+      whole("amountCents", true),
+      // The rule that was broken, in words, for example "Rules, version 2, quiet hours".
+      text("rule", 200, true),
+      text("reason", 500, true),
+      // The incident the fine is about, if there is one.
+      text("incidentId", 36),
+      text("createdById", 36, true),
+      date("createdAt", true),
+      date("paidAt"),
+      text("paidById", 36),
+      date("cancelledAt"),
+      text("cancelledById", 36),
+      text("cancelReason", 200),
+      // The appeal: the student's words and when; then the decision ("kept", "lowered" or "cancelled"), the amount
+      // before a lowering, who decided, when and why. `amountCents` above always holds the amount that counts.
+      text("appealText", 1000),
+      date("appealedAt"),
+      text("appealDecision", 12),
+      whole("amountBeforeCents"),
+      date("appealDecidedAt"),
+      text("appealDecidedById", 36),
+      text("appealReason", 300),
+    ],
+    indexes: [
+      { key: "studentId_createdAt", type: TablesDBIndexType.Key, columns: ["studentId", "createdAt"] },
+      { key: "createdAt", type: TablesDBIndexType.Key, columns: ["createdAt"] },
+    ],
+  },
   {
     // The beds of a room: one row per bed, lettered A, B, C and so on, made by
     // the server from the room's number of places (lib/bed-plan.ts). A bed is
@@ -1125,6 +1339,7 @@ function createColumn(tableId, c) {
   const common = { databaseId: DATABASE_ID, tableId, key: c.key, required: c.required };
   switch (c.kind) {
     case "varchar": return tablesDB.createVarcharColumn({ ...common, size: c.size });
+    case "text": return tablesDB.createTextColumn(common);
     case "enum": return tablesDB.createEnumColumn({ ...common, elements: c.elements });
     case "datetime": return tablesDB.createDatetimeColumn(common);
     case "boolean": return tablesDB.createBooleanColumn(common);
