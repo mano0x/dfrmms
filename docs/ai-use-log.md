@@ -2853,3 +2853,15 @@ describes the published version.
 failures in 15 minutes can happen in one building by mistake. That the
 server tests are run once, on the test project or on a local server with
 the owner's word, before this is published.
+
+**Later the same night: the server tests.** Asked "Run the 3 new server
+tests now on your computer (live database)?", the owner answered "Yes, run
+them". The AI ran them together with `tests/api/auth.test.ts`, which tests
+the sign-in that the change touches. The first run, against the local
+development server, failed 15 of 22: that server still held an old copy of
+`lib/server/throttle.ts`. The AI did not restart the owner's server for
+this; it started the production build it had made earlier on port 3200,
+and the second run there passed 22 of 22, 0 failed, none left out. The
+rows of every table were counted before, between and after the runs: the
+second run changed nothing; the clean-up of the runner after the first run
+removed 6 notifications addressed to test accounts that were there before.
