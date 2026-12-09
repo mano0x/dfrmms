@@ -8,6 +8,7 @@
  * is shown as it was typed. A time is stored in UTC and said as the
  * dormitory's clock shows it.
  */
+import { isCompletionPhotoEntry } from "./completion-photo";
 import { message, type MessageKey, type Messages } from "./messages/en";
 import { statusWord, type Reader } from "./plain-words";
 import { momentLabel, valueWord } from "./queue-words";
@@ -56,6 +57,9 @@ export function describeEntry(e: HistoryLine, reader: Reader, messages: Messages
       return { text: say(e.to === "allowed" ? "history.entryAllowed" : "history.entryWithdrawn") };
     case "asked-again":
       return { text: say("history.askedAgain") };
+    case "merged":
+      // On the report that is kept the entry says that another one was merged into it; on the merged report, that it was merged.
+      return { text: say(e.to === "kept" ? "history.merged.kept" : "history.merged") };
     case "priority":
       return { text: say("history.priority", { from: valueWord(messages, "priority", e.from), to: valueWord(messages, "priority", e.to) }), detail: reason };
     case "visit-planned": {
@@ -65,6 +69,8 @@ export function describeEntry(e: HistoryLine, reader: Reader, messages: Messages
       return { text: from ? say("history.visit.moved", { from, to }) : say("history.visit.set", { date: to }) };
     }
     default:
+      // The photo of the finished repair is stored as a "note" entry with a mark (lib/completion-photo.ts).
+      if (isCompletionPhotoEntry(e)) return { text: say("history.repairPhoto") };
       // "note" entries, and entries written before the `type` field existed
       return { text: say("history.note"), detail: e.note ?? undefined };
   }

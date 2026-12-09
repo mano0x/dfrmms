@@ -159,9 +159,10 @@ describe("the tables", () => {
     const lines = december().byDormitory;
     expect(lines).toEqual([
       // r5 carries only the name "dormitory a" and is counted with Dormitory A.
-      { dormitory: "Dormitory A", reports: 4, openNow: 1, overdueNow: 0, averageFixMinutes: 114 * 60 },
-      { dormitory: "Dormitory B", reports: 1, openNow: 1, overdueNow: 1, averageFixMinutes: 288 * 60 },
-      { dormitory: "Dormitory C", reports: 0, openNow: 0, overdueNow: 0, averageFixMinutes: null },
+      // Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, item 18): each line also carries its key, so that a number of it can be opened.
+      { key: "d1", dormitory: "Dormitory A", reports: 4, openNow: 1, overdueNow: 0, averageFixMinutes: 114 * 60 },
+      { key: "d2", dormitory: "Dormitory B", reports: 1, openNow: 1, overdueNow: 1, averageFixMinutes: 288 * 60 },
+      { key: "d3", dormitory: "Dormitory C", reports: 0, openNow: 0, overdueNow: 0, averageFixMinutes: null },
     ]);
     const november = statisticsOf(REPORTS, "last-month", NOW, NAMES).byDormitory;
     expect(november.map((line) => [line.dormitory, line.reports, line.openNow, line.overdueNow])).toEqual([["Dormitory A", 0, 1, 0], ["Dormitory B", 1, 1, 1], ["Dormitory C", 0, 0, 0]]);
@@ -301,8 +302,8 @@ describe("the graphs of the statistics (FR-STA-08, 2026-12-05)", () => {
       { category: "electrical", reports: 5, sharePercent: 42, averageFixMinutes: null },
     ],
     byDormitory: [
-      { dormitory: "Dormitory A", reports: 9, openNow: 2, overdueNow: 1, averageFixMinutes: 80 },
-      { dormitory: null, reports: 3, openNow: 0, overdueNow: 0, averageFixMinutes: null },
+      { key: "d1", dormitory: "Dormitory A", reports: 9, openNow: 2, overdueNow: 1, averageFixMinutes: 80 },
+      { key: "", dormitory: null, reports: 3, openNow: 0, overdueNow: 0, averageFixMinutes: null },
     ],
     technicians: [
       { name: "Tomas Technikas", openNow: 1, fixed: 6, averageFixMinutes: 70, rating: 5, ratings: 2 },

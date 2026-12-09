@@ -71,9 +71,11 @@ const OFFICE_NOTICE_TYPES = ["planned-work", "urgent", "announcement"];
 // "reviewed" was added in Phase 5, Step A: the warden checked a new report.
 // "parts-needed", "parts-arrived" and "entry-permission" were added in Phase 5, Step B (second part): the technician
 // waits for a part, the part arrived, and the student changed whether the technician may enter without them.
-const LOG_TYPES = ["created", "edited", "status", "assignment", "priority", "note", "confirmed", "not-fixed", "visit-verified", "entered-in-absence", "emergency-entry", "entry-authorised", "no-access", "visit-planned", "rejected", "reviewed", "parts-needed", "parts-arrived", "entry-permission", "asked-again"];
+// "merged" was added in Group E of the order of 2026-12-07 (item 14): a report was merged into an earlier one as a duplicate.
+const LOG_TYPES = ["created", "edited", "status", "assignment", "priority", "note", "confirmed", "not-fixed", "visit-verified", "entered-in-absence", "emergency-entry", "entry-authorised", "no-access", "visit-planned", "rejected", "reviewed", "parts-needed", "parts-arrived", "entry-permission", "asked-again", "merged"];
 // How a report ended (Phase 4, Step D, lib/closing.ts): confirmed by the student, closed by itself, closed or rejected by an administrator.
-const CLOSE_KINDS = ["student", "system", "admin", "rejected"];
+// "duplicate" was added in Group E (item 14): the report was merged into an earlier report of the same fault.
+const CLOSE_KINDS = ["student", "system", "admin", "rejected", "duplicate"];
 // Who wrote the last message about a report: the student, or the dormitory office (lib/report-messages.ts).
 const MESSAGE_SIDES = ["student", "office"];
 
@@ -103,6 +105,9 @@ const TABLES = [
       text("wardenDormitoryId", 36),
       // Fast mode, section 4 (Staff): since when a warden or a technician is on leave. Empty when they are not, and for every other role.
       date("onLeaveAt"),
+      // Group E of the order of 2026-12-07, item 15: the kinds of fault a technician repairs, as the names of the
+      // categories with commas between them (lib/trades.ts). Empty: every kind. Empty for every other role.
+      text("trades", 120),
       // Phase 3 of the upgrade: what is kept about a student. Empty for every other role.
       text("studentNumber", 20),
       text("university", 80),
@@ -185,6 +190,10 @@ const TABLES = [
       // report still waits for the office to answer. The mark is taken away when the office answers; the time stays.
       date("askedAgainAt"),
       flag("askAgainWaiting"),
+      // Group E, item 14: the earlier report this one was merged into as a duplicate. Empty for every other report.
+      text("duplicateOfId", 36),
+      // Group E, item 20: the photo of the finished repair, uploaded by the technician of the job. Empty when there is none.
+      text("completionPhotoId", 36),
       text("assignedTo", 80),
       text("assignedToId", 36),
       text("resolutionNote", 1000),
@@ -197,6 +206,9 @@ const TABLES = [
       { key: "status", type: TablesDBIndexType.Key, columns: ["status"] },
       { key: "assignedToId", type: TablesDBIndexType.Key, columns: ["assignedToId"] },
       { key: "photoFileId", type: TablesDBIndexType.Key, columns: ["photoFileId"] },
+      // Group E: to find the duplicates of a report, and the report a photo of a finished repair belongs to.
+      { key: "duplicateOfId", type: TablesDBIndexType.Key, columns: ["duplicateOfId"] },
+      { key: "completionPhotoId", type: TablesDBIndexType.Key, columns: ["completionPhotoId"] },
       // For the reports that come first in the queue: the ones a student asked again about.
       { key: "askAgainWaiting", type: TablesDBIndexType.Key, columns: ["askAgainWaiting"] },
       { key: "dormitoryId", type: TablesDBIndexType.Key, columns: ["dormitoryId"] },
@@ -440,6 +452,11 @@ const TABLES = [
       text("officeNote", 300),
       date("officeTimesSetAt"),
       text("officeTimesSetById", 36),
+      // Group E, item 21 (the emergency page): the duty telephone number of this dormitory, shown without signing in,
+      // and which administrator set it, and when. Empty until somebody sets it. A number of the office, not of a person.
+      text("dutyPhone", 30),
+      date("dutyPhoneSetAt"),
+      text("dutyPhoneSetById", 36),
     ],
     indexes: [
       { key: "name_unique", type: TablesDBIndexType.Unique, columns: ["name"] },
@@ -555,6 +572,12 @@ const TABLES = [
       date("removedAt"),
       text("removedById", 36),
       text("removeReason", 200),
+      // Group E, item 16: a notice that is saved and not yet published; when a notice was last edited and by whom;
+      // and when it was also sent to the students as a notification. All empty on a notice from before Group E.
+      flag("draft"),
+      date("editedAt"),
+      text("editedById", 36),
+      date("notifiedAt"),
     ],
     indexes: [
       { key: "createdAt", type: TablesDBIndexType.Key, columns: ["createdAt"] },

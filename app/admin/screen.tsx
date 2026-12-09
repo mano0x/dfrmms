@@ -86,8 +86,8 @@ export default function ReportsQueueScreen() {
     if (!user || role !== "admin") return;
     let active = true;
     // The technicians for "Assign to" and the dormitories for the filter, from routes that only answer administrators.
-    api<{ users: { id: string; name: string; role: string; onLeaveAt?: string | null }[] }>("/api/users")
-      .then(({ users }) => active && setTechnicians(users.filter((u) => u.role === "technician").map((u) => ({ id: u.id, name: u.name, onLeave: !!u.onLeaveAt }))))
+    api<{ users: { id: string; name: string; role: string; onLeaveAt?: string | null; trades?: string[]; closedAt?: string | null }[] }>("/api/users")
+      .then(({ users }) => active && setTechnicians(users.filter((u) => u.role === "technician").map((u) => ({ id: u.id, name: u.name, onLeave: !!u.onLeaveAt, trades: u.trades ?? [], closed: !!u.closedAt }))))
       .catch(() => active && setLoadError(t("queue.error.technicians")));
     fetchAccommodation()
       .then((data) => active && setDormitories(data.dormitories.map((d) => d.name).sort((a, b) => a.localeCompare(b))))

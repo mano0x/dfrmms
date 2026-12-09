@@ -10,7 +10,9 @@ import { SETTINGS } from "../../lib/settings";
  * Fast mode, section 5: notices from the dormitory office to students
  * (docs/office-notices.md). The rules. Requirements FR-NOT-01 to FR-NOT-05.
  * Decision D81. The pages and the server are tested in
- * tests/unit/office-notices-pages.test.ts.
+ * tests/unit/office-notices-pages.test.ts. Drafts, editing and the
+ * notification (Group E of the order of 2026-12-07) are tested in
+ * tests/unit/office-notices-edit.test.ts.
  */
 const admin: Actor = { id: "a1", name: "Ona Admin", role: "admin" };
 const student: Actor = { id: "s1", name: "Asta Student", role: "student" };

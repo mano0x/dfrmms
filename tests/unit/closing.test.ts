@@ -147,8 +147,10 @@ describe("closing with a reason", () => {
 /* ------------------------------------------------------------------ */
 
 describe("who closed a report", () => {
-  it("FR-REP-23: a report ends in one of four ways, and each way is written beside the status \"closed\"", () => {
-    expect(CLOSE_KINDS).toEqual(["student", "system", "admin", "rejected"]);
+  // Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, item 14): a fifth ending, "duplicate", for a
+  // report that was merged into another one (lib/duplicates.ts, FR-REP-29). Before, the list ended with "rejected".
+  it("FR-REP-23: a report ends in one of five ways, and each way is written beside the status \"closed\"", () => {
+    expect(CLOSE_KINDS).toEqual(["student", "system", "admin", "rejected", "duplicate"]);
     expect(listIn("CLOSE_KINDS")).toEqual([...CLOSE_KINDS]);
     for (const kind of CLOSE_KINDS) expect(closingFields(kind, kind === "admin" || kind === "rejected" ? "A reason." : null)).toMatchObject({ status: "closed", closeKind: kind });
     expect(closingFields("student")).toEqual({ status: "closed", closeKind: "student", closeReason: null });
@@ -255,7 +257,8 @@ describe("a rejected report is a closed report", () => {
   });
   it("FR-REP-24: every new text has a Lithuanian draft that is not the English text", () => {
     const keys = (Object.keys(en) as MessageKey[]).filter((key) => key.startsWith("closing.") || key.startsWith("queue.closed.") || ["steps.rejected", "status.resident.rejected", "status.staff.rejected", "history.rejected", "queue.status.rejected", "queue.status.reason", "queue.status.reason.hint", "queue.confirm.close", "queue.confirm.reject"].includes(key));
-    expect(keys.length).toBe(20);
+    // 20 before Group E of the order of 2026-12-07; the fifth ending ("duplicate") added one sentence for the student and one for staff.
+    expect(keys.length).toBe(22);
     for (const key of keys) {
       expect(lt[key], key).toBeTruthy();
       expect(lt[key], key).not.toBe(en[key]);

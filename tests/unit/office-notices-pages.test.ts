@@ -9,6 +9,12 @@ import { mayOpen, tabsFor } from "../../lib/roles";
  * Fast mode, section 5: notices of the dormitory office, the server and the
  * pages (docs/office-notices.md). The rules are tested in
  * tests/unit/office-notices.test.ts. Requirements FR-NOT-01 to FR-NOT-06.
+ *
+ * Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07,
+ * item 16): a notice can now be saved as a draft, edited and sent as a
+ * notification. The lines below that said "a notice is never changed" say
+ * what is true now; drafts, edits and the notification have tests of their
+ * own in tests/unit/office-notices-edit.test.ts.
  */
 /** A file of the project as text, with the line endings of every computer read as one. */
 const read = (path: string): string => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
@@ -38,16 +44,22 @@ describe("publishing and removing on the server", () => {
     expect(publish).toContain("throw new HttpError(429, over);");
     expect(routes.list).toContain("export async function POST(request: Request) {\n  return handle(async () => {\n    const guard = await requireCaller(request, [\"admin\"]);");
   });
-  it("FR-NOT-05: removing sets a mark, who did it and the reason; nothing is deleted and nothing else can be changed", () => {
+  it("FR-NOT-05: removing sets a mark, who did it and the reason; nothing is deleted", () => {
     const remove = between(server, "export async function removeNotice", "\n}\n");
     expect(remove.indexOf("requireAdmin(actor);")).toBeLessThan(remove.indexOf("tablesDB.getRow("));
     expect(remove).toContain("const problem = removeProblem(actor, toStored(row));");
     expect(remove).toContain("data: { removedAt, removedById: actor.id, removeReason: parsed.data.reason }");
-    // The whole server file has one place that changes a row, and none that deletes one.
-    expect(server.match(/updateRow\(/g)).toHaveLength(1);
+    // Removing changes a row in one place, and nothing in the server file deletes one.
+    // Changed on purpose on 2026-12-08 (Group E, item 16): an edit and the mark "sent as a notification" also change a row, so the file has three such places, not one.
+    expect(remove.match(/updateRow\(/g)).toHaveLength(1);
+    expect(server.match(/updateRow\(/g)).toHaveLength(3);
     expect(server).not.toMatch(/deleteRow\(/);
     expect(routes.one).toContain("const guard = await requireCaller(request, [\"admin\"]);");
-    expect(routes.one).toContain("if (body.action !== \"remove\") throw new HttpError(400, \"Unknown action.\");");
+    // Changed on purpose on 2026-12-08 (Group E, item 16): the address knows two actions; every other one is refused.
+    expect(routes.one).toContain("if (body.action === \"remove\") return ok(await removeNotice(guard.caller, id, body));");
+    expect(routes.one).toContain("if (body.action === \"edit\") return ok(await editNotice(guard.caller, id, body, request));");
+    expect(routes.one).toContain("throw new HttpError(400, \"Unknown action.\");");
+    expect(routes.one.match(/body\.action === /g)).toHaveLength(2);
     expect(routes.one).not.toMatch(/export async function (GET|POST|PUT|DELETE)/);
     expect(routes.list).not.toMatch(/export async function (PUT|PATCH|DELETE)/);
   });
@@ -90,18 +102,24 @@ describe("the pages", () => {
       expect(page, id).toContain(`id="${id}"`);
     }
     expect([en["notices.new"], en["notices.field.title"], en["notices.field.type"], en["notices.field.who"], en["notices.field.starts"], en["notices.field.ends"], en["notices.field.message"], en["notices.publish"], en["notices.list"]])
-      .toEqual(["New notice", "Title", "Type", "Who sees it", "Starts", "Ends", "Message", "Publish notice", "Published notices"]);
+      // Changed on purpose on 2026-12-08 (Group E, item 16): the list also holds the drafts, so its heading says so.
+      .toEqual(["New notice", "Title", "Type", "Who sees it", "Starts", "Ends", "Message", "Publish notice", "Notices and drafts"]);
     expect(en["notices.lead"]).toBe("Tell students about planned work before they report it");
     // "Publish notice" only opens the question; the request is sent from "Yes, publish it".
-    expect(page).toContain("if (ready && !busy) setAsking(true);");
+    // Changed on purpose on 2026-12-08 (Group E, item 16): the same form also saves a draft and the changes of a notice,
+    // so the question is one of three and the request goes out from one function, "send".
+    expect(page).toContain("if (ready && !busy) setAsking(mainKind);");
+    expect(page).toContain("publish: { ask: \"notices.publish.confirm\", note: \"notices.publish.confirm.note\", yes: \"notices.publish.yes\" },");
     const question = between(page, "<div role=\"alertdialog\" aria-labelledby=\"notice-confirm\"", "</div>\n              </div>");
-    expect(question).toContain("t(\"notices.publish.confirm\", { who })");
-    expect(question).toContain("onClick={publish}");
+    expect(question).toContain("t(QUESTION[asking].ask, { who })");
+    expect(question).toContain("onClick={() => send(asking)}");
     expect(page.match(/publishOfficeNotice\(/g)).toHaveLength(1);
+    expect(page.match(/\bsend\(/g)).toHaveLength(1);
     // The button is offered only for a notice the server will take: the same rule checks the times.
-    expect(page).toContain("const timed = noticeTimes(form);");
-    expect(page).toContain("disabled={busy || !ready}");
-    expect(en["notices.publish.confirm.note"]).toContain("cannot be changed");
+    expect(page).toContain("const timed = editing ? editedTimes(form, { startsAt: editing.startsAt, draft: editingDraft }) : noticeTimes(form);");
+    expect(page).toContain("<button type=\"submit\" className={btn.primary} disabled={busy || !ready}>");
+    // Changed on purpose on 2026-12-08: a published notice can be edited, and the question says so.
+    expect(en["notices.publish.confirm.note"]).toContain("You can edit it later.");
   });
   it("FR-NOT-03: each published notice shows its type, who sees it, its state, its time and who wrote it", () => {
     expect(page).toContain("{t(`notices.type.${n.type}`)}");
@@ -146,7 +164,8 @@ describe("the words and the database", () => {
         expect(lt[key as MessageKey], `${name}: ${key} (lt)`).toBeTruthy();
       }
     }
-    expect(own.length).toBe(45);
+    // Changed on purpose on 2026-12-08 (Group E, item 16): 22 texts for drafts, editing and the notification were added.
+    expect(own.length).toBe(67);
     const all = `${page}\n${banners}`;
     // The types and the states are put together from the value ("notices.type." + "urgent").
     const viaValue = (key: string) => key.startsWith("notices.type.") || key.startsWith("notices.state.");

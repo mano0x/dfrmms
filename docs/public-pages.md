@@ -3,6 +3,13 @@
 Written on 2026-12-05. The owner asked: "make it production ready please
 and also create a landing page and user manual page too please".
 
+**Added on 2026-12-09 (Group E of the order of 2026-12-07):** two more
+pages open without signing in, `/emergency` (`docs/emergency.md`) and
+`/poster` (`docs/poster.md`). The foot of every public page now also
+leads to "Emergency help". The manual has 6 parts, 25 tasks and 99 steps;
+eleven of the steps are new and one was changed for Group E. The rest of
+this document is as it was written.
+
 State: built, unit-tested and seen in a browser on a local server. **On the
 branch `dfrmms-upgrade`, not on the live site.**
 

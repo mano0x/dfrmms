@@ -61,15 +61,18 @@ describe("the list of staff", () => {
     expect((await call("/api/staff", {})).status).toBe(401);
     expect((await call("/api/staff", { method: "POST", cookie: admin, body: {} })).status).toBe(405);
   });
-  it("FR-STF-01: it holds the technicians and the wardens with what they cover, and nobody else and nothing more", async () => {
+  // Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, items 15, 17 and 19): the list also holds the cleaners (FR-STF-09), and a line also says
+  // the trades, the warden's dormitory for the edit form, and whether the account is closed (FR-STF-06 to FR-STF-08).
+  // Before, the title read "the technicians and the wardens", the roles were two and a line had nine fields.
+  it("FR-STF-01: it holds the technicians, the wardens and the cleaners with what they cover, and nobody else and nothing more", async () => {
     const list = await staff(admin);
     const byId = new Map(list.map((p) => [p.id, p]));
     expect(byId.get("test-tech1")).toMatchObject({ role: "technician", name: "Test Technician One", dormitoryName: null, onLeaveAt: null });
     expect(byId.get("test-tech2")).toMatchObject({ role: "technician", dormitoryName: null });
     expect(byId.get("test-warden")).toMatchObject({ role: "warden", dormitoryName: "Dormitory A", specialization: null });
     for (const p of list) {
-      expect(["technician", "warden"], p.id).toContain(p.role);
-      expect(Object.keys(p).sort(), p.id).toEqual(["dormitoryName", "email", "id", "jobs", "name", "onLeaveAt", "openTasks", "role", "specialization"]);
+      expect(["technician", "warden", "cleaner"], p.id).toContain(p.role);
+      expect(Object.keys(p).sort(), p.id).toEqual(["closedAt", "closedReason", "dormitoryId", "dormitoryName", "email", "id", "jobs", "name", "onLeaveAt", "openTasks", "role", "specialization", "trades"]);
     }
     for (const id of ["test-admin", "test-student1", "test-student2"]) expect(byId.has(id), id).toBe(false);
     // Technicians first, then wardens.

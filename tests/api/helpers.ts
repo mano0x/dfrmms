@@ -65,6 +65,8 @@ export async function removeReport(reportId: string) {
   const followers = await tablesDB.listRows({ databaseId: "dfrmms", tableId: "report_followers", queries: [Query.equal("reportId", reportId), Query.limit(500)] }).catch(() => ({ rows: [] }));
   for (const row of followers.rows) await tablesDB.deleteRow({ databaseId: "dfrmms", tableId: "report_followers", rowId: row.$id }).catch(() => {});
   if (report?.photoFileId) await removePhoto(report.photoFileId);
+  // The technician's photo of the finished repair (Group E of the order of 2026-12-07, item 20).
+  if (report?.completionPhotoId) await removePhoto(report.completionPhotoId);
   await tablesDB.deleteRow({ databaseId: "dfrmms", tableId: "fault_reports", rowId: reportId }).catch(() => {});
 }
 

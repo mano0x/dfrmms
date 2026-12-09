@@ -14,6 +14,7 @@ import { WARDEN_VIEWS, awaitsCheck, isChecked, isNewReport, wardenViewFilter, ty
 import { useReportList } from "@/lib/useReportList";
 import { ReportMessages } from "@/components/ReportMessages";
 import { Timeline } from "@/components/Timeline";
+import { RepairPhotoView } from "@/components/RepairPhoto";
 import { Alert, AppShell, Card, Icon, LoadingScreen, PageHeader, Spinner, btn, cx, inputCls, selectCls } from "@/components/ui";
 
 /** A change that waits for the warden's "yes": what it is, in words, and what it does. */
@@ -181,6 +182,8 @@ export default function WardenReports() {
                   <img src={photoUrl(selected.photoFileId)} alt={t("queue.photo.alt", { title: selected.title })} className="max-h-56 w-full rounded-lg border border-line bg-surface-2 object-contain" />
                 </a>
               )}
+              {/* The technician's photo of the finished repair, when there is one (lib/completion-photo.ts). */}
+              <RepairPhotoView report={selected} className="mb-4" />
 
               <dl className="divide-y divide-line border-y border-line">
                 <div className={fact}><dt className="text-ink-2">{t("warden.report.place")}</dt><dd className="text-right font-medium text-ink">{placeLine(messages, selected)}</dd></div>

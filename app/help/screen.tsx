@@ -59,6 +59,8 @@ export default function HelpPage() {
         <h2 className="text-base font-semibold text-ink">{t("help.contact.title")}</h2>
         <p className="mt-2 text-sm leading-6 text-ink-2">{t("help.contact.body")}</p>
         <p className="mt-3 text-sm font-semibold text-ink">{t("help.emergency")}</p>
+        {/* The duty numbers of the dormitories are on a page that needs no sign-in (Group E, item 21). */}
+        <Link href="/emergency" className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-4">{t("emergency.title")}</Link>
       </Card>
     </AppShell>
   );

@@ -32,7 +32,9 @@ import { EMERGENCY_REPORT_LIMIT, REPORT_LIMIT, reportLimitProblem, windowStart }
 import { oneAtATime } from "./limiter";
 import { bedProblem, isSharedArea, storedBed, storedLocation } from "../fault-location";
 import { followerIdsOf } from "./followers";
-import { closeKindOf, closeReasonSchema, closingFields, closingNeedsReason, rejectProblem, reopeningFields } from "../closing";
+import { canBeRejected, closeKindOf, closeReasonSchema, closingFields, closingNeedsReason, rejectProblem, reopeningFields, shownStatus } from "../closing";
+import { COMPLETION_PHOTO_MARK, NOT_NOW_MESSAGE, NOT_YOUR_JOB_MESSAGE, canAddCompletionPhoto, completionPhotoLimitProblem, completionPhotoOpen, completionPhotoSchema, isCompletionPhotoEntry } from "../completion-photo";
+import { DUPLICATES_TOLD_MAX, DUPLICATE_CANDIDATES_SHOWN, KEPT_NOTE, duplicateFields, mergeProblem, mergeSchema, repairedNotice, samePlace, sortCandidates } from "../duplicates";
 import { isReviewDecision, reviewProblem } from "../review";
 import { NEW_HOURS } from "../admin-today";
 import { recordEvent } from "./events";
@@ -44,7 +46,7 @@ import { clockToUtc, planEnds, planProblem, timeProblem, visitTimeSchema } from 
 import { MAX_PARTS_PER_DAY, needPartsProblem, partsArrivedProblem, partsEnd, partsInputSchema } from "../parts";
 import { canCallStudent } from "../call-student";
 import { READ_UNAVAILABLE_MESSAGE, readFailure } from "../queue-extras";
-import { assignOnLeaveProblem } from "../staff";
+import { assignOnLeaveProblem, assignTradeProblem } from "../staff";
 
 
 export type ReportDTO = {
@@ -102,6 +104,10 @@ export type ReportDTO = {
   closeReason: string | null;
   /** When it was closed, on reports closed since this was stored. */
   closedAt: string | null;
+  /** The report this one was merged into as a duplicate (lib/duplicates.ts). Sent only to administrators; null for everybody else and for every other report. */
+  duplicateOfId: string | null;
+  /** The photo of the finished repair, uploaded by the technician of the job (lib/completion-photo.ts), or null. */
+  completionPhotoId: string | null;
   /** When the warden of the dormitory marked the report as a real fault (Phase 5), or null. */
   reviewedAt: string | null;
   /** The best time for a visit, as the student wrote it in their profile. Sent only to the technician the report is assigned to; null for everybody else. */
@@ -133,7 +139,7 @@ export type HistoryDTO = {
 };
 
 export type LogInput = {
-  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed" | "parts-needed" | "parts-arrived" | "entry-permission" | "asked-again";
+  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed" | "parts-needed" | "parts-arrived" | "entry-permission" | "asked-again" | "merged";
   from?: string | null; to?: string | null; note?: string;
 };
 /** Who made a change: a signed-in person, or the system itself (the daily job), which has no role. */
@@ -183,6 +189,8 @@ const toReport = (row: any): ReportDTO => ({
   }),
   closeReason: row.closeReason ?? null,
   closedAt: row.closedAt ?? null,
+  duplicateOfId: row.duplicateOfId ?? null,
+  completionPhotoId: row.completionPhotoId ?? null,
   reviewedAt: row.reviewedAt ?? null,
   bestVisitTime: null,
   partsNeededAt: row.partsNeededAt ?? null,
@@ -250,6 +258,8 @@ export async function change(report: ReportDTO, actor: Author, changes: Record<s
     ...(!("partsNeededAt" in changes) && partsEnd(report, next.status) ? { partsNeededAt: null, partsNote: null } : {}),
     // A closed report that is opened again no longer has an ending (lib/closing.ts). Nothing is written for a report closed before endings were stored.
     ...reopeningFields(report, next.status),
+    // A merged report that is opened again is a report of its own again (lib/duplicates.ts).
+    ...(report.duplicateOfId && next.status !== "closed" && !("duplicateOfId" in changes) ? { duplicateOfId: null } : {}),
     // A new status or another technician is the office's answer to "Ask again" (lib/ask-again.ts): the report no longer comes first in the queue.
     ...(!("askAgainWaiting" in changes) && askAgainEnds(report, next) ? { askAgainWaiting: false } : {}),
   };
@@ -265,6 +275,13 @@ export async function change(report: ReportDTO, actor: Author, changes: Record<s
   const followers = after.status !== report.status && isSharedArea(report) ? await followerIdsOf(report.id) : [];
   // The people concerned are told in the same transaction: the change, its history and its messages are saved together.
   const messages = notificationsForChanges(entries, report, after, actor.id, administrators, followers);
+  // The students whose reports were merged into this one hear that the fault was repaired (lib/duplicates.ts).
+  if (after.status === "resolved" && report.status !== "resolved") {
+    for (const sender of await duplicateSendersOf(report.id)) {
+      if (sender.studentId === actor.id || messages.some((m) => m.userId === sender.studentId)) continue;
+      messages.push({ userId: sender.studentId, message: repairedNotice(sender.title) });
+    }
+  }
   await inTransaction(async (transactionId) => {
     await adminServices().tablesDB.updateRow({ ...reportTable, rowId: report.id, transactionId, data: { ...data, updatedAt: now } });
     for (const entry of entries) await logRow(transactionId, report, actor, entry, now);
@@ -513,6 +530,8 @@ const forViewer = (viewer: Actor, report: ReportDTO): ReportDTO => ({
   ...(viewer.role === "warden" ? { studentId: "", assignedToId: null } : {}),
   // A technician gets their own job: the student's name and place, not the student's account ID.
   ...(viewer.role === "technician" ? { studentId: "" } : {}),
+  // Which other report a duplicate was merged into is the office's business: a student could not open that report anyway.
+  ...(viewer.role === "admin" ? {} : { duplicateOfId: null }),
   ...(canSeeRating(viewer, report) ? {} : { rating: null }),
   ...(canReadMessages(viewer, report) ? {} : { lastMessageAt: null, lastMessageFrom: null }),
 });
@@ -562,19 +581,21 @@ async function claimPhoto(actor: Actor, fileId: string, forReportId?: string) {
     throw new HttpError(400, "The photo could not be found. Upload it again.");
   }
   if (!photoBelongsTo(name, actor.id)) throw new HttpError(403, "That photo was not uploaded by you.");
-  const { rows } = await tablesDB.listRows({ ...reportTable, queries: [Query.equal("photoFileId", fileId), Query.limit(2)] });
+  // A file is the photo of one report only, whether as the photo of the fault or as the photo of the finished repair.
+  const { rows } = await tablesDB.listRows({ ...reportTable, queries: [Query.or([Query.equal("photoFileId", fileId), Query.equal("completionPhotoId", fileId)]), Query.limit(2)] });
   if (rows.some((r) => r.$id !== forReportId)) throw new HttpError(400, "That photo is already attached to another report.");
 }
 
 /** Whether any report refers to this photo. For the daily clean-up of uploads that were never attached. */
 export async function photoIsAttached(fileId: string): Promise<boolean> {
-  const { total } = await adminServices().tablesDB.listRows({ ...reportTable, queries: [Query.equal("photoFileId", fileId), Query.limit(1)] });
+  // Also the photo of a finished repair is attached: without this the daily job would remove it as an upload nobody used.
+  const { total } = await adminServices().tablesDB.listRows({ ...reportTable, queries: [Query.or([Query.equal("photoFileId", fileId), Query.equal("completionPhotoId", fileId)]), Query.limit(1)] });
   return total > 0;
 }
 
 /** The report a photo belongs to, if the caller may see that report. */
 export async function reportForPhoto(actor: Actor, fileId: string): Promise<ReportDTO> {
-  const { rows } = await adminServices().tablesDB.listRows({ ...reportTable, queries: [Query.equal("photoFileId", fileId), Query.limit(1)] });
+  const { rows } = await adminServices().tablesDB.listRows({ ...reportTable, queries: [Query.or([Query.equal("photoFileId", fileId), Query.equal("completionPhotoId", fileId)]), Query.limit(1)] });
   const report = rows[0] ? toReport(rows[0]) : null;
   if (!report || !canViewReport(actor, report)) throw new HttpError(404, "Photo not found.");
   return report;
@@ -791,6 +812,106 @@ export async function rejectReport(actor: Actor, reportId: string, body: unknown
   return change(report, actor, { ...closingFields("rejected", reason.data), entryAuthorisedAt: null }, [{ type: "rejected", from: report.status, to: "closed", note: reason.data }]);
 }
 
+/**
+ * The technician of the job adds the photo of the finished repair
+ * (lib/completion-photo.ts). Body: { photoFileId }, the ID the upload
+ * returned. The file must be one this technician uploaded and must not be
+ * the photo of another report. Sending the photo the report already has
+ * changes nothing.
+ */
+export async function attachCompletionPhoto(actor: Actor, reportId: string, body: unknown): Promise<ReportDTO> {
+  const report = await getReportFor(actor, reportId);
+  if (!canAddCompletionPhoto(actor, report)) throw new HttpError(403, NOT_YOUR_JOB_MESSAGE);
+  if (!completionPhotoOpen(report.status)) throw new HttpError(409, NOT_NOW_MESSAGE);
+  const parsed = completionPhotoSchema.safeParse(body);
+  if (!parsed.success) throw new HttpError(400, firstError(parsed));
+  const fileId = parsed.data.photoFileId;
+  if (report.completionPhotoId === fileId) return report;
+  await claimPhoto(actor, fileId, report.id);
+  // How often the photo of this report was set already, counted from its history.
+  const { rows } = await adminServices().tablesDB.listRows({ ...historyTable, queries: [Query.equal("reportId", report.id), Query.equal("type", "note"), Query.limit(200)] });
+  const over = completionPhotoLimitProblem(rows.filter((row) => isCompletionPhotoEntry({ type: row.type, to: row.to })).length);
+  if (over) throw new HttpError(429, over);
+  return change(report, actor, { completionPhotoId: fileId }, [{ type: "note", to: COMPLETION_PHOTO_MARK }]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Duplicates (lib/duplicates.ts; Group E of the order of 2026-12-07)   */
+/* ------------------------------------------------------------------ */
+
+/** The senders of the reports that were merged into this one, each with the title of their own report. An unreadable list is an empty one: a repair is never held up by it. */
+async function duplicateSendersOf(reportId: string): Promise<{ studentId: string; title: string }[]> {
+  try {
+    const { rows } = await adminServices().tablesDB.listRows({ ...reportTable, queries: [Query.equal("duplicateOfId", reportId), Query.equal("status", "closed"), Query.limit(DUPLICATES_TOLD_MAX)] });
+    return rows.filter((row) => row.closeKind === "duplicate" && row.studentId).map((row) => ({ studentId: String(row.studentId), title: String(row.title ?? "") }));
+  } catch (err) {
+    console.error("The duplicates of a report could not be read:", (err as { type?: string })?.type ?? "connection failure");
+    return [];
+  }
+}
+
+/** One report the administrator can keep, as a short line. No student is named in it. */
+export type MergeCandidate = {
+  id: string; title: string; category: string; status: string; dormitory: string; roomNumber: string; locationType: string; area: string | null; bedLetter: string | null;
+  createdAt: string; samePlace: boolean; sameCategory: boolean;
+};
+
+/**
+ * What the reports queue shows about duplicates of one report: the reports
+ * it could be merged into (only while it can be merged), how many reports
+ * were merged into it, and, for a merged report, the one that was kept.
+ * Administrators only.
+ */
+export async function duplicateInfo(actor: Actor, reportId: string): Promise<{ candidates: MergeCandidate[]; merged: number; into: { id: string; title: string } | null }> {
+  if (actor.role !== "admin") throw new HttpError(403, "Only an administrator can merge reports.");
+  const report = await getReportFor(actor, reportId);
+  const { tablesDB } = adminServices();
+  const [others, merged, into] = await Promise.all([
+    canBeRejected(report.status) && report.dormitoryId
+      ? tablesDB.listRows({ ...reportTable, queries: [Query.equal("dormitoryId", report.dormitoryId), Query.equal("status", ["open", "assigned", "in-progress"]), Query.orderDesc("createdAt"), Query.limit(200)] }).then((list) => list.rows.map(toReport))
+      : Promise.resolve([] as ReportDTO[]),
+    tablesDB.listRows({ ...reportTable, queries: [Query.equal("duplicateOfId", report.id), Query.limit(1)] }).then((list) => list.total),
+    report.duplicateOfId
+      ? tablesDB.getRow({ ...reportTable, rowId: report.duplicateOfId }).then((row) => ({ id: row.$id, title: String(row.title ?? "") })).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  const candidates = sortCandidates(report, others).slice(0, DUPLICATE_CANDIDATES_SHOWN).map((other): MergeCandidate => ({
+    id: other.id, title: other.title, category: other.category, status: shownStatus(other), dormitory: other.dormitory, roomNumber: other.roomNumber,
+    locationType: other.locationType, area: other.area, bedLetter: other.bedLetter, createdAt: other.createdAt,
+    samePlace: samePlace(report, other), sameCategory: other.category === report.category,
+  }));
+  return { candidates, merged, into };
+}
+
+/**
+ * Merge a report into another one as a duplicate. Body: { intoId }.
+ * Administrators only; before work on the report has started; into an
+ * unfinished report of the same dormitory. The report is closed with the
+ * kind "duplicate" and remembers the report that is kept; both get a line
+ * in their history; a visit code is made void; the student is told. All of
+ * it is written in one transaction. Nothing is deleted or copied.
+ */
+export async function mergeReport(actor: Actor, reportId: string, body: unknown): Promise<ReportDTO> {
+  if (actor.role !== "admin") throw new HttpError(403, "Only an administrator can merge reports.");
+  const parsed = mergeSchema.safeParse(body);
+  if (!parsed.success) throw new HttpError(400, firstError(parsed));
+  const report = await getReportFor(actor, reportId);
+  // One merge at a time in a dormitory, so that two reports are never merged into each other by two presses.
+  return oneAtATime("report-merge", report.dormitoryId ?? "none", async () => {
+    const target = await getReportFor(actor, parsed.data.intoId).catch((err) => {
+      if (err instanceof HttpError && err.status === 404) return null;
+      throw err;
+    });
+    const problem = mergeProblem(actor, report, target);
+    if (problem || !target) throw new HttpError(target ? 409 : 400, problem ?? "Choose the report to keep from the list.");
+    const cancel = await cancellingCode(report.id);
+    return change(report, actor, { ...duplicateFields(target.id), entryAuthorisedAt: null }, [{ type: "merged", from: report.status, to: "closed" }], [], async (transactionId, at) => {
+      await logRow(transactionId, target, actor, { type: "merged", to: "kept", note: KEPT_NOTE }, at);
+      if (cancel) await cancel(transactionId, at);
+    });
+  });
+}
+
 export async function assignTechnician(actor: Actor, reportId: string, technicianId: unknown): Promise<ReportDTO> {
   const report = await getReportFor(actor, reportId);
   if (!canAssign(actor, report)) throw new HttpError(403, "You cannot assign this report.");
@@ -805,6 +926,9 @@ export async function assignTechnician(actor: Actor, reportId: string, technicia
     // A technician on leave gets no new work (lib/staff.ts). Leaving the report with the technician it has is not new work.
     const onLeave = assignOnLeaveProblem(profile, report.assignedToId);
     if (onLeave) throw new HttpError(409, onLeave);
+    // Since Group E of the order of 2026-12-07: nor does a closed account, or a technician who does not repair this kind of fault.
+    const wrongPerson = assignTradeProblem(profile, report.category, report.assignedToId);
+    if (wrongPerson) throw new HttpError(409, wrongPerson);
     technician = { id: profile.id, name: (await currentNames()).get(profile.id) || profile.name };
   }
 

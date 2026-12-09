@@ -46,6 +46,7 @@ The server refuses each of these, whatever a page shows.
 2. "Notifications" lists what happened to your reports and what the office wrote to you. The dormitory office opens it with the bell at the top.
 3. The "?" at the top opens "Help": common questions for your role. "Sign out" ends your visit. Use it on a shared computer.
 4. "My profile" shows your account: your name, your role and where to change your password. The dormitory office finds it in the "More" menu.
+5. "Emergency help", at the foot of the first page and in "Help", opens without signing in. It says which number to call in an emergency and shows the duty numbers of the dormitories that the office has entered.
 
 ## 4. Your tasks, step by step
 
@@ -96,5 +97,6 @@ Nobody has run this checklist by hand yet.
   report. Nobody confirms the repair, so the report closes by itself after
   some days.
 - The title of that fault report is in English only.
-- Cleaners are not on the page "Staff" and cannot be marked as on leave.
-  The cleaner's account cannot be switched off inside the system.
+- Cleaners are on the page "Staff" since 8 December 2026, but cannot be
+  marked as on leave. The office can close a cleaner's account there,
+  after the cleaning areas were given to another cleaner.

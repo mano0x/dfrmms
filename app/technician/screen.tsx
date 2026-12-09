@@ -11,6 +11,8 @@ import { momentLabel, placeLine, valueWord } from "@/lib/queue-words";
 import { isWaitingForParts } from "@/lib/parts";
 import { awaitsAnswerFrom } from "@/lib/report-messages";
 import { changeStatus, errorMessage, photoUrl, saveResolutionNote, type Report } from "@/lib/reports";
+import { completionPhotoOpen } from "@/lib/completion-photo";
+import { RepairPhoto, RepairPhotoView } from "@/components/RepairPhoto";
 import { useReportList } from "@/lib/useReportList";
 import { planObstacle, visitState } from "@/lib/visit-time";
 import { ReportMessages } from "@/components/ReportMessages";
@@ -276,7 +278,10 @@ export default function TechnicianJobs() {
                 )}
 
                 {selected.status === "closed" ? (
-                  <p className="mt-2 text-sm text-ink-2">{t("job.closed")}</p>
+                  <>
+                    <p className="mt-2 text-sm text-ink-2">{t("job.closed")}</p>
+                    <RepairPhotoView report={selected} className="mt-3" />
+                  </>
                 ) : (
                   <>
                     <form
@@ -292,6 +297,13 @@ export default function TechnicianJobs() {
                       <p id="job-note-hint" className="mt-1 text-xs text-ink-2">{t("job.done.note.hint")}</p>
                       <button type="submit" className={cx(btn.secondary, "mt-2")} disabled={busy || note.trim().length < NOTE_MIN}>{t("job.done.note.save")}</button>
                     </form>
+
+                    {/* The photo of the finished repair: not required, and only while the work is in progress or marked as done (lib/completion-photo.ts). */}
+                    {(completionPhotoOpen(selected.status) || selected.completionPhotoId) && (
+                      <div className="mt-4 border-t border-line pt-4">
+                        <RepairPhoto key={selected.id} report={selected} busy={busy} run={run} />
+                      </div>
+                    )}
 
                     {step === "visit" && <p className="mt-3 text-sm text-ink-2">{t("job.first")}</p>}
                     {step === "done" && (

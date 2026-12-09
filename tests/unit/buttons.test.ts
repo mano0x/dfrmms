@@ -102,6 +102,16 @@ describe("buttons and links on every page", () => {
       expect(line).toMatch(/ border | bg-brand /);
       expect(line).not.toContain("underline");
     }
+    // Added on 2026-12-09 (the owner asked for outline buttons that can be seen better): the two outline styles have
+    // a dark grey border, black words and a white fill; the light grey of a dividing line is not the border of a button.
+    const outline = lines.filter((line) => !line.includes(" bg-brand ") && !line.includes("text-left"));
+    expect(outline).toHaveLength(2);
+    for (const line of outline) {
+      expect(line).toContain(" border border-muted bg-surface ");
+      expect(line).toContain(" text-ink ");
+      expect(line).toContain(" hover:border-ink ");
+      expect(line).not.toMatch(/ border-line | text-ink-2 /);
+    }
   });
 
   it("FR-UX-39: nothing but a button, a link or a field reacts to a click, except the grey area behind a box, which closes it", () => {

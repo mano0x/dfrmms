@@ -3,15 +3,18 @@
  * D). Pure (no Appwrite, no Next.js, no React) so every rule can be unit
  * tested.
  *
- * A report ends in one of four ways:
+ * A report ends in one of five ways:
  *   - "student":  the student confirmed the repair ("Yes, it is fixed");
  *   - "system":   nobody answered within the days of the settings file and
  *                 the report closed by itself;
  *   - "admin":    an administrator closed it, with a reason the student reads;
  *   - "rejected": an administrator rejected it as not a fault, with a
- *                 reason the student reads.
+ *                 reason the student reads;
+ *   - "duplicate": an administrator merged it into an earlier report about
+ *                 the same fault (lib/duplicates.ts; since Group E of the
+ *                 order of 2026-12-07).
  *
- * All four are stored as the status "closed" with the kind beside it. So
+ * All five are stored as the status "closed" with the kind beside it. So
  * every rule the site already has for a closed report (no more messages,
  * no visit, no joining, it counts as closed) holds for a rejected one
  * without being written a second time. To the people who read the report,
@@ -23,7 +26,7 @@ import { z } from "zod";
 import type { Actor } from "./access";
 import type { MessageKey } from "./messages/en";
 
-export const CLOSE_KINDS = ["student", "system", "admin", "rejected"] as const;
+export const CLOSE_KINDS = ["student", "system", "admin", "rejected", "duplicate"] as const;
 export type CloseKind = (typeof CLOSE_KINDS)[number];
 
 const isCloseKind = (value: unknown): value is CloseKind => typeof value === "string" && (CLOSE_KINDS as readonly string[]).includes(value);

@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   });
 }
 
-/** Publish a notice. Administrators only. Body: { title, message, type, dormitoryId?, startsAt?, endsAt? }. */
+/** Publish a notice, or save it as a draft. Administrators only. Body: { title, message, type, dormitoryId?, startsAt?, endsAt?, draft?, notify? }. */
 export async function POST(request: Request) {
   return handle(async () => {
     const guard = await requireCaller(request, ["admin"]);

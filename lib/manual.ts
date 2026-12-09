@@ -39,7 +39,7 @@ export const MANUAL: readonly ManualPart[] = [
   part("start", [
     task("start", "signin", [{ button: "signin.button" }, null, null]),
     task("start", "password", [{ title: "password.title.must" }, { link: "signin.forgot" }]),
-    task("start", "around", [null, { tab: "nav.notifications" }, { help: "shell.help", out: "shell.signOut" }, { profile: "nav.myProfile", more: "nav.more" }]),
+    task("start", "around", [null, { tab: "nav.notifications" }, { help: "shell.help", out: "shell.signOut" }, { profile: "nav.myProfile", more: "nav.more" }, { emergency: "emergency.title", help: "shell.help" }]),
   ]),
   part("student", [
     task("student", "report", [
@@ -57,6 +57,8 @@ export const MANUAL: readonly ManualPart[] = [
       { messages: "messages.title" },
       { history: "mine.history" },
       { ask: "ask.button" },
+      null,
+      { photo: "repairPhoto.title" },
     ]),
     task("student", "visit", [null, { make: "visit.make" }, { allow: "visit.switch.allow" }]),
     task("student", "confirm", [{ question: "repair.title" }, { yes: "repair.yes" }, { no: "repair.no", back: "repair.sendBack" }, null]),
@@ -77,7 +79,7 @@ export const MANUAL: readonly ManualPart[] = [
     task("technician", "jobs", [{ tab: "nav.workQueue" }, null, null]),
     task("technician", "start", [{ start: "job.visit.start" }, { enter: "job.visit.absent.enter" }, { absent: "job.visit.noAccess" }]),
     task("technician", "parts", [{ open: "job.parts.open", send: "job.parts.send" }, { arrived: "job.parts.arrived" }]),
-    task("technician", "done", [{ note: "job.done.note" }, { mark: "job.done.mark" }, null]),
+    task("technician", "done", [{ note: "job.done.note" }, { mark: "job.done.mark" }, null, { title: "repairPhoto.title", add: "repairPhoto.add" }]),
     task("technician", "call", [{ call: "job.call.show" }]),
   ]),
   part("warden", [
@@ -92,7 +94,7 @@ export const MANUAL: readonly ManualPart[] = [
     task("cleaner", "couldnot", [{ could: "cleaning.my.couldNot" }, { send: "cleaning.my.couldNot.yes" }]),
   ]),
   part("admin", [
-    task("admin", "queue", [{ tab: "nav.reportsQueue" }, { assign: "queue.assign" }, { close: "queue.close" }, { export: "queue.export" }, { mark: "ask.mark" }]),
+    task("admin", "queue", [{ tab: "nav.reportsQueue" }, { assign: "queue.assign" }, { close: "queue.close" }, { export: "queue.export" }, { mark: "ask.mark" }, { merge: "merge.open" }]),
     task("admin", "students", [
       { tab: "nav.students", add: "students.add" },
       { move: "student.action.move", message: "student.action.message", password: "student.action.password", suspend: "student.action.suspend" },
@@ -102,11 +104,15 @@ export const MANUAL: readonly ManualPart[] = [
       { rooms: "nav.roomsAndResidents", add: "rooms.addRoom" },
       { staff: "nav.staff", leave: "staff.leave.mark", back: "staff.leave.unmark" },
       { users: "nav.users", more: "nav.more" },
+      { staff: "nav.staff", edit: "staff.edit", assign: "queue.assign" },
+      { close: "staff.account.close", give: "staff.reassign" },
     ]),
     task("admin", "notices", [
       { notices: "nav.notices", create: "notices.new", publish: "notices.publish" },
       { cleaning: "nav.cleaning", add: "cleaning.add" },
       { office: "office.edit.title", save: "office.edit.save", help: "shell.help" },
+      { draft: "notices.draft.save", edit: "notices.edit", notify: "notices.notify" },
+      { duty: "duty.title", save: "duty.save", page: "emergency.title", poster: "duty.poster" },
     ]),
     task("admin", "numbers", [
       { stats: "nav.statistics", export: "stats.export" },
@@ -117,6 +123,7 @@ export const MANUAL: readonly ManualPart[] = [
       { claim: "claim.button", payments: "nav.payments", paid: "payments.markPaid", not: "claim.admin.notReceived" },
       { moving: "moveout.admin.title", requests: "nav.requests", confirm: "moveout.admin.confirm", refuse: "moveout.admin.refuse" },
       { fees: "keyfees.office.title", payments: "nav.payments", paid: "keyfees.paid", cancel: "keyfees.cancel" },
+      { stats: "nav.statistics", custom: "stats.period.custom", summary: "summary.open" },
     ]),
   ]),
 ];

@@ -20,6 +20,24 @@ tests for those rules, are listed in `docs/guests.md`, `docs/keys.md`
 and `docs/incidents.md`, sections 5 and 6. Writing them into this model
 is listed in `docs/later.md`, section 15.
 
+**Added on 2026-12-08, after Group E of the same order:** merging
+reports, the trades of technicians, staff accounts, drafts and edited
+notices, the statistics between two days, the photo of the finished
+repair, the page "Emergency help", the poster and the monthly summary
+were built after this document was written. **They are not in the tables
+below**, with one exception: threat T-09 and row 2 of section 6 were
+brought up to date, because the office can now close the account of a
+technician, a warden or a cleaner. Two things of Group E matter for this
+model. First, two more pages open without signing in, `/emergency` and
+`/poster`; they read the duty numbers of the dormitories on the server,
+and no address under `/api` was opened for them. Second, the poster
+shows the address the visitor typed, after a check of its form. The rules
+and the server tests are listed in `docs/emergency.md`,
+`docs/poster.md`, `docs/duplicates.md`, `docs/completion-photo.md`,
+`docs/staff.md` section 8, `docs/office-notices.md` section 9 and
+`docs/statistics.md` section 12. Writing them into this model is listed
+in `docs/later.md`, section 16.
+
 This document asks one question: **what could go wrong on purpose, and what
 in the system stops it?** It names what is worth protecting, who could
 attack, every threat that was thought of, the measure against it with its
@@ -131,7 +149,7 @@ requirement.
 | T-06 | Another website makes the browser of a signed-in person send a change | T | Every request that changes something must come from the system's own address; this is checked before the session is looked at, and a refusal is logged (`isSameOrigin` in `lib/server/http.ts`, `requireCaller` in `lib/server/session.ts`). The cookie is also not sent from other sites | SEC-06 | `tests/api/auth.test.ts`: blocks state-changing requests from another site or without an Origin | Covered |
 | T-07 | A starting password that the office typed stays in use | S | The account is marked on the server. Until the person has chosen an own password, every address that asks for a role refuses them. Setting a starting password signs the person out everywhere (`lib/server/session.ts`, `app/api/auth/password/route.ts`) | SEC-16, FR-STU-04 | `tests/api/students.test.ts`: FR-STU-04: until then every route that asks for a role refuses them | Covered |
 | T-08 | Somebody takes over an account through the e-mail for a new password | S | The account service sends the link only to the address of the account. A reset ends every session of that person. **Gap:** the application has no limit of its own on such requests and writes no security event for them. The address inside the e-mail is built from the address the request came to; that the hosting service and the account service refuse a foreign address there was not checked | FR-02, SEC-13 | `tests/api/auth.test.ts`: answers the same for registered and unregistered addresses | Partly |
-| T-09 | A person who left the dormitory or the staff still signs in | S, E | A student's account is suspended by the office: sign-in is blocked and every session ends (`setSuspended` in `lib/server/students.ts`). **Gap:** the account of a technician, a warden, a cleaner or an administrator cannot be suspended, removed or changed inside the application. "On leave" does not stop the sign-in | SEC-16, FR-04 | `tests/api/students.test.ts`: SEC-16: a suspended student is signed out at once and cannot sign in; the room and the bed stay | Partly |
+| T-09 | A person who left the dormitory or the staff still signs in | S, E | A student's account is suspended by the office: sign-in is blocked and every session ends (`setSuspended` in `lib/server/students.ts`). Since 2026-12-08 the office closes the account of a technician, a warden or a cleaner in the same way, after the unfinished work was given to somebody else (`setStaffClosed` in `lib/server/staff.ts`). **Gap:** the account of an administrator cannot be closed or changed inside the application, and nobody's role or e-mail address can be changed there. "On leave" does not stop the sign-in | SEC-16, FR-04 | `tests/api/students.test.ts`: SEC-16: a suspended student is signed out at once and cannot sign in; the room and the bed stay | Partly |
 
 ### 5.2 Access to data
 
@@ -205,7 +223,7 @@ requirement.
 | No. | Risk | Threats | Requirement | What would close it |
 |-----|------|---------|-------------|---------------------|
 | 1 | An administrator can do everything with a password alone, also create another administrator. Nobody is warned | T-40, T-24, T-05 | SEC-18 | A second factor for staff; a second administrator who approves a new administrator; a warning for sensitive events |
-| 2 | The account of a member of staff cannot be closed inside the application | T-09 | SEC-16, FR-04 | Suspending and reactivating for every role, with a guard for the last administrator |
+| 2 | The account of an administrator cannot be closed inside the application. Since 2026-12-08 the account of a technician, a warden or a cleaner can | T-09 | SEC-16, FR-04 | Closing and opening the account of an administrator, with a guard for the last administrator |
 | 3 | The protection of the sign-in counts for each address only: a person can be locked out by somebody else, and one computer can try many addresses | T-01, T-02 | SEC-02 | A second count for each network address, set so that one building is not locked out together |
 | 4 | The server does not check the age of a session; the setting of the account service was not checked | T-05 | SEC-03 | Read the setting; refuse a session that is older than the cookie on the server |
 | 5 | The request for a new password has no limit of its own and no line in the log, and the address in the e-mail comes from the request | T-08, T-34 | SEC-13, FR-02 | A limit of its own; a security event; a fixed address of the site in the settings |
@@ -219,7 +237,8 @@ requirement.
 
 The five security requirements that are not fully met (SEC-02, SEC-09,
 SEC-13, SEC-17 and SEC-18) are all in this table, and so is SEC-16, which
-is met for students only (with FR-04). `docs/limitations.md`, section 3,
+is met for students and, since 2026-12-08, for technicians, wardens and
+cleaners, but not for administrators (with FR-04). `docs/limitations.md`, section 3,
 says for each why it is not fixed now.
 
 ## 7. The same measures, ordered by the OWASP Top 10 of 2025

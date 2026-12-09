@@ -7,6 +7,12 @@ Requirements FR-STA-01 to FR-STA-07. Decision D83. Prototype picture:
 **State on 2026-12-02:** built, unit-tested and server-tested. Nothing
 new in the database. On the live site since 2026-12-02.
 
+**Added on 2026-12-08 (Group E of the owner's order of 2026-12-07, item
+18):** a period between two typed days, the numbers of one dormitory, and
+the reports behind a number. Requirements FR-STA-09 and FR-STA-10,
+decision D108, section 12 below. On the working branch, not on the live
+site. The monthly summary to print is described in `docs/poster.md`.
+
 ## 1. What the owner asked for
 
 "Statistics: counts for a period, by category, by dormitory, per
@@ -166,7 +172,8 @@ answered "is not a function". The build was never affected.
   many ratings. One rating looks like a result.
 - A repeat fault compares the category the student chose. Two different
   plumbing faults in one room count as a repeat.
-- No period chosen by date, no comparison with the period before.
+- (Until 2026-12-08: no period chosen by date. Since Group E there is
+  one: section 12.) No comparison with the period before.
 - The Lithuanian text is an unchecked draft.
 - Left out on purpose: see `docs/later.md`, section 6.
 
@@ -213,6 +220,106 @@ scrolling. Not seen: Lithuanian, 1440 px, a graph of repairs with a value
 **Limits:** bars only, no lines over time and no pie. A graph of one bar
 says little. With today's real data three of the four bars of the first
 graph are empty.
+
+## 12. Group E: a period by date, one dormitory, the reports behind a number
+
+Added on 2026-12-08. What the owner asked for: "Statistics: a period by
+date, a filter by dormitory, clicking a number to see its reports."
+
+### 12.1 A period between two days (FR-STA-09)
+
+The list of periods has a fifth choice, "Between two days", with a field
+for the first and one for the last day.
+
+- The days are days of the dormitory's clock. **Both count in full**,
+  also on the two days a year the clocks change.
+- At most 366 days. The first day is not later than today.
+- A missing day, a day that does not exist and days in the wrong order
+  are refused by the page and again by the server (400).
+- The four fixed periods work as before.
+
+### 12.2 One dormitory (FR-STA-09)
+
+A list "Dormitory" beside the period: "All dormitories" or one. With one
+chosen, **every number is counted from the reports of that dormitory
+alone**, also the technicians' numbers and the repeat faults. The server
+takes the dormitory only from its own list; any other value is refused
+(400).
+
+The file of an export and its log entry say the typed days and whether
+one dormitory was chosen.
+
+### 12.3 The reports behind a number (FR-STA-10)
+
+Nine numbers can be opened: received, repaired, repaired within the
+target, sent back, rated; the reports of one category; and for one
+dormitory its reports, its open reports and its overdue reports.
+
+- A number that counts something is a button with a frame and a name
+  for screen readers. A zero is plain text.
+- The list opens under the cards: title, category, status, day sent,
+  place. **No student, no technician, no ID.** The newest first, at most
+  200, and the page says how many there are in all.
+- The server counts the list again with the same rule as the number, for
+  administrators only, and writes nothing
+  (`GET /api/statistics/reports`).
+- The list belongs to the numbers on the page: it cannot be opened while
+  they are being loaded again, and it closes when the period or the
+  dormitory changes.
+- **The numbers of the technicians cannot be opened.** The answer of the
+  statistics carries no account ID, and a list by name would be wrong for
+  two technicians of the same name.
+
+### 12.4 Rules on the server
+
+| Rule | Where |
+|---|---|
+| The period is worked out before anything is read | `askedOf` in `lib/server/statistics.ts`; `rangeBounds`, `askedBounds` in `lib/statistics.ts` |
+| The dormitory must be one the server knows | `counted` |
+| Which number, from a fixed list | `STAT_PICKS`, `statisticsReportsSchema` |
+| Which reports a number counts | `pickedReports`, the same sets as `statisticsOf` |
+| What a line of the list holds | `reportsBehind`, `ListedReport` |
+| A duplicate is not a repeat fault | `repeatFaults` |
+
+### 12.5 Data
+
+Nothing is stored and no table or column was added. The answer of the
+numbers now also holds the names and the IDs of the dormitories, for the
+list to choose from. An ID of a dormitory is no account.
+
+### 12.6 Tests
+
+**Unit tests:** `tests/unit/statistics-scope.test.ts`, 19 tests
+(FR-STA-09: 9, FR-STA-10: 9, FR-STA-05: 1).
+`tests/unit/statistics-pages.test.ts` and `tests/unit/statistics.test.ts`
+were **changed on purpose** with dated comments (five choices of period;
+a line of a dormitory has a key; the page asks with an object).
+
+**Server tests:** four new tests in `tests/api/statistics.test.ts`
+(FR-STA-09: 2, FR-STA-10: 2). They ran on 2026-12-09 in the run of all
+server tests, through the local server against the live project: the
+file passed, **14 of 14**. Checked: two typed days
+give numbers; eight wrong askings are refused; with each dormitory the
+narrowed total is the number of that dormitory's line; an unknown
+dormitory is refused; the list is refused for everybody but an
+administrator and for a number that is not in the list; the list is as
+long as the number, newest first, each line with exactly eight fields
+and no ID. One older server test was **changed on purpose**: FR-STA-04
+(the answer has twelve fields; it holds IDs of dormitories and still no
+ID of an account, a student or a report).
+
+**Browser:** looked at on 2026-12-09, on the local server, with a browser without a window (Edge, driven by a script) and test accounts; every question was closed with "Cancel", and the only request that was not a read was the sign-out. The Statistics page of the test administrator offered five periods, the fifth "Between two days". With it chosen, two fields for a day appeared with the sentence that both days count in full on the dormitory's clock; the first of the month and today were typed and the numbers loaded. The dormitory filter offered all dormitories and each of the two. Five numbers stood in a frame; pressing "Reports received" opened the list "Reports behind the number" with its count and the columns Report, Category, Location, Status and Sent, and "Close the list" closed it. With one dormitory chosen the numbers loaded again. The page did not scroll sideways at 360 px. **Not seen:** the list behind each of the other numbers, and a period that the server refuses.
+
+### 12.7 Limitations
+
+- No comparison of two periods.
+- A typed period is at most 366 days.
+- The list of reports shows at most 200 lines and cannot be exported.
+  A line cannot be clicked to open the report.
+- The numbers of the technicians cannot be opened.
+- "Open now" and "overdue" are counted today, whatever period is chosen.
+- What is wrong with two typed days is said in English only.
+- The Lithuanian text is an unchecked draft.
 
 ## How it works in ten lines
 

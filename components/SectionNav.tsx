@@ -42,7 +42,7 @@ export function SectionNav({ role }: { role: Role }) {
   }, [pathname, longRow]);
 
   return (
-    <nav aria-label={t("shell.sections")} className="border-b border-line bg-surface">
+    <nav aria-label={t("shell.sections")} className="border-b border-line bg-surface print:hidden">
       <div className="mx-auto flex max-w-7xl items-stretch px-4 sm:px-6">
         {/* The tabs scroll sideways on a narrow screen. The "More" menu stands outside that strip, so its list is never cut off. */}
         <ul ref={strip} className="flex min-w-0 items-stretch overflow-x-auto [scrollbar-width:thin]">

@@ -11,6 +11,13 @@ notice has been published.
 These are not the "neighbour notices", which students write to each
 other. Only an administrator writes these.
 
+**Added on 2026-12-08 (Group E of the owner's order of 2026-12-07, item
+16):** a notice can be saved as a draft, edited, and sent once as a
+notification. Requirements FR-NOT-09 to FR-NOT-11, decision D107,
+section 9 below. On the working branch, not on the live site. The duty
+numbers for emergencies are set on the same page; they are described in
+`docs/emergency.md`.
+
 ## 1. What the owner asked for
 
 "Notices: title, message, who sees it, start and end, banner for
@@ -150,18 +157,20 @@ are not built; it was updated (three are left).
 ## 8. Limitations and not implemented
 
 - No real notice has been published. The table is empty.
-- A published notice cannot be corrected, only removed and published
-  again.
-- Students are not told about a new notice. They see it when they open
-  their fault report page. It is not on their other pages, and a student
-  cannot close a banner.
+- (Until 2026-12-08 a published notice could not be corrected. Since
+  Group E it can be edited: section 9.)
+- Students are told about a notice only when the administrator ticks
+  "Also send as a notification" (since 2026-12-08, section 9). Otherwise
+  they see it when they open their fault report page. It is not on their
+  other pages, and a student cannot close a banner.
 - A student sees at most three banners. The page does not tell the
   administrator when more than three notices are active for a dormitory.
 - Wardens and technicians do not see the notices.
 - Removed notices and their reasons are in the database and not on the
   page.
 - Publishing and removing are not written to the security event log. The
-  row itself says who published, who removed, when and why.
+  row itself says who published, who removed, when and why. (An edit and
+  a sending are logged: section 9.)
 - Nothing stops an administrator from writing a person's name in a
   notice.
 - The times are read as the dormitory's clock, also when the
@@ -169,6 +178,123 @@ are not built; it was updated (three are left).
 - The sentences of a refusal by the server are in English only. The
   Lithuanian text of the page is an unchecked draft.
 - Left out on purpose: see `docs/later.md`, section 5.
+
+## 9. Group E: draft, edit, send as a notification
+
+Added on 2026-12-08. What the owner asked for: "Notices: edit, save as
+draft, also send as a notification."
+
+### 9.1 Save as draft (FR-NOT-09)
+
+The form has a second button, "Save as draft". A draft is stored like a
+notice, with a mark. **It is shown to no student** and is never sent as a
+notification. In the administrator's list the drafts stand after what is
+shown and what is coming, with the state "Draft".
+
+### 9.2 Edit (FR-NOT-10)
+
+"Edit" on a line of the list fills the form with that notice. The
+buttons are then "Save the changes" (for a draft: "Publish notice" and
+"Save as draft") and "Stop editing". The page asks before it saves.
+
+- Only an administrator; never a removed notice.
+- **A published notice never becomes a draft again.** It is removed
+  instead.
+- A published notice keeps its start when the form leaves the start as
+  it was. A draft is timed like a new notice: an empty start means "now,
+  when it is published".
+- The line shows "Edited ..." with the time of the last edit.
+- The edit and its log entry are one transaction. **The log names the
+  parts that changed** ("title", "message", "type", "who sees it",
+  "start", "end"), never the text.
+- At most 30 changes of notices an hour for one administrator.
+
+### 9.3 Also send as a notification (FR-NOT-11)
+
+A tick box on the form, offered only when the notice can be sent. The
+question before saving says that the students get a notification.
+
+- Who gets it: the students who have a room today in the dormitory of
+  the notice, or in every dormitory for a notice to all. Each once.
+  **A student without a room gets none.** The receivers are read from the
+  allocations on the server.
+- What they get: "Notice: " and the title, and the beginning of the
+  message (300 characters). It names nobody.
+- **Once for a notice**, never for a draft and never for a notice that
+  has ended or was removed. The line then shows "Sent as a notification
+  ...".
+- Many students are written in pieces of 90. The mark "sent" and the log
+  entry are written with the first piece, so a second press cannot send
+  again.
+
+### 9.4 Rules on the server
+
+| Rule | Where |
+|---|---|
+| Who edits, and what an edit may do | `editProblem` in `lib/office-notices.ts`; `editNotice` in `lib/server/office-notices.ts` |
+| The times after an edit | `editedTimes`, `noticeTimes` |
+| Whether a notice can be sent | `notifyProblem` |
+| Who receives it | `noticeReceivers`; `sendAsNotification` |
+| One change of one notice at a time | `oneAtATime("office-notice-change", noticeId)` |
+| The hourly limit of changes | `noticeChangeLimitProblem`, `underChangeLimit` |
+| What the log says | `noticeChangedParts`, `noticeChangeDetail` |
+
+Addresses: `POST /api/office-notices` now also takes `draft` and
+`notify`; `PATCH /api/office-notices/<id>` takes the action `edit`
+beside `remove`.
+
+### 9.5 Data
+
+Four new columns in the table `office_notices`, added on 2026-12-08 with
+the owner's approval: `draft`, `editedAt`, `editedById`, `notifiedAt`.
+One new type of security event, `office-notice-changed`. A notification
+of the type `office-notice` for each student who is told.
+
+**Personal data:** the account ID of the administrator who last edited a
+notice. A notification holds the title and the beginning of the notice;
+nothing stops an administrator from writing a person's name there.
+
+### 9.6 Tests
+
+**Unit tests:** `tests/unit/office-notices-edit.test.ts`, 17 tests
+(FR-NOT-09: 4, FR-NOT-10: 7, FR-NOT-11: 6).
+`tests/unit/office-notices-pages.test.ts` was **changed on purpose** with
+dated comments (the page has one place that sends, two actions on the
+address, 67 texts).
+
+**Server tests:** four new tests in `tests/api/office-notices.test.ts`
+(FR-NOT-09: 1, FR-NOT-10: 2, FR-NOT-11: 1). They ran on 2026-12-09 in
+the run of all server tests, through the local server against the live
+project: the file passed, **12 of 12**. Checked: a
+draft is stored with its mark, listed as a draft and not among a
+student's banners; a draft with the tick is refused, when saved and when
+edited; an edit is refused for a student, a technician, a warden, another
+site and a bad body; an edit is stored with who and when, and the log
+says "Edited: title, message." without the text; the same edit again
+changes nothing; an edit publishes a draft; a published notice does not
+become a draft; a removed notice is not edited. The draft of the test
+starts two hours later, so no student saw it.
+
+**The sending itself was not run by a test and not done by hand.** It
+would notify the real students of the live project. The rules of who
+receives it, the pieces of 90 and "only once" are unit-tested.
+
+**Browser:** looked at on 2026-12-09, on the local server, with a browser without a window (Edge, driven by a script) and test accounts; every question was closed with "Cancel", and the only request that was not a read was the sign-out. On the Notices page of the test administrator the form showed "Save as draft" next to "Publish notice", and the tick "Also send it as a notification to the students who see it" (not ticked) with its sentence; the notice in the list had the button "Edit". With a made-up title and text, "Save as draft" opened the question "Save this notice as a draft?" with the sentence that no student sees a draft; it was closed with "Cancel". The page did not scroll sideways at 360 px. **Not seen:** a draft in the list, an edited notice, and a notification that was sent, because nothing was saved and nothing was sent.
+
+### 9.7 Limitations
+
+- **Nobody was ever sent a notification of a notice** on the live
+  project.
+- A sent notification cannot be taken back, and an edit after sending
+  does not reach the students again.
+- No e-mail and no text message: the notification is inside the system.
+- A student without a room is not told.
+- Saving a draft again that has no typed start writes "Edited: start."
+  to the log each time: the start of such a draft is the moment it was
+  saved.
+- An edit of a published notice does not say to students that the text
+  changed.
+- The Lithuanian text is an unchecked draft.
 
 ## How it works in ten lines
 

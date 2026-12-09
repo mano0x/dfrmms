@@ -132,9 +132,14 @@ describe("what is stored of an upload", () => {
     expect((await upload(student3, half)).status).toBe(400);
     expect((await storage.listFiles({ bucketId: FAULT_BUCKET, queries: [Query.startsWith("name", "test-student3__"), Query.limit(1)] })).total).toBe(before);
   });
-  it("SEC-04: uploads are for signed-in residents, from this site", async () => {
+  // Changed on purpose on 2026-12-09 (Group E of the order of 2026-12-07, item 20): a technician uploads the photo of
+  // the finished repair through this same checked upload, so a technician is no longer refused here. The administrator
+  // still is. Before, the title ended "for signed-in residents, from this site" and a technician got 403.
+  it("SEC-04: uploads are for signed-in residents and technicians, from this site", async () => {
     expect((await upload(undefined, original)).status).toBe(401);
-    expect((await upload(tech1, original)).status).toBe(403);
+    const byTechnician = await upload(tech1, original);
+    expect(byTechnician.status).toBe(201);
+    files.push({ bucketId: FAULT_BUCKET, fileId: byTechnician.data.photoFileId });
     expect((await upload(admin, original)).status).toBe(403);
     expect((await upload(student3, original, "/api/photos", "https://evil.example")).status).toBe(403);
   });

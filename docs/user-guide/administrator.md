@@ -23,18 +23,32 @@ reports of every dormitory, the students, the rooms and the staff.
 - Create the accounts of technicians, wardens, cleaners and administrators.
 - Manage dormitories, room types, rooms and beds.
 - Mark a technician or a warden as on leave.
-- Publish and remove notices, set cleaning areas, create the rent charges
-  of a month and mark a charge as paid.
+- Edit the account of a technician, a warden or a cleaner: the name, the
+  dormitory of a warden, the kinds of fault a technician repairs. Close
+  such an account and open it again.
+- Give all unfinished jobs of a technician, or all cleaning areas of a
+  cleaner, to another person in one step.
+- Publish, edit and remove notices, keep a notice as a draft, and send a
+  notice to its students as a notification too.
+- Set cleaning areas, create the rent charges of a month and mark a charge
+  as paid.
 - Set the office times of each dormitory, with a note.
+- Set one duty telephone number for each dormitory. It is shown on the
+  page "Emergency help" and on the poster, which open without signing in.
 - Answer a student's "I have paid": mark the charge as paid, or say that
   the money was not received, with a reason.
 - Confirm a student's request to move out, on the day of moving out or
   later, or refuse it with a reason.
 - See first the reports a student asked about again.
+- Merge a report into another report about the same fault, before work on
+  it has started. The merged report is closed; nothing is deleted.
 - See the fees for replaced keys on "Payments", mark a fee as paid, or
   cancel it with a reason the student reads.
-- Read the statistics, the requests of students, the neighbour notices, the
-  donations and the security events.
+- Read the statistics for a period or between two days, for all
+  dormitories or one, open the reports behind a number, and print a
+  monthly summary without names.
+- Read the requests of students, the neighbour notices, the donations and
+  the security events.
 
 A change that matters asks "are you sure?" first, and is written to the
 history of the report or to the security events.
@@ -48,9 +62,16 @@ The server refuses each of these, whatever a page shows.
   can read that it happened and why.
 - Learn who sent a neighbour notice without typing a reason. The look is
   recorded, and the sender can read that it happened.
-- Change or delete a line of a history, a message, a note about a student,
-  a published notice or a security event. "Remove" sets a mark with a
-  reason and keeps the row.
+- Change or delete a line of a history, a message, a note about a student
+  or a security event. A notice can be edited, and it then shows when it
+  was edited. "Remove" sets a mark with a reason and keeps the row.
+- Edit or close the own account or the account of another administrator
+  on "Staff", or change the role or the e-mail address of a member of
+  staff.
+- Close the account of a technician who still has unfinished jobs, or of
+  a cleaner who still has cleaning areas.
+- Merge a report after work on it has started, or into a report of
+  another dormitory.
 - Read a password. A starting password is typed once, and the person must
   replace it at the first sign-in.
 - Type a visit code for a technician, or start the work of a technician.
@@ -84,6 +105,7 @@ The server refuses each of these, whatever a page shows.
 2. "Notifications" lists what happened to your reports and what the office wrote to you. The dormitory office opens it with the bell at the top.
 3. The "?" at the top opens "Help": common questions for your role. "Sign out" ends your visit. Use it on a shared computer.
 4. "My profile" shows your account: your name, your role and where to change your password. The dormitory office finds it in the "More" menu.
+5. "Emergency help", at the foot of the first page and in "Help", opens without signing in. It says which number to call in an emergency and shows the duty numbers of the dormitories that the office has entered.
 
 ## 4. Your tasks, step by step
 
@@ -94,6 +116,7 @@ The server refuses each of these, whatever a page shows.
 3. "Close the report" ends a report. You are asked for a reason, and the student reads it.
 4. "Export list" saves the list as a file without the names of students. Each export is recorded.
 5. A report marked "Asked again" stands first in the list: the student asked again because the promised time has passed. It leaves the front when you answer: a new status, a technician or a message.
+6. Two reports about the same fault: open the one that is not needed, before work on it has started, and press "Merge into another report". Choose the report to keep. The merged report is closed and nothing is deleted. Its student is told then, and again when the kept report is repaired.
 
 ### Students
 
@@ -106,12 +129,16 @@ The server refuses each of these, whatever a page shows.
 1. "Rooms": "Add room" creates a room with its beds.
 2. "Staff": "Mark as on leave" marks a person as away, and no new report can be assigned to a technician on leave. "Mark as available" ends it.
 3. "Users", under "More", lists every account. The accounts of technicians, wardens, cleaners and administrators are created there.
+4. "Staff" lists the technicians, the wardens and the cleaners. "Edit the account" changes a person's name, the dormitory of a warden or the kinds of fault a technician repairs. Under "Assign to" in the reports queue only technicians who repair that kind of fault are offered.
+5. "Close the account" ends the account of a member of staff: the person is signed out and cannot sign in, and nothing is deleted. It is refused while a technician has unfinished jobs or a cleaner has cleaning areas. "Give all work to somebody else" moves all of them to another person first.
 
 ### Notices and cleaning
 
-1. "Notices": press "New notice", fill in the notice and press "Publish notice". The students it is for see it on their first page. A published notice cannot be changed, only removed.
+1. "Notices": press "New notice", fill in the notice and press "Publish notice". The students it is for see it on their first page.
 2. "Cleaning": "Add area" sets an area, its cleaner, the days and the planned time. The page shows today's rounds.
 3. "Office times", on the same page as the notices: choose a dormitory, set the days and times, write a note if needed and press "Save office times". Students see the times on their first page and in "Help".
+4. "Save as draft" keeps a notice that no student sees until you publish it. "Edit" changes a draft or a published notice, and a changed notice shows when it was edited. Tick "Also send it as a notification to the students who see it" to send the notice to its students as a notification too, once for one notice.
+5. "Duty numbers for emergencies", on the same page: type one telephone number for a dormitory and press "Save the number". Anybody can see it on the page "Emergency help" without signing in, so enter only a number that may be public. "Open the poster to print" opens a sheet to print and put up in the dormitory.
 
 ### Statistics, payments and the log
 
@@ -123,6 +150,7 @@ The server refuses each of these, whatever a page shows.
 6. A charge that a student marked with "I have paid" stands first on "Payments". Answer with "Mark as paid", or with "Money not received" and a reason that the student reads.
 7. "Moving out", on the page "Requests": a student who moves out. "Confirm", on the day of moving out or later, ends the stay, frees the bed and suspends the account. "Refuse" needs a reason that the student reads.
 8. "Key replacement fees" on "Payments": a warden gave a replacement for a lost key. Press "Mark as paid" when the student has paid, or "Cancel the fee" and write a reason.
+9. On "Statistics" you can also choose "Between two days" and one dormitory. A number in a frame can be clicked: it shows the reports it counts. "Monthly summary to print" opens the numbers of one month on a page to print, without names.
 
 ## 5. Test checklist
 
@@ -130,7 +158,8 @@ Tested by: ____________  Date: ____________  Address: ____________  Browser: ___
 
 Use the account of Test Administrator. Rows 5 to 8 need the three reports
 of Test Student One, and row 15 needs the student's request; the README
-gives the order. The column "Stores" is explained in the README, section 4.
+gives the order. Rows 25 to 28 only look: each question is closed with
+"Cancel". The column "Stores" is explained in the README, section 4.
 An administrator sees the data of real people: look only at the test
 accounts.
 
@@ -155,14 +184,19 @@ Nobody has run this checklist by hand yet.
 | 15 | Open "More" and "Requests". On the request of Test Student One press "Answer", write an answer and send it. | The question "Send this answer to Test Student One?" with "A request is answered once. The answer cannot be changed afterwards." Then: "The answer was sent. The student was notified." | FR-REQ-03, FR-REQ-04 | stays | |
 | 16 | Open "More" and "Security events". | The newest lines: your sign-in, the two refused pages of row 3 and the exports of rows 9 and 13. No line can be changed or removed. | SEC-11, FR-29 | nothing | |
 | 17 | Open "More" and "Users". Do not create an account. | Every account with its role. One button adds a user. | FR-RO-01, FR-CLN-01 | nothing | |
-| 18 | Only on a project without real students: open "Notices", press "New notice", fill in the notice and press "Publish notice". | The question "Publish this notice to: …?" with "A published notice cannot be changed. To correct it, remove it and publish a new one." Then: "The notice is published." | FR-NOT-01 | stays | |
+| 18 | Only on a project without real students: open "Notices", press "New notice", fill in the notice and press "Publish notice". | The question "Publish this notice to: …?" with "The students it is for see it as a banner while it is shown. You can edit it later." Then: "The notice is published." | FR-NOT-01 | stays | |
 | 19 | Open "Reports queue" and look at the top of the list. | A report that a student asked about again stands first, with the mark "Asked again". Without such a report the list is in its usual order and no report has the mark. | FR-REP-28 | nothing | |
 | 20 | Open "Notices" and find the box "Office times". Choose a dormitory. Do not press "Save office times": the students of that dormitory would see the times at once. | The seven days, each with "Open" and two times, the field "Note", and under it who saved the times last, or "Not entered yet." | FR-NOT-07 | nothing | |
 | 21 | Open "Payments" and look above the list of charges. | When a student pressed "I have paid": a line that says how many charges wait for confirmation, and those charges first in the list, each with "Money not received". Without such a charge there is no line and no such button. | FR-PAY-11 | nothing | |
 | 22 | Open "More" and "Requests" and find the box "Moving out". Do not press "Confirm": it ends the stay and suspends the account. | "No student has asked to move out.", or the requests that wait, each with "Confirm" and "Refuse". Before the day of moving out the page says from which day the request can be confirmed. | FR-STU-19 | nothing | |
 | 23 | Open "Payments" and find the box "Key replacement fees" at the foot of the page. If a fee is not paid, press "Cancel the fee" and then "Cancel". Do not mark a fee. | "No key has been replaced.", or the fees with the student's name, the place, the amount and the state. A fee that is not paid has "Mark as paid" and "Cancel the fee". "Cancel the fee" asks first and has a field for the reason. After "Cancel" nothing was sent. | FR-PAY-12 | nothing | |
 | 24 | Type `/warden/keys` at the end of the address and press Enter. | Once more you are back on "Reports queue". The office does not open the warden's pages. | FR-RO-04, FR-WAR-13 | log | |
-| 25 | Press the bell at the top. Then press "Sign out" and type `/admin` at the end of the address. | The bell opens "Notifications". After "Sign out": the first page with the sign-in box, both times. | FR-ADM-03, FR-RO-04 | nothing | |
+| 25 | Open a report in "Reports queue" that has no technician yet. Find the box "Duplicate report", press "Merge into another report", look at the list and press "Cancel". | "Report to keep" with the other unfinished reports of the same dormitory, or "There is no other unfinished report in this dormitory." Nothing is merged. | FR-REP-29 | nothing | |
+| 26 | Open "Staff" and Test Technician Two. Press "Edit the account", look at the fields and press "Cancel". Then press "Close the account" and "Cancel". | For "Edit the account": the name and "Kinds of fault this technician repairs". For "Close the account": the question "Close the account of Test Technician Two?" with a field for the reason. Nothing is changed. The list also shows the cleaners. | FR-STF-07, FR-STF-08, FR-STF-10 | nothing | |
+| 27 | Open "Notices" and press "New notice". Look at the buttons, and do not press them. Then find the box "Duty numbers for emergencies". Do not save a number: everybody sees it at once. | Beside "Publish notice" stands "Save as draft", and above them the tick "Also send it as a notification to the students who see it". In the box: one field for each dormitory, and the links "Open the page "Emergency help"" and "Open the poster to print". | FR-NOT-09, FR-NOT-11, FR-UX-03 | nothing | |
+| 28 | Open "Statistics", choose "Between two days", set a first and a last day and click a number in a frame. Then press "Monthly summary to print". | The numbers of those days. After the click: "Reports behind the number: …" with the reports it counts. The summary shows the numbers of one month with "Print this page", and no name of a student or a technician. | FR-STA-09, FR-STA-10, FR-UX-15 | nothing | |
+| 29 | Press the bell at the top. Then press "Sign out" and type `/admin` at the end of the address. | The bell opens "Notifications". After "Sign out": the first page with the sign-in box, both times. | FR-ADM-03, FR-RO-04 | nothing | |
+| 30 | On the first page, without signing in, press "Emergency help" at the foot of the page. | "Emergency? Call 112" and "Duty numbers of the dormitories". Until the office has entered a number: "No duty number is entered yet. In an emergency call 112." | FR-UX-03 | nothing | |
 
 ## 6. Known limits
 
@@ -170,9 +204,21 @@ Nobody has run this checklist by hand yet.
 - An administrator can do everything in the office part, also create
   another administrator. There is no second approval and no second factor
   (SEC-18 is not built).
-- The account of a technician, a warden, a cleaner or an administrator
-  cannot be changed, switched off or removed inside the system (FR-04 is
-  not built for staff). Only a student's account can be suspended.
+- The account of an administrator cannot be changed or closed inside the
+  system, and nobody's role or e-mail address can be changed. The account
+  of a technician, a warden or a cleaner can be edited and closed on
+  "Staff" since 8 December 2026.
+- Merging reports, the trades of technicians, staff accounts, drafts and
+  edited notices, the statistics between two days, the photo of the
+  finished repair, the page "Emergency help", the poster and the monthly
+  summary were built on 8 December 2026. They are on the working branch,
+  not on the public address.
+- No duty number is entered. Until the office enters one, the page
+  "Emergency help" shows only the emergency number.
+- Sending a notice as a notification was not tried on the live project:
+  it would notify the real students.
+- The poster shows the address it was opened with. Open it on the real
+  address before printing.
 - The system sends no e-mail about a report (FR-27 is not built). A
   starting password is given to the person by hand.
 - Students cannot be added from a file (FR-UX-13 is not built).

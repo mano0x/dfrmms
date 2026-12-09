@@ -9,8 +9,8 @@ import { Brand, btn } from "@/components/ui";
 const linkCls = "inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-medium text-ink-2 underline underline-offset-4 hover:text-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-ring";
 
 /**
- * The foot of every page that can be read without signing in: the two
- * pages for everybody, the full name of the system and the emergency line.
+ * The foot of every page that can be read without signing in: the pages
+ * for everybody, the full name of the system and the emergency line.
  * Text only; it asks the server for nothing.
  */
 export function PublicFooter() {
@@ -22,6 +22,7 @@ export function PublicFooter() {
           <Link href="/" className={linkCls}>{t("public.signin")}</Link>
           <Link href="/manual" className={linkCls}>{t("public.manual")}</Link>
           <Link href="/privacy" className={linkCls}>{t("public.privacy")}</Link>
+          <Link href="/emergency" className={linkCls}>{t("emergency.title")}</Link>
         </nav>
         <p className="mt-3 text-sm font-semibold text-ink">{t("signin.emergency", { number: SETTINGS.emergencyNumber })}</p>
         <p className="mt-1 text-xs text-muted">DFRMMS · {t("shell.system")}</p>

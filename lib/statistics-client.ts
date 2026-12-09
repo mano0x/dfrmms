@@ -4,15 +4,27 @@
  * numbers (lib/statistics.ts) and counts them.
  */
 import { ApiError, api } from "./api";
-import type { StatPeriod, Statistics } from "./statistics";
+import type { DayRange, ListedReport, StatChoice, StatPick, Statistics } from "./statistics";
 
-export type { Statistics };
+/** The numbers, what they are for, and the dormitories the page can choose from. */
+export type StatisticsAnswer = Statistics & { range: DayRange | null; dormitoryId: string | null; dormitories: { key: string; name: string }[] };
+export type { ListedReport, Statistics };
 
-export const fetchStatistics = (period: StatPeriod) => api<Statistics>(`/api/statistics?period=${encodeURIComponent(period)}`);
+/** What the page asks for: a period, the two days of a typed period, and one dormitory or all. */
+export type StatAsk = { period: StatChoice; from?: string; to?: string; dormitoryId?: string };
+
+const search = (values: Record<string, string | undefined>): string =>
+  new URLSearchParams(Object.entries(values).filter((pair): pair is [string, string] => !!pair[1])).toString();
+
+export const fetchStatistics = (ask: StatAsk) => api<StatisticsAnswer>(`/api/statistics?${search(ask)}`);
+
+/** The reports one number counts, the newest first. */
+export const fetchStatReports = (ask: StatAsk, pick: StatPick, key?: string) =>
+  api<{ total: number; reports: ListedReport[] }>(`/api/statistics/reports?${search({ ...ask, pick, key })}`);
 
 /** Ask the server for the file and hand it to the browser to save. The server writes the export to the security event log first. */
-export async function exportStatistics(period: StatPeriod, lang: string): Promise<void> {
-  const response = await fetch("/api/statistics/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ period, lang }), credentials: "same-origin" });
+export async function exportStatistics(ask: StatAsk, lang: string): Promise<void> {
+  const response = await fetch("/api/statistics/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...ask, lang }), credentials: "same-origin" });
   if (!response.ok) {
     const data = await response.json().catch(() => null);
     throw new ApiError(data?.error || "The report could not be exported. Please try again.", response.status);

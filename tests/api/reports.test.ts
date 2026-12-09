@@ -232,8 +232,15 @@ describe("fault photos", () => {
     expect((await upload(student1, big)).status).toBe(413);
   });
 
-  it("does not let staff upload photos", async () => {
-    expect((await upload(tech1, PNG)).status).toBe(403);
+  // Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, item 20; FR-TEC-13): a technician uploads the photo of a finished repair through
+  // the same checked upload. Before, this test was "does not let staff upload photos" and a technician got 403 too.
+  // What a technician can do with the picture is tested in tests/api/completion-photo.test.ts.
+  it("lets a technician upload a picture, and nobody else of the staff", async () => {
+    const res = await upload(tech1, PNG);
+    expect(res.status).toBe(201);
+    // Attached to nothing: nobody is served it, and it is removed again.
+    expect((await call(`/api/photos/${res.data.photoFileId}`, { cookie: tech1 })).status).toBe(404);
+    await removePhoto(res.data.photoFileId);
     expect((await upload(admin, PNG)).status).toBe(403);
   });
 

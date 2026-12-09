@@ -7,7 +7,8 @@
  */
 import { adminServices } from "../appwrite/server";
 import { DATABASE_ID, TABLES } from "../appwrite/config";
-import type { Role } from "../maintenance";
+import type { Category, Role } from "../maintenance";
+import { parseTrades } from "../staff";
 
 export type Profile = {
   id: string;
@@ -19,6 +20,10 @@ export type Profile = {
   wardenDormitoryId: string | null;
   /** Since when a warden or a technician is on leave (lib/staff.ts). Null when they are not, and for every other role. */
   onLeaveAt: string | null;
+  /** The kinds of fault a technician repairs (lib/staff.ts). Empty: every kind, and for every other role. */
+  trades: Category[];
+  /** Since when the account is closed or suspended. Null when it is open. */
+  closedAt: string | null;
   createdAt: string | null;
 };
 
@@ -32,6 +37,8 @@ export function toProfile(row: any): Profile {
     specialization: row.specialization ?? null,
     wardenDormitoryId: row.role === "warden" ? row.wardenDormitoryId ?? null : null,
     onLeaveAt: row.role === "warden" || row.role === "technician" ? row.onLeaveAt ?? null : null,
+    trades: row.role === "technician" ? parseTrades(row.trades) : [],
+    closedAt: row.suspendedAt ?? null,
     createdAt: row.createdAt ?? null,
   };
 }

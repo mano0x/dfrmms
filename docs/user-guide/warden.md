@@ -66,6 +66,7 @@ The server refuses each of these, whatever a page shows.
 2. "Notifications" lists what happened to your reports and what the office wrote to you. The dormitory office opens it with the bell at the top.
 3. The "?" at the top opens "Help": common questions for your role. "Sign out" ends your visit. Use it on a shared computer.
 4. "My profile" shows your account: your name, your role and where to change your password. The dormitory office finds it in the "More" menu.
+5. "Emergency help", at the foot of the first page and in "Help", opens without signing in. It says which number to call in an emergency and shows the duty numbers of the dormitories that the office has entered.
 
 ## 4. Your tasks, step by step
 
@@ -133,7 +134,8 @@ Nobody has run this checklist by hand yet.
 ## 6. Known limits
 
 - The Lithuanian text is a draft. No native speaker has checked it yet.
-- The dormitory of a warden cannot be changed after the account is made.
+- A warden cannot change the own dormitory. The office changes it on the
+  page "Staff".
 - The warden's check is not needed: the office can give a new report to a
   technician before the warden has looked at it.
 - Guests, keys and incidents were built on 8 December 2026 and are on the

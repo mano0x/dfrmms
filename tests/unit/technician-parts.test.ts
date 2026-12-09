@@ -501,7 +501,8 @@ describe("the pages, the words and the database", () => {
     // Every kind of entry the server writes is one the database accepts.
     const written = [...between(server, "export type LogInput = {", "};").matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
     // Changed on purpose on 2026-12-08 (Group C, item 8): 20, one more than before: "asked-again" (FR-REP-27).
-    expect(written.length).toBe(20);
+    // Changed on purpose on 2026-12-08 (Group E, item 14): 21, one more: "merged" (FR-REP-29).
+    expect(written.length).toBe(21);
     for (const type of written) expect(listIn("LOG_TYPES"), type).toContain(type);
     // A technician's look at a number needs no new column: the event log stores the kind of event as text.
     expect(between(setup, "id: \"security_events\"", "indexes:")).toContain("text(\"type\", 40, true),");

@@ -10,16 +10,20 @@ import { comesFirst } from "@/lib/ask-again";
 import { assignTechnician, changeStatus, closeReport, errorMessage, fetchJoinedCount, overridePriority, photoUrl, planVisit, rejectReport, removeVisitPlan, type Report } from "@/lib/reports";
 import { CLOSE_REASON_MAX, CLOSE_REASON_MIN, canBeRejected, closingKey, shownStatus, type CloseKind } from "@/lib/closing";
 import { isSharedArea } from "@/lib/fault-location";
+import { offeredTechnicians } from "@/lib/staff";
 import { VISIT_MAX_DAYS, clockParts, clockToUtc, planObstacle, timeFault, visitState } from "@/lib/visit-time";
 import type { MessageKey } from "@/lib/messages/en";
 import { EntryAuthorise } from "@/components/EntryAuthorise";
+import { MergeDuplicate } from "@/components/MergeDuplicate";
+import { RepairPhotoView } from "@/components/RepairPhoto";
 import { PlaceHistory } from "@/components/PlaceHistory";
 import { ReportMessages } from "@/components/ReportMessages";
 import { Timeline } from "@/components/Timeline";
 import { Alert, Icon, Spinner, btn, cx, inputCls, selectCls } from "@/components/ui";
 
 /** A technician of "Assign to". `onLeave` is true when the office marked them as on leave: they get no new work (lib/staff.ts). */
-export type QueueTechnician = { id: string; name: string; onLeave?: boolean };
+/** A technician for "Assign to". The trades (lib/staff.ts) and "closed" came with Group E of the order of 2026-12-07. */
+export type QueueTechnician = { id: string; name: string; onLeave?: boolean; trades?: string[]; closed?: boolean };
 
 /** A change that waits for the administrator's "yes": what it is, in words, and what it does. */
 type Pending = { where: "status" | "technician" | "urgency" | "visit"; text: string; apply: () => Promise<Report> };
@@ -121,6 +125,9 @@ export function QueueReport({ report, technicians, jobs, onChanged, onClose, tit
 
   const word = (group: Parameters<typeof valueWord>[1], value: string | null | undefined) => valueWord(messages, group, value);
   const technicianName = (id: string) => technicians.find((tech) => tech.id === id)?.name ?? "";
+  // "Assign to" offers only the technicians who repair this kind of fault and whose account is open, and the one the report already has.
+  const offered = offeredTechnicians(technicians, report.category, report.assignedToId);
+  const notOffered = technicians.length - offered.length;
   const statusChoices = allowedNextStatuses("admin", report.status as Status, !!(report.assignedToId || report.assignedTo));
   // A report can also be rejected as "not a fault", before any work has started. Closing and rejecting need a reason.
   const rejectable = canBeRejected(report.status);
@@ -247,10 +254,11 @@ export function QueueReport({ report, technicians, jobs, onChanged, onClose, tit
             <div className="flex flex-wrap gap-2">
               <select id={`${titleId}-technician`} value={nextTechnician} onChange={(e) => setNextTechnician(e.target.value)} className={cx(selectCls, "min-w-0 flex-1")}>
                 <option value="">{t("queue.assign.nobody")}</option>
-                {technicians.map((tech) => {
+                {offered.map((tech) => {
                   // Beside each name: how many unfinished jobs that technician has now, counted by the server.
                   const count = jobs?.[tech.id] ?? 0;
                   // A technician on leave is shown and cannot be chosen, except the one the report already has. The server refuses it too.
+                  if (tech.closed) return <option key={tech.id} value={tech.id} disabled>{t("queue.assign.closedAccount", { name: tech.name })}</option>;
                   if (tech.onLeave) return <option key={tech.id} value={tech.id} disabled={tech.id !== report.assignedToId}>{t("queue.assign.onLeave", { name: tech.name })}</option>;
                   return <option key={tech.id} value={tech.id}>{jobs ? t(count === 0 ? "queue.assign.jobs.none" : count === 1 ? "queue.assign.jobs.one" : "queue.assign.jobs.many", { name: tech.name, count }) : tech.name}</option>;
                 })}
@@ -274,6 +282,7 @@ export function QueueReport({ report, technicians, jobs, onChanged, onClose, tit
             </div>
           )}
           {jobs && report.status !== "closed" && <p className="mt-2 text-xs text-muted">{t("queue.assign.jobs.hint")}</p>}
+          {notOffered > 0 && report.status !== "closed" && <p className="mt-2 text-xs text-muted">{t("queue.assign.trade.hint", { count: notOffered })}</p>}
           {confirmation("technician")}
         </div>
 
@@ -378,6 +387,9 @@ export function QueueReport({ report, technicians, jobs, onChanged, onClose, tit
           {confirmation("status")}
           {report.status === "assigned" && <p className="mt-2 text-xs text-muted">{t("queue.status.visit")}</p>}
         </div>
+
+        {/* Duplicates: merge this report into another one, or see what was merged (lib/duplicates.ts). */}
+        <MergeDuplicate report={report} titleId={titleId} onMerged={(updated) => { setHistoryVersion((v) => v + 1); onChanged(updated); }} />
       </div>
 
       {/* Messages with the student about this report. Sending asks "yes" first, like every change in this panel. */}
@@ -404,6 +416,9 @@ export function QueueReport({ report, technicians, jobs, onChanged, onClose, tit
           <p className="mt-1.5 whitespace-pre-wrap break-words rounded-lg border border-line-strong bg-surface-2 px-3.5 py-3 text-sm text-ink">{report.resolutionNote}</p>
         </div>
       )}
+
+      {/* The technician's photo of the finished repair, when there is one (lib/completion-photo.ts). */}
+      <RepairPhotoView report={report} className="mt-5" />
 
       {(report.rating || report.notFixedCount > 0) && (
         <div className="mt-5">

@@ -7,7 +7,9 @@
  * with their history. Every title carries a word made for this run. The
  * statistics store nothing: the only rows this file causes besides the two
  * reports are entries in the security event log, which are removed too.
- * Requirements FR-STA-01 to FR-STA-06 (docs/statistics.md).
+ * Requirements FR-STA-01 to FR-STA-06 (docs/statistics.md), and since
+ * Group E of the order of 2026-12-07 FR-STA-09 (a period between two days,
+ * one dormitory) and FR-STA-10 (the reports behind a number).
  */
 import { Query } from "node-appwrite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -28,6 +30,13 @@ const created: string[] = [];
 
 const numbers = (cookie: string | undefined, period?: string) => call(`/api/statistics${period === undefined ? "" : `?period=${encodeURIComponent(period)}`}`, { cookie });
 const read = async (period: string) => (await numbers(admin, period)).data as Statistics;
+/** The numbers, asked for with any query (Group E: two typed days, one dormitory). */
+const asked = (cookie: string | undefined, query: Record<string, string>) => call(`/api/statistics?${new URLSearchParams(query)}`, { cookie });
+/** The reports behind one number. */
+const behind = (cookie: string | undefined, query: Record<string, string>) => call(`/api/statistics/reports?${new URLSearchParams(query)}`, { cookie });
+type Scoped = Statistics & { range: { from: string; to: string } | null; dormitoryId: string | null; dormitories: { key: string; name: string }[] };
+type Line = { title: string; category: string; status: string; createdAt: string; dormitory: string | null; roomNumber: string | null; locationType: string | null; area: string | null };
+const today = () => clockParts(new Date()).date;
 const save = (cookie: string | undefined, body: Record<string, unknown>, origin?: string) => call("/api/statistics/export", { method: "POST", cookie, body, origin });
 const patch = (cookie: string | undefined, reportId: string, body: Record<string, unknown>) => call(`/api/reports/${reportId}`, { method: "PATCH", cookie, body });
 const text = (bytes: Uint8Array | null) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes ?? new Uint8Array());
@@ -129,15 +138,89 @@ describe("the numbers", () => {
   it("FR-STA-04: the answer names no student, no report and no account", async () => {
     for (const period of STAT_PERIODS) {
       const res = await numbers(admin, period);
-      expect(Object.keys(res.data).sort(), period).toEqual(["byCategory", "byDormitory", "from", "period", "repeatDays", "repeats", "technicians", "to", "totals"]);
+      // Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, item 18; FR-STA-09): the answer also says the typed days, the chosen dormitory and
+      // the dormitories to choose from, and a line of a dormitory has a key. Before, the answer had nine fields and
+      // the test refused every field whose name ends in "Id". The key of a dormitory is no account, student or report.
+      expect(Object.keys(res.data).sort(), period).toEqual(["byCategory", "byDormitory", "dormitories", "dormitoryId", "from", "period", "range", "repeatDays", "repeats", "technicians", "to", "totals"]);
+      expect(res.data.dormitoryId, period).toBeNull();
+      expect(res.data.range, period).toBeNull();
       const sent = JSON.stringify(res.data);
       expect(sent, period).not.toContain(WORD);
       expect(sent, period).not.toMatch(/Test Student|test-student|test-tech|test-admin|student|@|dripped/i);
-      // No field that holds an ID.
-      expect(sent, period).not.toMatch(/"id"|Id"/);
+      // No field that holds the ID of an account, a student or a report.
+      expect(sent, period).not.toMatch(/"id"|studentId|assignedToId|reportId|userId|actorId/);
       expect(sent, period).not.toContain(first);
       expect(sent, period).not.toContain(second);
     }
+  });
+});
+
+describe("a period between two days, and one dormitory", () => {
+  it("FR-STA-09: two typed days are a period; a day that is missing, wrong, in the wrong order, still to come or too far back is refused", async () => {
+    const day = today();
+    const res = await asked(admin, { period: "custom", from: day, to: day });
+    expect(res.status).toBe(200);
+    const stats = res.data as Scoped;
+    expect(stats).toMatchObject({ period: "custom", range: { from: day, to: day }, dormitoryId: null });
+    // Both reports of this run were sent today; this month holds at least as many.
+    expect(stats.totals.received).toBeGreaterThanOrEqual(2);
+    expect(stats.totals.received).toBeLessThanOrEqual((await read("this-month")).totals.received);
+    const tomorrow = clockParts(new Date(Date.now() + 36 * 60 * 60 * 1000)).date;
+    for (const bad of [{ period: "custom" }, { period: "custom", from: day }, { period: "custom", to: day }, { period: "custom", from: "2026-02-30", to: day }, { period: "custom", from: day, to: "2026-01-01" }, { period: "custom", from: "2020-01-01", to: day }, { period: "custom", from: tomorrow, to: tomorrow }, { period: "custom", from: "yesterday", to: day }])
+      expect((await asked(admin, bad as Record<string, string>)).status, JSON.stringify(bad)).toBe(400);
+    for (const [name, cookie] of [["student", student1], ["technician", tech1], ["warden", warden]] as const) expect((await asked(cookie, { period: "custom", from: day, to: day })).status, name).toBe(403);
+  });
+  it("FR-STA-09: with a dormitory, the numbers are those of its reports alone; a dormitory the server does not know is refused", async () => {
+    const all = (await asked(admin, { period: "this-month" })).data as Scoped;
+    expect(all.dormitories.map((one) => one.name)).toEqual(expect.arrayContaining(["Dormitory A", "Dormitory B"]));
+    for (const one of all.dormitories) {
+      const res = await asked(admin, { period: "this-month", dormitoryId: one.key });
+      expect(res.status, one.name).toBe(200);
+      const narrowed = res.data as Scoped;
+      expect(narrowed.dormitoryId, one.name).toBe(one.key);
+      // What the whole answer counts for this dormitory is what the narrowed answer counts in all.
+      expect(narrowed.totals.received, one.name).toBe(count(line(all.byDormitory, "key", one.key)));
+      expect(narrowed.totals.received, one.name).toBeLessThanOrEqual(all.totals.received);
+    }
+    for (const bad of ["no-such-dormitory", "test-student1", "a b"]) expect((await asked(admin, { period: "all", dormitoryId: bad })).status, bad).toBe(400);
+  });
+});
+
+describe("the reports behind a number", () => {
+  it("FR-STA-10: only an administrator opens a number, and only a number of the fixed list", async () => {
+    for (const [name, cookie] of [["student", student1], ["technician", tech1], ["warden", warden]] as const) expect((await behind(cookie, { period: "this-month", pick: "received" })).status, name).toBe(403);
+    expect((await behind(undefined, { period: "this-month", pick: "received" })).status).toBe(401);
+    for (const bad of [{ period: "this-month" }, { period: "this-month", pick: "technician" }, { period: "this-month", pick: "students" }, { period: "today", pick: "received" }, { period: "this-month", pick: "category", key: "x".repeat(81) }])
+      expect((await behind(admin, bad as Record<string, string>)).status, JSON.stringify(bad).slice(0, 60)).toBe(400);
+    // The address only reads.
+    for (const method of ["POST", "PATCH", "DELETE"]) expect((await call("/api/statistics/reports?period=all&pick=received", { method, cookie: admin, body: {} })).status, method).toBe(405);
+  });
+  it("FR-STA-10: the list is as long as the number, newest first, and a line names no student and carries no ID", async () => {
+    const stats = await read("this-month");
+    const res = await behind(admin, { period: "this-month", pick: "received" });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const found = res.data as { total: number; reports: Line[] };
+    expect(found.total).toBe(stats.totals.received);
+    expect(found.reports).toHaveLength(Math.min(stats.totals.received, 200));
+    for (const one of found.reports) expect(Object.keys(one).sort().join()).toBe("area,category,createdAt,dormitory,locationType,roomNumber,status,title");
+    const times = found.reports.map((one) => new Date(one.createdAt).getTime());
+    expect(times.every((time, i) => i === 0 || time <= times[i - 1])).toBe(true);
+    // The two reports of this run are in it, as short lines.
+    const mine = found.reports.filter((one) => one.title.includes(WORD));
+    expect(mine.map((one) => one.title).sort()).toEqual([`${WORD} tap drips`, `${WORD} tap drips again`]);
+    expect(mine[0]).toMatchObject({ category: "plumbing", roomNumber: room });
+    const sent = JSON.stringify(mine);
+    expect(/Test Student|test-student|studentId|dripped since/.test(sent)).toBe(false);
+    const whole = JSON.stringify(found);
+    expect(whole.includes(first) || whole.includes(second)).toBe(false);
+    // One category: as many as the line of the category says.
+    const plumbing = await behind(admin, { period: "this-month", pick: "category", key: "plumbing" });
+    expect(plumbing.status).toBe(200);
+    expect(plumbing.data.total).toBe(count(line(stats.byCategory, "category", "plumbing")));
+    expect((plumbing.data.reports as Line[]).every((one) => one.category === "plumbing")).toBe(true);
+    // A category nobody reported, and a key that is no category: nothing, not an error.
+    expect((await behind(admin, { period: "this-month", pick: "category", key: "no-such-category" })).data).toEqual({ total: 0, reports: [] });
   });
 });
 

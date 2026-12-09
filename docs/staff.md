@@ -8,6 +8,12 @@ Requirements FR-STF-01 to FR-STF-05. Decision D80. Prototype pictures:
 **State on 2026-12-02:** built, unit-tested, in the database and
 server-tested. On the live site since 2026-12-02.
 
+**Added on 2026-12-08 (Group E of the owner's order of 2026-12-07, items
+15, 17 and 19):** the cleaners in the list, the trades of a technician,
+editing and closing a staff account, and "give all work to somebody
+else". Requirements FR-STF-06 to FR-STF-10, decisions D102 to D104,
+section 8 below. On the working branch, not on the live site.
+
 ## 1. What the owner asked for
 
 "Staff: list by role, dormitory, open jobs, 'on leave'. A person on leave
@@ -117,10 +123,154 @@ on leave" in "Assign to", Lithuanian, a phone.
 - Work a person on leave already has is not moved by itself.
 - For a warden the mark changes nothing but what the page shows.
 - The page has no search and no filter; it lists everybody.
-- The cleaner is not in the list: that role comes with the Cleaning
-  section.
+- (Until 2026-12-08 the cleaner was not in the list. Since Group E it
+  is: section 8.)
 - The Lithuanian text is an unchecked draft.
 - Left out on purpose: see `docs/later.md`, section 4.
+
+## 8. Group E: cleaners, trades, editing, closing, all work to somebody else
+
+Added on 2026-12-08. What the owner asked for: "'Assign to' offers only
+technicians of the right trade" (item 15), "Closing and editing a staff
+account in the application" (item 17), "Staff: cleaners in the list,
+reassign all open work in one click" (item 19).
+
+### 8.1 Cleaners in the list (FR-STF-09)
+
+The list now holds technicians, then wardens, then cleaners. A cleaner's
+number is the cleaning areas in use that are theirs, counted by the
+server. A cleaner has no leave and no reports of their own.
+
+### 8.2 Trades (FR-STF-06)
+
+A trade is a category of fault. The administrator ticks, in "Edit the
+account", the kinds of fault a technician repairs. **With none ticked the
+technician repairs every kind**, so nothing changes for the accounts that
+exist.
+
+- "Assign to" in the reports queue offers only the technicians whose
+  account is open and whose trades hold the category of the report. The
+  technician the report already has is always in the list.
+- The server refuses a technician of the wrong trade and a closed
+  account (409), also when a request is sent without the page.
+- This is a part of requirement FR-21 of the first list. The system
+  narrows the choice; it proposes no single technician.
+
+### 8.3 Editing an account (FR-STF-07)
+
+"Edit the account" in the panel of a person: the name (2 to 80
+characters); for a warden the dormitory; for a technician the trades. The
+page asks first.
+
+- Only an administrator; only a technician, a warden or a cleaner; never
+  the administrator's own account. A student or an administrator as the
+  target is "not found".
+- Only what belongs to the role is written, whatever the request holds.
+  The role and the e-mail address are never changed here.
+- The name is on the sign-in account. It is written first and put back
+  if the record cannot be written.
+- The record, the log entry and the notice to the person are one
+  transaction. The log and the notice name the parts that changed
+  ("name", "dormitory", "trades"), never a value and never the
+  administrator.
+- At most 30 changes of staff accounts an hour for one administrator
+  (edit, close, open again, give work away), counted apart from the
+  Students page.
+
+### 8.4 Closing an account (FR-STF-08)
+
+"Close the account" in the panel, with a reason of 3 to 200 characters, after a
+question. A closed account cannot sign in and loses its sessions.
+**Nothing is deleted**: the profile keeps when, by whom and why, and the
+list shows the account as "Closed". "Open the account again" needs no
+reason.
+
+A technician with unfinished jobs and a cleaner with areas **cannot be
+closed** until that work is given to somebody else (409), so that no job
+is left with a person who cannot sign in.
+
+### 8.5 Give all work to somebody else (FR-STF-10)
+
+One button in the panel of a technician or a cleaner. The page offers
+only people of the same role with an open account who are not on leave,
+and asks first.
+
+- A technician: every unfinished job moves exactly as when it is
+  assigned by hand in the queue (a line in the history, the notices, a
+  void visit code). **A job of a kind the other technician does not
+  repair stays**, and the answer says how many moved and how many
+  stayed.
+- A cleaner: all areas move in one transaction, with the log entry and
+  one notice for the cleaner who gets them.
+- The log says how many moved and how many stayed, never a name.
+- One person's work at a time, so two presses never move the same work
+  twice.
+
+### 8.6 Rules on the server
+
+| Rule | Where |
+|---|---|
+| Every action is for administrators, from this site | `PATCH /api/staff/<id>`: `requireCaller(request, ["admin"])`; `requireAdmin` in each function |
+| Who the person is and which role they hold come from the server's records | `staffTarget` in `lib/server/staff.ts` |
+| What an edit writes, by role | `editedFields`, `staffEditSchema` in `lib/staff.ts` |
+| Wrong trade or closed account at "Assign to" | `assignTradeProblem`; `assignTechnician` in `lib/server/reports.ts` |
+| No closing while work is open | `closeWorkProblem` |
+| Who can take the work | `reassignProblem`, `splitByTrade` |
+| The hourly limit | `staffLimitProblem`, `staffAccountChangesPerHour` in `lib/settings.ts` |
+
+The body names one action: `edit`, `close` or `reassign` (and `leave`
+from before).
+
+### 8.7 Data
+
+One new column in the table `users`, `trades` (the names of the
+categories with commas between them, or empty), added on 2026-12-08 with
+the owner's approval. Closing uses the three columns that a suspended
+student already has (`suspendedAt`, `suspendedById`, `suspendedReason`).
+One new type of security event, `work-reassigned`.
+
+**Personal data:** the reason for closing is free text about one member
+of staff. It is shown to administrators on the Staff page and is in the
+log entry of the closing.
+
+### 8.8 Tests
+
+**Unit tests:** `tests/unit/staff-accounts.test.ts`, 23 tests
+(FR-STF-06: 4, FR-STF-07: 7, FR-STF-08: 4, FR-STF-09: 2, FR-STF-10: 6).
+`tests/unit/staff.test.ts` was **changed on purpose** with dated
+comments (the list has three roles; a line holds the trades and whether
+the account is closed).
+
+**Server tests:** `tests/api/staff-accounts.test.ts`, 10 tests
+(FR-STF-06: 1, FR-STF-07: 3, FR-STF-08: 3, FR-STF-09: 1, FR-STF-10: 2),
+run on 2026-12-08 through the local server against the live project:
+**10 of 10** in the first run. Only test accounts were changed: the
+second test technician got trades, a new name for some seconds, was
+closed (its session ended and a new sign-in was refused) and opened
+again; the first test technician got one trade for one step. Both were
+put back afterwards: no trades, their own names, open accounts. One job
+of a test student was given from the second to the first test technician
+and taken back. One older server test was **changed on purpose**:
+`tests/api/staff.test.ts`, FR-STF-01 (three roles, thirteen fields of a
+line).
+
+**Not run by a test:** giving away the areas of a cleaner (there is one
+test cleaner, and nobody to give them to), and giving away the work of
+the first test technician (it holds a report that no test made).
+
+**Browser:** looked at on 2026-12-09, on the local server, with a browser without a window (Edge, driven by a script) and test accounts; every question was closed with "Cancel", and the only request that was not a read was the sign-out. The Staff page of the test administrator listed the test cleaner. For the second test technician the panel showed the row "Repairs: Every kind of fault" and the buttons "Edit the account" and "Close the account". The question "Change the account of Test Technician Two?" showed nine ticks for the kinds of fault and the sentence that the role and the e-mail address cannot be changed here. The question "Close the account of Test Technician Two?" said that the person is signed out and that nothing is deleted; "Yes, close" could not be pressed without a reason. Both were closed with "Cancel". **Not seen:** "Give all work to somebody else" (this technician had no work, so the button was not shown), a closed account in the list, and the hint under "Assign to" that only technicians of the right trade are offered (it was not on the report that was opened in the queue).
+
+### 8.9 Limitations
+
+- A trade is a category of fault, not a skill of its own: there is no
+  "certified electrician".
+- Closing a warden's account leaves the dormitory without a warden; the
+  page does not warn about that.
+- A closed account keeps its name in old reports and histories.
+- Giving work away moves everything that fits. There is no way to choose
+  some jobs here; that is done in the queue, one by one.
+- The areas of a cleaner were never given away on the live project.
+- The Lithuanian text is an unchecked draft.
 
 ## How it works in ten lines
 

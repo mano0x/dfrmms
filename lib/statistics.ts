@@ -16,6 +16,12 @@
  *   - a rating belongs to the period in which the student confirmed;
  *   - "open now" and "overdue" are counted at this moment, whatever the
  *     period.
+ *
+ * Since Group E of the order of 2026-12-07 (item 18) the period can also
+ * be two days the administrator types, the numbers can be those of one
+ * dormitory, and a number can be opened to see the reports it counts
+ * ("reportsBehind"). The list holds the title, the category, the place and
+ * the state of each report, and still no name of a student.
  */
 import { z } from "zod";
 import type { Actor } from "./access";
@@ -42,8 +48,35 @@ export const REPEATS_SHOWN = SETTINGS.repeatFaultsShown;
 /** Only an administrator sees the statistics and exports them. */
 export const canSeeStatistics = (actor: Actor): boolean => actor.role === "admin";
 
-export const statisticsQuerySchema = z.object({ period: z.enum(STAT_PERIODS, { message: "Choose a period from the list." }).optional() });
+/** A period the administrator types: from a first day to a last day (Group E). */
+export const CUSTOM_PERIOD = "custom";
+/** What the page offers: the fixed periods, and "between two days". */
+export const STAT_CHOICES = [...STAT_PERIODS, CUSTOM_PERIOD] as const;
+export type StatChoice = (typeof STAT_CHOICES)[number];
+export const isStatChoice = (value: unknown): value is StatChoice => typeof value === "string" && (STAT_CHOICES as readonly string[]).includes(value);
+/** A typed period is at most this many days long. */
+export const STAT_RANGE_MAX_DAYS = SETTINGS.statisticsRangeMaxDays;
+/** How many reports the list behind a number shows: the newest ones. */
+export const STAT_REPORTS_SHOWN = SETTINGS.statisticsReportsShown;
+
+/** The numbers that can be opened to see their reports. "category" and the three of a dormitory also need a key: the category, or the key of the line. */
+export const STAT_PICKS = ["received", "repaired", "within-target", "sent-back", "rated", "category", "dormitory", "dormitory-open", "dormitory-overdue"] as const;
+export type StatPick = (typeof STAT_PICKS)[number];
+
+const dayField = z.string({ message: "Choose a day." }).regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a day.");
+export const statisticsQuerySchema = z.object({
+  period: z.enum(STAT_CHOICES, { message: "Choose a period from the list." }).optional(),
+  /** The first and the last day of a typed period, as the dormitory's clock shows them: "2026-11-01". */
+  from: dayField.optional(),
+  to: dayField.optional(),
+  /** The numbers of one dormitory. Left out: of all. */
+  dormitoryId: z.string({ message: "Choose a dormitory from the list." }).regex(/^[A-Za-z0-9._-]{1,36}$/, "Choose a dormitory from the list.").optional(),
+});
 export const statisticsExportSchema = statisticsQuerySchema.extend({ lang: z.enum(LOCALES, { message: "Choose a valid language." }).optional() });
+export const statisticsReportsSchema = statisticsQuerySchema.extend({
+  pick: z.enum(STAT_PICKS, { message: "Choose a number from the page." }),
+  key: z.string({ message: "Choose a number from the page." }).max(80, "Choose a number from the page.").optional(),
+});
 
 /* ------------------------------------------------------------------ */
 /* The period                                                          */
@@ -71,6 +104,35 @@ export function periodBounds(period: StatPeriod, now: Date = new Date()): Period
   if (period === "last-month") return { from: monthStart(year, month - 1), to: monthStart(year, month) };
   if (period === "last-90-days") return { from: new Date(now.getTime() - 90 * DAY_MS), to: untilNow };
   return { from: null, to: untilNow };
+}
+
+/** Two typed days: the first and the last day of a period, both counted in full. */
+export type DayRange = { from: string; to: string };
+export type Bounded = { ok: true; bounds: PeriodBounds; range: DayRange | null } | { ok: false; problem: string };
+
+/**
+ * The period between two typed days, or why they cannot be used. Days are
+ * days of the dormitory's clock (Vilnius). The last day counts in full: the
+ * period ends when the next day begins.
+ */
+export function rangeBounds(from: string | undefined, to: string | undefined, now: Date = new Date()): Bounded {
+  if (!from || !to) return { ok: false, problem: "Choose the first and the last day of the period." };
+  const start = clockToUtc(from, "00:00");
+  const last = clockToUtc(to, "00:00");
+  if (!start || !last) return { ok: false, problem: "That day does not exist. Choose another one." };
+  if (last.getTime() < start.getTime()) return { ok: false, problem: "The last day must not be before the first day." };
+  if (start.getTime() > now.getTime()) return { ok: false, problem: "The first day is still to come. Choose a day that has begun." };
+  const days = Math.round((last.getTime() - start.getTime()) / DAY_MS) + 1;
+  if (days > STAT_RANGE_MAX_DAYS) return { ok: false, problem: `Choose a period of at most ${STAT_RANGE_MAX_DAYS} days.` };
+  const [year, month, day] = to.split("-").map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+  return { ok: true, bounds: { from: start, to: clockToUtc(next, "00:00") ?? new Date(last.getTime() + DAY_MS) }, range: { from, to } };
+}
+
+/** The period that was asked for: one of the fixed ones, or the two typed days. */
+export function askedBounds(asked: { period: StatChoice; from?: string; to?: string }, now: Date = new Date()): Bounded {
+  if (asked.period === CUSTOM_PERIOD) return rangeBounds(asked.from, asked.to, now);
+  return { ok: true, bounds: periodBounds(asked.period, now), range: null };
 }
 
 /** True when the moment lies in the period. A missing or broken time lies in none. */
@@ -138,15 +200,15 @@ export type Totals = {
   ratings: number;
 };
 export type CategoryLine = { category: string; reports: number; sharePercent: number; averageFixMinutes: number | null };
-/** `dormitory` is null for reports that carry no dormitory. */
-export type DormitoryLine = { dormitory: string | null; reports: number; openNow: number; overdueNow: number; averageFixMinutes: number | null };
+/** `dormitory` is null for reports that carry no dormitory. `key` tells the lines apart when a number of one is opened; it is empty for "no dormitory". */
+export type DormitoryLine = { key: string; dormitory: string | null; reports: number; openNow: number; overdueNow: number; averageFixMinutes: number | null };
 /** `name` is empty when the account of the technician has no name any more. */
 export type TechnicianLine = { name: string; openNow: number; fixed: number; averageFixMinutes: number | null; rating: number | null; ratings: number };
 export type RepeatPlace = { dormitory: string | null; roomNumber: string | null; locationType: string; area: string | null };
 export type RepeatLine = { place: RepeatPlace; category: string; reports: number; latestAt: string };
 
 export type Statistics = {
-  period: StatPeriod;
+  period: StatChoice;
   from: string | null;
   to: string;
   totals: Totals;
@@ -162,12 +224,21 @@ export type StatNames = { accounts: ReadonlyMap<string, string>; dormitories: Re
 
 const lower = (value: string | null | undefined): string => (value ?? "").trim().toLowerCase();
 
-/** The places with the same kind of fault more than once in the last REPEAT_DAYS days. Rejected reports are not faults and do not count. */
+/** What narrows the numbers: the bounds of a typed period, and one dormitory. Without it: the fixed period, all dormitories. */
+export type StatScope = { bounds?: PeriodBounds; dormitoryId?: string | null };
+
+/**
+ * The places with the same kind of fault more than once in the last
+ * REPEAT_DAYS days. Rejected reports are not faults and do not count. A
+ * report that was merged into another one as a duplicate is the same fault
+ * told twice, not a fault that came back, and does not count either
+ * (Group E, D105).
+ */
 export function repeatFaults(reports: readonly StatReport[], now: Date, dormitoryName: (report: StatReport) => string | null): RepeatLine[] {
   const window: PeriodBounds = { from: new Date(now.getTime() - REPEAT_DAYS * DAY_MS), to: new Date(now.getTime() + 1) };
   const groups: StatReport[][] = [];
   for (const report of reports) {
-    if (report.closeKind === "rejected" || !inPeriod(report.createdAt, window)) continue;
+    if (report.closeKind === "rejected" || report.closeKind === "duplicate" || !inPeriod(report.createdAt, window)) continue;
     const group = groups.find(([first]) => first.category === report.category && samePlace(first, report));
     if (group) group.push(report);
     else groups.push([report]);
@@ -189,12 +260,70 @@ export function repeatFaults(reports: readonly StatReport[], now: Date, dormitor
     .slice(0, REPEATS_SHOWN);
 }
 
-/** Every number of the page, counted from the reports. */
-export function statisticsOf(reports: readonly StatReport[], period: StatPeriod, now: Date, names: StatNames): Statistics {
-  const bounds = periodBounds(period, now);
-  const received = reports.filter((report) => inPeriod(report.createdAt, bounds));
-  const repaired = reports.filter((report) => isRepair(report) && inPeriod(report.resolvedAt, bounds));
-  const rated = reports.filter((report) => isRating(report.rating) && inPeriod(report.confirmedAt, bounds));
+/** A repair whose two times can be counted: the same rows as "averageFixMinutes" counts. */
+const hasFixTime = (report: Pick<StatReport, "createdAt" | "resolvedAt">): boolean => averageFixMinutes([report]).counted === 1;
+
+/**
+ * The reports the numbers are counted from: those of the dormitory that
+ * was asked for (or all), and of them the ones sent, repaired and rated in
+ * the period. One place decides it for the numbers and for the lists
+ * behind them, so that a number and its list cannot differ.
+ */
+function setsOf<T extends StatReport>(reports: readonly T[], period: StatChoice, now: Date, names: StatNames, scope: StatScope) {
+  const bounds = scope.bounds ?? periodBounds(period === CUSTOM_PERIOD ? "all" : period, now);
+  // A dormitory is known by its ID. Reports from before IDs were stored carry only the name, which is matched to the present names.
+  const idByName = new Map([...names.dormitories].map(([id, name]) => [lower(name), id]));
+  const dormitoryKey = (report: StatReport): string => report.dormitoryId || idByName.get(lower(report.dormitory)) || (lower(report.dormitory) ? `name:${lower(report.dormitory)}` : "");
+  const dormitoryName = (report: StatReport): string | null => names.dormitories.get(dormitoryKey(report)) ?? (report.dormitory?.trim() || null);
+  const within = scope.dormitoryId ? reports.filter((report) => dormitoryKey(report) === scope.dormitoryId) : [...reports];
+  return {
+    bounds, within, dormitoryKey, dormitoryName,
+    received: within.filter((report) => inPeriod(report.createdAt, bounds)),
+    repaired: within.filter((report) => isRepair(report) && inPeriod(report.resolvedAt, bounds)),
+    rated: within.filter((report) => isRating(report.rating) && inPeriod(report.confirmedAt, bounds)),
+  };
+}
+
+/**
+ * The reports one number of the page counts (Group E, item 18). The same
+ * sets and the same rules as "statisticsOf", so the list is as long as the
+ * number says.
+ */
+export function pickedReports<T extends StatReport>(reports: readonly T[], pick: StatPick, key: string | null | undefined, period: StatChoice, now: Date, names: StatNames, scope: StatScope = {}): T[] {
+  const sets = setsOf(reports, period, now, names, scope);
+  const here = (report: T) => sets.dormitoryKey(report) === (key ?? "");
+  switch (pick) {
+    case "received": return sets.received;
+    case "repaired": return sets.repaired.filter(hasFixTime);
+    case "within-target": return sets.repaired.filter(fixedInTime);
+    case "sent-back": return sets.received.filter((report) => (report.notFixedCount ?? 0) > 0);
+    case "rated": return sets.rated;
+    case "category": return sets.received.filter((report) => report.category === key);
+    case "dormitory": return sets.received.filter(here);
+    case "dormitory-open": return sets.within.filter((report) => here(report) && isActiveStatus(report.status));
+    case "dormitory-overdue": return sets.within.filter((report) => here(report) && isOverdue(new Date(report.createdAt), report.priority, report.status, now));
+  }
+}
+
+/** One report in the list behind a number: what it is about, where and how it stands. No student, no account and no ID. */
+export type ListedReport = { title: string; category: string; status: string; createdAt: string; dormitory: string | null; roomNumber: string | null; locationType: string | null; area: string | null };
+
+/** The list behind a number: how many reports it counts, and the newest of them as short lines. */
+export function reportsBehind(reports: readonly (StatReport & { title: string })[], pick: StatPick, key: string | null | undefined, period: StatChoice, now: Date, names: StatNames, scope: StatScope = {}): { total: number; reports: ListedReport[] } {
+  const found = pickedReports(reports, pick, key, period, now, names, scope);
+  const { dormitoryName } = setsOf(reports, period, now, names, scope);
+  return {
+    total: found.length,
+    reports: [...found].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, STAT_REPORTS_SHOWN).map((report) => ({
+      title: report.title, category: report.category, status: report.status, createdAt: report.createdAt,
+      dormitory: dormitoryName(report), roomNumber: report.roomNumber ?? null, locationType: report.locationType ?? null, area: report.area ?? null,
+    })),
+  };
+}
+
+/** Every number of the page, counted from the reports. With a scope: for a typed period, or for one dormitory. */
+export function statisticsOf(allReports: readonly StatReport[], period: StatChoice, now: Date, names: StatNames, scope: StatScope = {}): Statistics {
+  const { bounds, within: reports, received, repaired, rated, dormitoryKey, dormitoryName } = setsOf(allReports, period, now, names, scope);
 
   const average = averageFixMinutes(repaired);
   const inTime = repaired.filter(fixedInTime).length;
@@ -216,18 +345,15 @@ export function statisticsOf(reports: readonly StatReport[], period: StatPeriod,
     })
     .sort((a, b) => b.reports - a.reports || a.category.localeCompare(b.category));
 
-  // A dormitory is known by its ID. Reports from before IDs were stored carry only the name, which is matched to the present names.
-  const idByName = new Map([...names.dormitories].map(([id, name]) => [lower(name), id]));
-  const dormitoryKey = (report: StatReport): string => report.dormitoryId || idByName.get(lower(report.dormitory)) || (lower(report.dormitory) ? `name:${lower(report.dormitory)}` : "");
-  const dormitoryName = (report: StatReport): string | null => names.dormitories.get(dormitoryKey(report)) ?? (report.dormitory?.trim() || null);
-  const dormitoryKeys = new Map<string, string | null>([...names.dormitories].map(([id, name]) => [id, name]));
+  // Every dormitory has a line, also one without a report; with the numbers of one dormitory, only that one.
+  const dormitoryKeys = new Map<string, string | null>([...names.dormitories].filter(([id]) => !scope.dormitoryId || id === scope.dormitoryId).map(([id, name]) => [id, name]));
   for (const report of reports) if (!dormitoryKeys.has(dormitoryKey(report))) dormitoryKeys.set(dormitoryKey(report), dormitoryName(report));
   const byDormitory: DormitoryLine[] = [...dormitoryKeys]
     .map(([key, dormitory]) => {
       const here = (report: StatReport) => dormitoryKey(report) === key;
       const all = reports.filter(here);
       return {
-        dormitory,
+        key, dormitory,
         reports: received.filter(here).length,
         openNow: all.filter((report) => isActiveStatus(report.status)).length,
         overdueNow: all.filter((report) => isOverdue(new Date(report.createdAt), report.priority, report.status, now)).length,
@@ -264,7 +390,9 @@ export function statisticsOf(reports: readonly StatReport[], period: StatPeriod,
 /* Words, and the exported file                                        */
 /* ------------------------------------------------------------------ */
 
-export const periodLabel = (period: StatPeriod, messages: Messages): string => message(`stats.period.${period}`, {}, messages);
+export const periodLabel = (period: StatChoice, messages: Messages): string => message(`stats.period.${period}`, {}, messages);
+/** Two typed days as one text: "2026-11-01 – 2026-11-30". */
+export const rangeLabel = (range: DayRange): string => `${range.from} – ${range.to}`;
 /** "81%", or "No repair yet" when there was no repair to count. */
 export const percentLabel = (value: number | null, messages: Messages): string => (value === null ? message("queue.fix.none", {}, messages) : `${value}%`);
 /** "4.3 of 5", or "No rating yet". */
@@ -273,10 +401,11 @@ export const dormitoryLabel = (dormitory: string | null, messages: Messages): st
 export const technicianLabel = (name: string, messages: Messages): string => name || message("stats.technician.unknown", {}, messages);
 
 /** The name of the file: the period and the day on the dormitory's clock. Only letters, digits and dashes. */
-export const statisticsFileName = (period: StatPeriod, now: Date = new Date()): string => `statistics-${period}-${clockParts(now).date}.csv`;
+export const statisticsFileName = (period: StatChoice, now: Date = new Date()): string => `statistics-${period}-${clockParts(now).date}.csv`;
 
-/** What is written to the security event log for one export. */
-export const statisticsExportDetail = (period: StatPeriod): string => `Statistics exported: period "${period}".`;
+/** What is written to the security event log for one export: the period, the typed days when there are any, and whether it was for one dormitory. */
+export const statisticsExportDetail = (period: StatChoice, asked: { range?: DayRange | null; oneDormitory?: boolean } = {}): string =>
+  `Statistics exported: period "${period}"${asked.range ? ` (${asked.range.from} to ${asked.range.to})` : ""}${asked.oneDormitory ? ", one dormitory" : ""}.`;
 
 /* ------------------------------------------------------------------ */
 /* Graphs (FR-STA-08, 2026-12-05)                                      */
@@ -320,12 +449,14 @@ export function chartsOf(stats: Statistics, messages: Messages): StatCharts {
  * its own heading. The cells are made safe for a spreadsheet program by
  * `csvFile` (lib/queue-extras.ts), as in the export of the reports queue.
  */
-export function statisticsCsv(stats: Statistics, messages: Messages, now: Date = new Date()): string {
+export function statisticsCsv(stats: Statistics, messages: Messages, now: Date = new Date(), asked: { range?: DayRange | null; dormitory?: string | null } = {}): string {
   const t = (key: Parameters<typeof message>[0], values: Record<string, string | number> = {}) => message(key, values, messages);
   const time = (minutes: number | null) => fixTimeLabel(minutes, messages);
   type Row = (string | number)[];
   const rows: Row[] = [
     [t("stats.export.made"), exportMoment(now)],
+    // The numbers of one dormitory say so in the file.
+    ...(asked.dormitory ? [[t("stats.col.dormitory"), asked.dormitory] as Row] : []),
     [],
     [t("stats.card.received"), stats.totals.received],
     [t("stats.card.average"), time(stats.totals.averageFixMinutes), t("stats.card.repairs", { count: stats.totals.repaired })],
@@ -349,5 +480,5 @@ export function statisticsCsv(stats: Statistics, messages: Messages, now: Date =
     [t("stats.col.location"), t("stats.col.category"), t("stats.col.reports")],
     ...stats.repeats.map((line): Row => [placeLine(messages, line.place), valueWord(messages, "category", line.category), line.reports]),
   ];
-  return csvFile([t("stats.title"), periodLabel(stats.period, messages)], rows);
+  return csvFile([t("stats.title"), asked.range ? rangeLabel(asked.range) : periodLabel(stats.period, messages)], rows);
 }

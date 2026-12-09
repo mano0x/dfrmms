@@ -58,27 +58,26 @@ this page was asked about.
 
 ## 4. Staff
 
-- Cleaners in the list, and "on leave" for a cleaner (the Cleaning section was built without them).
+- "On leave" for a cleaner. (Cleaners in the list were built on
+  2026-12-08, FR-STF-09.)
 - "Fixed this month", "Rating" and "Avg. days to fix" for each person
   (numbers per technician belong to Statistics).
 - A telephone number and working hours of a member of staff.
-- "Reassign current jobs" in one click. Each report is given to somebody
-  else in the reports queue.
-- "Edit details" of a member of staff on this page, and a form for a new
-  member of staff here (the page "Users" does both today).
+- (Built on 2026-12-08, Group E: "Give all work to somebody else",
+  FR-STF-10; "Edit the account" and closing an account, FR-STF-07 and
+  FR-STF-08.) A form for a new member of staff on this page (the page
+  "Users" makes staff accounts today).
 - A reason, a start in the future and an end date for leave.
 - A line on the technician's own page that says they are marked as on
   leave.
 - Showing a warden's leave to the students of the dormitory.
-- Trades: offering only technicians of the right kind of work for a
-  report.
+- (Built on 2026-12-08, Group E: trades, FR-STF-06.)
 - A search and filters on the Staff page.
 
 ## 5. Notices
 
-- "Edit" of a published notice and "Save as draft". A notice is removed
-  and published again.
-- "Also send as a notification", and an e-mail.
+- (Built on 2026-12-08, Group E: "Edit", "Save as draft" and "Also send
+  as a notification", FR-NOT-09 to FR-NOT-11.) An e-mail.
 - The ticks "Show as a banner on the fault report page" and "Hide
   automatically when it ends": every notice is a banner, and a notice
   with an end stops at its end.
@@ -102,9 +101,9 @@ this page was asked about.
 - Lines over time and other kinds of graph. (Bar graphs were built on
   2026-12-05, FR-STA-08, after the owner asked for graphs.)
 - "Suggested action" for a repeat fault.
-- A period chosen by date, and a comparison with the period before.
-- A filter by dormitory ("all dormitories" is the only view).
-- Clicking a number or a line to open the reports behind it.
+- (Built on 2026-12-08, Group E: a period by date, one dormitory, the
+  reports behind a number, FR-STA-09 and FR-STA-10.) A comparison with
+  the period before.
 - How many ratings a technician's average is taken over, and a smallest
   number of ratings before an average is shown.
 - How often a report was sent back, and when.
@@ -202,7 +201,9 @@ From the threat model (`docs/threat-model.md`, section 6), in its order:
 - A second factor for staff (SEC-18), a second administrator who approves a
   new administrator, and a warning for sensitive events.
 - Suspending and reactivating the account of every role (SEC-16, FR-04),
-  with a guard for the last administrator.
+  with a guard for the last administrator. **Built on 2026-12-08 for
+  technicians, wardens and cleaners** (Group E, `docs/staff.md`, section
+  8); the account of an administrator is still left.
 - A second count of wrong passwords for each network address (SEC-02), and
   the lock for that counter.
 - Refuse on the server a session that is older than the cookie; read the
@@ -320,3 +321,58 @@ For all three:
   date already; section 13).
 - Not to build, by the owner's order: QR codes on rooms, move-in and
   move-out checks with photos, deposits, damage charges.
+
+## 16. Group E of the order of 2026-12-07 (2026-12-08)
+
+Duplicates:
+
+- Moving the photo, the messages and the "Me too" of a merged report to
+  the kept one.
+- Undoing a merge in one step.
+- A hint "this looks like a report that exists" while the student writes.
+- Showing the technician and the warden which report a duplicate was
+  merged into.
+
+Staff:
+
+- A warning when the only warden of a dormitory is closed.
+- Choosing some jobs, not all, when work is given away on the Staff page.
+- A server test that gives away the areas of a cleaner (it needs a
+  second test cleaner).
+- Trades that are not categories of fault.
+
+Notices:
+
+- Taking back a notification, and telling students that a notice was
+  edited.
+- A draft that keeps its stored start when it is saved again without
+  one (today the log then says "Edited: start.").
+- A server test of the sending, on a project without real students.
+
+Statistics:
+
+- Opening a report from a line of the list, and exporting the list.
+- Opening the numbers of a technician.
+- The monthly summary for one dormitory, as a file, or by e-mail.
+- Repeat faults counted over the chosen period.
+
+Repair photo:
+
+- More than one photo, and keeping the photos that were replaced.
+- A photo as a condition for "done".
+
+Emergency page and poster:
+
+- A link to "Emergency help" on the sign-in page and the two password
+  pages.
+- A setting for the address of the site, for the poster.
+- A second duty number, hours and a name for a dormitory.
+- One store for the duty numbers that every server shares, in place of
+  60 seconds in the memory of each.
+- A person's look at a printed poster and a printed summary.
+
+For all of them:
+
+- The features of Group E in the threat model (`docs/threat-model.md`).
+- A person's look at the pages in Lithuanian and on a phone.
+- Not to build, by the owner's order: QR codes on rooms.

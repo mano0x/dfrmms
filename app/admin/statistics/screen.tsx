@@ -1,20 +1,32 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
 import { fixTimeLabel } from "@/lib/queue-extras";
 import { placeLine, valueWord } from "@/lib/queue-words";
 import { errorMessage } from "@/lib/reports";
-import { DEFAULT_PERIOD, STAT_PERIODS, chartsOf, dormitoryLabel, isStatPeriod, percentLabel, periodLabel, ratingLabel, technicianLabel, type StatPeriod } from "@/lib/statistics";
-import { exportStatistics, fetchStatistics, type Statistics } from "@/lib/statistics-client";
+import {
+  CUSTOM_PERIOD, DEFAULT_PERIOD, STAT_CHOICES, chartsOf, dormitoryLabel, isStatChoice, percentLabel, periodLabel, rangeBounds, rangeLabel, ratingLabel, technicianLabel,
+  type StatChoice, type StatPick,
+} from "@/lib/statistics";
+import { exportStatistics, fetchStatistics, type StatAsk, type StatisticsAnswer } from "@/lib/statistics-client";
 import { BarChart } from "@/components/BarChart";
-import { Alert, AppShell, Card, LoadingScreen, PageHeader, Spinner, btn, cx, selectInlineCls } from "@/components/ui";
+import { StatNumber, StatReports, type Opened } from "@/components/StatReports";
+import { Alert, AppShell, Card, LoadingScreen, PageHeader, Spinner, btn, cx, inputCls, selectInlineCls } from "@/components/ui";
 
 type Note = { tone: "success" | "error"; text: string } | null;
 
-/** One number with its name, and a short line under it when there is something to add. */
-function Figure({ label, value, note, words }: { label: string; value: string | number; note?: string; words?: boolean }) {
+/** A field for a day that is as wide as its day, like the lists beside it. */
+const dayCls = inputCls.replace("w-full", "w-auto");
+
+/** True when the numbers on the page are the ones that are asked for now. */
+const shows = (answer: StatisticsAnswer, ask: StatAsk): boolean =>
+  answer.period === ask.period && (answer.range?.from ?? "") === (ask.from ?? "") && (answer.range?.to ?? "") === (ask.to ?? "") && (answer.dormitoryId ?? "") === (ask.dormitoryId ?? "");
+
+/** One number with its name, and a short line under it when there is something to add. `value` can be a number that opens its reports. */
+function Figure({ label, value, note, words }: { label: string; value: ReactNode; note?: string; words?: boolean }) {
   return (
     <div className="rounded-xl border border-line bg-surface px-4 py-3">
       <dt className="text-sm text-ink-2">{label}</dt>
@@ -34,17 +46,25 @@ const num = "px-2.5 py-3 text-right tabular-nums";
  * a period and "Export report" at the top, five numbers, then the tables
  * by category, per technician and by dormitory, and the repeat faults.
  *
- * The simple version: numbers and tables, no charts. The server counts
- * everything from the fault reports (lib/server/statistics.ts) and sends no
- * name of a student. An export is written to the security event log. What
- * the prototype shows beyond this is listed in docs/later.md.
+ * The server counts everything from the fault reports
+ * (lib/server/statistics.ts) and sends no name of a student. An export is
+ * written to the security event log. What the prototype shows beyond this
+ * is listed in docs/later.md.
+ *
+ * Since Group E of the order of 2026-12-07 (item 18): the period can be two
+ * typed days, the numbers can be those of one dormitory, and a number in a
+ * frame opens the list of the reports it counts (components/StatReports.tsx).
  */
 export default function StatisticsScreen() {
   const { user, role, loading, signOut } = useAuth();
   const router = useRouter();
   const { t, locale, messages } = useWords();
-  const [period, setPeriod] = useState<StatPeriod>(DEFAULT_PERIOD);
-  const [stats, setStats] = useState<Statistics | null>(null);
+  const [period, setPeriod] = useState<StatChoice>(DEFAULT_PERIOD);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [dormitoryId, setDormitoryId] = useState("");
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [stats, setStats] = useState<StatisticsAnswer | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [note, setNote] = useState<Note>(null);
@@ -54,31 +74,46 @@ export default function StatisticsScreen() {
   }, [user, role, loading, router]);
 
   const signedIn = !!user && role === "admin";
+  // The same rule as the server checks the two typed days, so nothing is asked for that the server would refuse.
+  const typed = period === CUSTOM_PERIOD ? rangeBounds(from, to) : null;
+  const rangeProblem = typed && !typed.ok ? typed.problem : null;
+  const ask = useMemo<StatAsk | null>(
+    () => (rangeProblem ? null : { period, ...(period === CUSTOM_PERIOD ? { from, to } : {}), ...(dormitoryId ? { dormitoryId } : {}) }),
+    [rangeProblem, period, from, to, dormitoryId],
+  );
   useEffect(() => {
-    if (!signedIn) return;
-    // An answer for a period that is no longer chosen is dropped.
+    if (!signedIn || !ask) return;
+    // An answer for a period or a dormitory that is no longer chosen is dropped.
     let current = true;
-    fetchStatistics(period)
+    fetchStatistics(ask)
       .then((answer) => { if (current) { setStats(answer); setLoadError(false); } })
       .catch(() => { if (current) setLoadError(true); });
     return () => {
       current = false;
     };
-  }, [signedIn, period]);
+  }, [signedIn, ask]);
 
   if (loading || !user || role !== "admin") return <LoadingScreen label={t("stats.loading")} />;
 
   const choose = (value: string) => {
-    if (!isStatPeriod(value) || value === period) return;
+    if (!isStatChoice(value) || value === period) return;
     setNote(null);
+    setOpened(null);
     setPeriod(value);
+  };
+  /** Another day or another dormitory: the list behind a number belongs to the old numbers and is closed. */
+  const narrow = (change: () => void) => {
+    setNote(null);
+    setOpened(null);
+    change();
   };
 
   const save = async () => {
+    if (!ask) return;
     setNote(null);
     setExporting(true);
     try {
-      await exportStatistics(period, locale);
+      await exportStatistics(ask, locale);
       setNote({ tone: "success", text: t("stats.export.done") });
     } catch (err) {
       setNote({ tone: "error", text: locale === "en" ? errorMessage(err, t("stats.export.error")) : t("stats.export.error") });
@@ -87,31 +122,65 @@ export default function StatisticsScreen() {
     }
   };
 
-  // The numbers on the page are those of the chosen period; while another period loads, the old ones are dimmed.
-  const stale = !!stats && stats.period !== period && !loadError;
+  // The numbers on the page are those that were asked for; while others load, or while the typed days cannot be used, the old ones are dimmed.
+  const stale = !!stats && (!ask || !shows(stats, ask)) && !loadError;
   const time = (minutes: number | null) => fixTimeLabel(minutes, messages);
+  /** Open the list behind a number. Nothing is opened while the numbers are old. */
+  const open = (pick: StatPick, key?: string) => (name: string) => {
+    if (!stale) setOpened({ pick, key, name });
+  };
+  const dormitories = stats?.dormitories ?? [];
+  const periodText = period === CUSTOM_PERIOD && !rangeProblem ? rangeLabel({ from, to }) : periodLabel(period, messages);
+  const dormitoryText = dormitoryId ? dormitories.find((d) => d.key === dormitoryId)?.name ?? "" : t("stats.filter.all");
 
   return (
     <AppShell role="admin" name={user.name || user.email || t("role.badge.admin")} onSignOut={() => signOut().then(() => router.push("/"))}>
       <PageHeader
         title={t("stats.title")}
-        subtitle={t("stats.subtitle", { period: periodLabel(period, messages) })}
+        subtitle={t("stats.subtitle", { period: periodText, dormitory: dormitoryText })}
         action={
           <div className="flex flex-wrap items-end gap-3">
             <div>
               <label htmlFor="stats-period" className="mb-1 block text-xs font-medium text-ink-2">{t("stats.period.label")}</label>
               <select id="stats-period" className={selectInlineCls} value={period} onChange={(e) => choose(e.target.value)}>
-                {STAT_PERIODS.map((value) => <option key={value} value={value}>{periodLabel(value, messages)}</option>)}
+                {STAT_CHOICES.map((value) => <option key={value} value={value}>{periodLabel(value, messages)}</option>)}
+              </select>
+            </div>
+            {period === CUSTOM_PERIOD && (
+              <>
+                <div>
+                  <label htmlFor="stats-from" className="mb-1 block text-xs font-medium text-ink-2">{t("stats.from")}</label>
+                  <input id="stats-from" type="date" className={dayCls} value={from} onChange={(e) => narrow(() => setFrom(e.target.value))} aria-describedby="stats-range-hint" />
+                </div>
+                <div>
+                  <label htmlFor="stats-to" className="mb-1 block text-xs font-medium text-ink-2">{t("stats.to")}</label>
+                  <input id="stats-to" type="date" className={dayCls} value={to} onChange={(e) => narrow(() => setTo(e.target.value))} aria-describedby="stats-range-hint" />
+                </div>
+              </>
+            )}
+            <div>
+              <label htmlFor="stats-dormitory-filter" className="mb-1 block text-xs font-medium text-ink-2">{t("stats.col.dormitory")}</label>
+              <select id="stats-dormitory-filter" className={selectInlineCls} value={dormitoryId} onChange={(e) => narrow(() => setDormitoryId(e.target.value))}>
+                <option value="">{t("stats.filter.all")}</option>
+                {dormitories.map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
               </select>
             </div>
             <button type="button" className={btn.secondary} onClick={save} disabled={exporting || !stats || stale}>
               {exporting && <Spinner />}
               {t(exporting ? "stats.export.busy" : "stats.export")}
             </button>
+            {/* The numbers of one month on a page that prints well (Group E, item 22). */}
+            <Link href="/admin/statistics/summary" className={btn.ghost}>{t("summary.open")}</Link>
           </div>
         }
       />
 
+      {/* The two typed days: what is wrong with them, or how they are counted. */}
+      {period === CUSTOM_PERIOD && (
+        <p id="stats-range-hint" className={cx("mb-4 text-sm", from && to && rangeProblem ? "font-medium text-ink" : "text-ink-2")} role={from && to && rangeProblem ? "alert" : undefined}>
+          {from && to && rangeProblem ? rangeProblem : t("stats.range.hint")}
+        </p>
+      )}
       {note && <div className="mb-5" role="status"><Alert tone={note.tone}>{note.text}</Alert></div>}
       {loadError && <div className="mb-5"><Alert tone="error">{t("stats.loadError")}</Alert></div>}
 
@@ -120,17 +189,31 @@ export default function StatisticsScreen() {
       ) : (
         <div className={cx(stale && "opacity-50")} aria-busy={stale}>
           <dl aria-label={t("stats.figures.label")} className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-            <Figure label={t("stats.card.received")} value={stats.totals.received} />
-            <Figure label={t("stats.card.average")} value={time(stats.totals.averageFixMinutes)} words={stats.totals.averageFixMinutes === null} note={t("stats.card.repairs", { count: stats.totals.repaired })} />
+            <Figure label={t("stats.card.received")} value={<StatNumber count={stats.totals.received} name={t("stats.card.received")} onOpen={open("received")} />} />
+            <Figure
+              label={t("stats.card.average")}
+              value={<StatNumber count={stats.totals.repaired} name={t("stats.chart.repaired")} onOpen={open("repaired")}>{time(stats.totals.averageFixMinutes)}</StatNumber>}
+              words={stats.totals.averageFixMinutes === null}
+              note={t("stats.card.repairs", { count: stats.totals.repaired })}
+            />
             <Figure
               label={t("stats.card.target")}
-              value={percentLabel(stats.totals.withinTargetPercent, messages)}
+              value={<StatNumber count={stats.totals.withinTarget} name={t("stats.card.target")} onOpen={open("within-target")}>{percentLabel(stats.totals.withinTargetPercent, messages)}</StatNumber>}
               words={stats.totals.withinTargetPercent === null}
               note={stats.totals.repaired > 0 ? t("stats.card.target.note", { within: stats.totals.withinTarget, repaired: stats.totals.repaired }) : undefined}
             />
-            <Figure label={t("stats.card.sentBack")} value={stats.totals.sentBack} note={t("stats.card.sentBack.note")} />
-            <Figure label={t("stats.card.rating")} value={ratingLabel(stats.totals.rating, messages)} words={stats.totals.rating === null} note={t("stats.rating.note", { count: stats.totals.ratings })} />
+            <Figure label={t("stats.card.sentBack")} value={<StatNumber count={stats.totals.sentBack} name={t("stats.card.sentBack")} onOpen={open("sent-back")} />} note={t("stats.card.sentBack.note")} />
+            <Figure
+              label={t("stats.card.rating")}
+              value={<StatNumber count={stats.totals.ratings} name={t("stats.card.rating")} onOpen={open("rated")}>{ratingLabel(stats.totals.rating, messages)}</StatNumber>}
+              words={stats.totals.rating === null}
+              note={t("stats.rating.note", { count: stats.totals.ratings })}
+            />
           </dl>
+          <p className="-mt-2 mb-5 text-xs text-muted">{t("stats.behind.hint")}</p>
+
+          {/* The reports behind the number that was opened (Group E, item 18). */}
+          {opened && ask && !stale && <StatReports key={`${opened.pick}:${opened.key ?? ""}`} ask={ask} opened={opened} onClose={() => setOpened(null)} />}
 
           {/* Graphs (FR-STA-08): the numbers of the tables below, as bars. */}
           <Card className="mb-5 p-4 sm:p-5">
@@ -164,7 +247,7 @@ export default function StatisticsScreen() {
                       {stats.byCategory.map((line) => (
                         <tr key={line.category}>
                           <th scope="row" className={cx(td, "text-left font-medium text-ink")}>{valueWord(messages, "category", line.category)}</th>
-                          <td className={num}>{line.reports}</td>
+                          <td className={num}><StatNumber count={line.reports} name={`${t("stats.col.category")}: ${valueWord(messages, "category", line.category)}`} onOpen={open("category", line.category)} /></td>
                           <td className={num}>{line.sharePercent}%</td>
                           <td className={num}>{time(line.averageFixMinutes)}</td>
                         </tr>
@@ -257,9 +340,9 @@ export default function StatisticsScreen() {
                       {stats.byDormitory.map((line, index) => (
                         <tr key={`${line.dormitory ?? "none"}-${index}`}>
                           <th scope="row" className={cx(td, "break-words text-left font-medium text-ink")}>{dormitoryLabel(line.dormitory, messages)}</th>
-                          <td className={num}>{line.reports}</td>
-                          <td className={num}>{line.openNow}</td>
-                          <td className={num}>{line.overdueNow}</td>
+                          <td className={num}><StatNumber count={line.reports} name={`${dormitoryLabel(line.dormitory, messages)}: ${t("stats.col.reports")}`} onOpen={open("dormitory", line.key)} /></td>
+                          <td className={num}><StatNumber count={line.openNow} name={`${dormitoryLabel(line.dormitory, messages)}: ${t("stats.col.openNow")}`} onOpen={open("dormitory-open", line.key)} /></td>
+                          <td className={num}><StatNumber count={line.overdueNow} name={`${dormitoryLabel(line.dormitory, messages)}: ${t("stats.col.overdue")}`} onOpen={open("dormitory-overdue", line.key)} /></td>
                           <td className={num}>{time(line.averageFixMinutes)}</td>
                         </tr>
                       ))}

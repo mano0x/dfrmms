@@ -2503,3 +2503,142 @@ the list of database additions once ("Yes, add them").
   Nothing removes them today.
 - The Lithuanian text of the new parts is a draft by the AI.
 - The threat model was not written again for the three features.
+
+## 2026-12-08 and 2026-12-09: Group E (nice to have)
+
+**What the author asked for:** "Start Group E". Group E of the order of 7
+December has nine items: merging duplicate reports; "Assign to" offers
+only technicians of the right trade; notices as a draft, edited and sent
+as a notification; closing and editing a staff account; statistics for a
+period by date, for one dormitory, with the reports behind a number;
+cleaners in the staff list and all open work to somebody else in one
+click; a photo of the finished repair; an emergency help page without
+signing in; a poster page and a monthly summary to print. The author
+approved the list of database additions once ("Yes, add them").
+
+**What the AI did**
+
+- For each item it wrote a short plan, then the rules as a pure module
+  with unit tests, then the server part, the addresses and the pages.
+- It added to the database through the set-up script only: ten columns
+  in four tables (`dormitories`, `fault_reports`, `office_notices`,
+  `users`), two indexes, and one more allowed value in each of two
+  lists ("merged" as a kind of history line, "duplicate" as a kind of
+  ending). No table was added, and no row or value that existed was
+  changed.
+- It wrote four files of server tests and added tests to two older
+  files, and ran them against the live project with test accounts. Then
+  it ran all server tests in one run, twice (see below), and counted the
+  rows of all 34 tables before and after.
+- It looked at the new pages in a browser, signed in as test accounts,
+  and pressed only "Cancel" on every question.
+- It updated the requirements (thirteen new ones; six older ones changed
+  their state), the module documents, the data inventory, the
+  limitations, the threat model (one row and a note), the decisions
+  (D102 to D110), the manual inside the system, the user guides and the
+  draft of the privacy notice.
+
+**Choices the AI made, and why** (also in `docs/build-plan.md`)
+
+- A trade is a category of fault, so no second list is kept. A
+  technician with no trade repairs everything, so every account that
+  existed works as before.
+- An administrator edits and closes the account of a technician, a
+  warden or a cleaner, never the own account and never another
+  administrator's. The role and the e-mail address cannot be changed. A
+  technician with unfinished jobs, or a cleaner with areas, cannot be
+  closed before the work is given to somebody else.
+- A merge copies nothing from the merged report to the kept one, so
+  nobody reads what they could not read before. Only an administrator
+  merges, and only before work has started.
+- One photo of the finished repair for one report, through the same
+  checked upload as the photo of a fault.
+- A notice that is published never becomes a draft again. "Also send as
+  a notification" sends once.
+- The emergency page and the poster need no sign-in, but **no address
+  under `/api` was opened for people without a session**. The system
+  itself knows only 112; an administrator enters one duty number for
+  each dormitory after a question that says the number becomes public.
+- The poster has no QR code, because the order says not to build one.
+
+**What did not go smoothly**
+
+- Older unit tests failed after the changes, because they described the
+  system as it was before. They were changed on purpose with a dated
+  comment, not weakened.
+- **The first run of all server tests, on 8 December, lost the Internet
+  connection** after about a quarter of an hour: 325 tests passed, 18
+  failed and 448 did not run, and the clean-up of the tests could not
+  finish. It left two made-up warden accounts and 63 lines about test
+  accounts in the security event log. The AI listed them, asked the
+  author, and removed exactly these after the answer "Remove both".
+- **The second run, on 9 December, lost the connection again**, near its
+  end: 605 passed, 2 failed and 184 did not run. One failure is the old
+  one about a report that no test made. The other was a real finding: an
+  older test still expected that a technician is refused when uploading
+  a picture. Since item 20 a technician may upload one, so the test was
+  out of date. It was changed on purpose with a dated comment; the
+  administrator is still refused. The six files that had failed or not
+  run were then run again: 203 of 203 passed. So 790 of the 791 tests
+  passed in the full run or in the later run of their file.
+- The second run also left rows behind, because the clean-up of one
+  file could not finish: a made-up dormitory with one room type, two
+  rooms and four beds, and 94 lines about test accounts in the security
+  event log. The AI checked each row, asked the author, and removed
+  exactly these after the answer "Remove both".
+- Several server tests run the daily job of the system, and the job
+  works on the live data. In the second run it removed one visit code
+  that no test had made; the code had run out more than a day before,
+  so the live job would have removed it the next night. The tests then
+  removed the log line of that job run with their own lines. The AI
+  wrote this down as a limit of the tests and changed nothing.
+- The AI wrote one sentence into the student's guide that it had not
+  checked ("you do not see the other report when it is about a room that
+  is not yours"). It replaced it with what the code does.
+- One older requirement (FR-UX-11, announcements) had a state that the
+  counting script could not read ("Covered in a simple form … not
+  checked against every word"). The AI read the requirement against the
+  code, found each part built by the notices of the office, and wrote
+  that state.
+
+**What was not run or not seen**
+
+- Sending a notice as a notification, and saving a duty number, were
+  never run: both would reach real students or become public.
+- Giving away the areas of a cleaner was not run on the server (there is
+  one test cleaner). Giving away the work of the first test technician
+  was not run, because that account holds a report that no test made.
+- Three hourly limits of Group E were not reached in a server test.
+- Not seen in a browser, because no such data existed and none was
+  made: a merged report, a photo of a finished repair, a closed
+  account, work given to somebody else, a draft in the list, and a duty
+  number on the public pages.
+- The look found one fault: on a phone the monthly summary scrolled
+  sideways by 23 px. The box of its tables now scrolls inside itself.
+- Nothing was printed on paper.
+
+**What the author has to check**
+
+- Try the nine features by hand with the test accounts (the report on
+  Group E gives at most five clicks for each).
+- Enter the real duty numbers, or say in the thesis that the emergency
+  page shows only 112.
+- Decide how long the photo of a finished repair is kept. Nothing
+  removes it today.
+- The Lithuanian text of the new parts is a draft by the AI.
+- The threat model was not written again for the nine features, except
+  for the row about closing an account.
+
+**Two changes on 9 December that are not items of Group E**
+
+- The author looked at the button "Check for new messages" and asked
+  for such buttons to be darker, "so the user can see that". The AI
+  changed the two outline styles that all pages share: a dark grey
+  border, black words and a white fill. It counted the places that use
+  them (108 and 79) and found none that sets a colour of its own, added
+  checks to an existing unit test, and looked at two pages in a browser.
+  The contrast figures in `docs/buttons.md` are worked out from the two
+  colour values, not measured with a tool.
+- After the state of FR-UX-11 was rewritten, a unit test failed: it had
+  allowed exactly that one requirement to have a state of its own. The
+  test now allows none. This makes the test stricter, not weaker.

@@ -44,9 +44,11 @@ describe("the table of requirements and their tests", () => {
     const ids = requirements.numbered.map((row: { id: string }) => row.id);
     expect(ids.filter((id: string, i: number) => ids.indexOf(id) !== i)).toEqual([]);
     expect(ids.length).toBeGreaterThan(250);
-    // One row is worded in its own way (an early requirement that a later module covers); every other state is one of five words.
+    // Changed on purpose on 2026-12-09: until then one row, FR-UX-11, was worded in its own way ("Covered in a simple
+    // form …") and this test allowed exactly that row. The row was read against the code and now begins with "Built",
+    // so every state is one of the five words and no row may be "Other".
     const other = requirements.numbered.filter((row: { state: string }) => row.state === "Other").map((row: { id: string }) => row.id);
-    expect(other).toEqual(["FR-UX-11"]);
+    expect(other).toEqual([]);
   });
 
   it("NFR-06: every test is counted once: with an identifier, or in the list of tests without one", () => {

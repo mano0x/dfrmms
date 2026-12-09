@@ -24,12 +24,25 @@ They are in `components/ui.tsx`, in `btn`.
 | Style | Used for | Look |
 |---|---|---|
 | `btn.primary` | The main action of a page or of a question | Filled black |
-| `btn.secondary` | Any other action | White, grey border, light shadow |
-| `btn.ghost` | A quiet action: "Cancel", the cross that closes a box, "Remove" | Thin grey border, no shadow |
+| `btn.secondary` | Any other action | White, dark grey border, black words, light shadow |
+| `btn.ghost` | A quiet action: "Cancel", the cross that closes a box, "Remove" | White, thin dark grey border, black words, no shadow |
 | `btn.open` | A title in a list or table that opens its details on the same page | White, darker border, left-aligned, may wrap |
 
 Before 2026-12-07 the quiet style had no border, and some actions were
 underlined words.
+
+**Changed on 2026-12-09.** The owner looked at the button "Check for new
+messages" and asked for such buttons to be darker, "so the user can see
+that". Until then `btn.secondary` and `btn.ghost` had the light grey
+border of a dividing line (`#e5e5e5`) and dark grey words. Now both have
+the dark grey border of small print (`#6b6b6b`), black words and a white
+fill, and the border turns black under the pointer. The dark grey on
+white has a contrast of about 5 to 1 (worked out from the two values, not
+measured with a tool); the light grey had about 1.3 to 1. Nothing else of
+a button changed: the size, the shape and the black main button are as
+they were. The 108 places that use `btn.secondary` and the 79 that use
+`btn.ghost` were counted in the code; none of them sets a colour of its
+own. A unit test checks the two styles (`tests/unit/buttons.test.ts`).
 
 ## 3. What was changed on 2026-12-07
 

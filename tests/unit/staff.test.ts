@@ -35,10 +35,12 @@ const others: Actor[] = [
 ];
 
 describe("who is staff, and who sees the list", () => {
-  it("FR-STF-01: the list holds technicians and wardens; only an administrator sees it", () => {
-    expect([...STAFF_ROLES]).toEqual(["technician", "warden"]);
-    for (const role of ["technician", "warden"]) expect(isStaffRole(role), role).toBe(true);
-    for (const role of ["student", "admin", "cleaner", "", null, undefined, 5]) expect(isStaffRole(role), String(role)).toBe(false);
+  // Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, item 19): the list now also holds the cleaners.
+  // Before, the list was ["technician", "warden"] and a cleaner was not staff here.
+  it("FR-STF-01: the list holds technicians, wardens and cleaners; only an administrator sees it", () => {
+    expect([...STAFF_ROLES]).toEqual(["technician", "warden", "cleaner"]);
+    for (const role of ["technician", "warden", "cleaner"]) expect(isStaffRole(role), role).toBe(true);
+    for (const role of ["student", "admin", "", null, undefined, 5]) expect(isStaffRole(role), String(role)).toBe(false);
     expect(canManageStaff(admin)).toBe(true);
     for (const other of others) expect(canManageStaff(other), other.role).toBe(false);
     // The server decides before anything is read, and asks the database for the two roles only.
@@ -50,18 +52,19 @@ describe("who is staff, and who sees the list", () => {
     // The page itself is guarded on the server, and only the administrator has the tab.
     expect(pageGuard).toContain("await requirePage(\"/admin/staff\")");
     expect(mayOpen("admin", "/admin/staff")).toBe(true);
-    for (const role of ["student", "technician", "warden"] as const) expect(mayOpen(role, "/admin/staff"), role).toBe(false);
+    for (const role of ["student", "technician", "warden", "cleaner"] as const) expect(mayOpen(role, "/admin/staff"), role).toBe(false);
     expect(tabsFor("admin").flatMap((group) => group.tabs).map((tab) => tab.href)).toContain("/admin/staff");
   });
-  it("FR-STF-01: technicians come first, then wardens, by name within a role; the numbers under the title are counted from the list", () => {
+  // Changed on purpose on 2026-12-08 (Group E): the numbers under the title also count the cleaners and the closed accounts.
+  it("FR-STF-01: technicians come first, then wardens, then cleaners, by name within a role; the numbers under the title are counted from the list", () => {
     const people = [
       { name: "Vida", role: "warden" as const, onLeaveAt: null }, { name: "Tomas", role: "technician" as const, onLeaveAt: "2026-12-01T08:00:00.000Z" },
       { name: "Rasa", role: "technician" as const, onLeaveAt: null }, { name: "Jurga", role: "warden" as const, onLeaveAt: null },
     ];
     expect(sortStaff(people).map((p) => p.name)).toEqual(["Rasa", "Tomas", "Jurga", "Vida"]);
-    expect(staffSummary(people)).toEqual({ total: 4, technicians: 2, wardens: 2, onLeave: 1 });
-    expect(staffSummary([])).toEqual({ total: 0, technicians: 0, wardens: 0, onLeave: 0 });
-    expect(page).toContain("t(\"staff.summary\", { total: summary.total, technicians: summary.technicians, wardens: summary.wardens })");
+    expect(staffSummary(people)).toEqual({ total: 4, technicians: 2, wardens: 2, cleaners: 0, onLeave: 1, closed: 0 });
+    expect(staffSummary([])).toEqual({ total: 0, technicians: 0, wardens: 0, cleaners: 0, onLeave: 0, closed: 0 });
+    expect(page).toContain("t(\"staff.summary\", { total: summary.total, technicians: summary.technicians, wardens: summary.wardens, cleaners: summary.cleaners })");
   });
   it("FR-STF-01: a person is shown with their role and work, what they cover and their e-mail, and nothing more about them", () => {
     const person = between(server, "const person: StaffPerson = {", "};");
@@ -69,7 +72,8 @@ describe("who is staff, and who sees the list", () => {
     // No telephone number, no stored secret, no label of the account.
     expect(server).not.toMatch(/phoneEnc|emergencyEnc|password|labels:/);
     // A technician covers every dormitory; a warden the one they run, read from the server's own record.
-    expect(page).toContain("p.role === \"technician\" ? t(\"staff.covers.all\") : p.dormitoryName ?? t(\"staff.covers.none\")");
+    // (Since 2026-12-08 a cleaner has words of their own here: the areas given to them.)
+    expect(page).toContain("p.role === \"technician\" ? t(\"staff.covers.all\") : p.role === \"cleaner\" ? t(\"staff.covers.cleaner\") : p.dormitoryName ?? t(\"staff.covers.none\")");
     expect(person).toContain("dormitoryName: wardenDormitoryId ? dormitories.get(wardenDormitoryId) ?? null : null,");
     // The columns of the prototype that this version has.
     for (const key of ["staff.col.name", "staff.col.role", "staff.col.covers", "staff.col.tasks", "staff.col.availability"]) expect(page, key).toContain(`t("${key}")`);
@@ -100,7 +104,8 @@ describe("open tasks", () => {
     expect(STAFF_JOBS_SHOWN).toBe(5);
     const list = between(server, "export async function listStaff", "\n}\n");
     expect(list).toContain("const tasks = reports.filter((report) => isOpenTaskOf({ id: row.$id, role, wardenDormitoryId }, report)).sort(byUrgency);");
-    expect(list).toContain("openTasks: tasks.length,");
+    // Changed on purpose on 2026-12-08 (Group E, item 19): a cleaner's number is their cleaning areas; everybody else's is counted as before.
+    expect(list).toContain("openTasks: role === \"cleaner\" ? (areas.get(row.$id) ?? []).length : tasks.length,");
     expect(list).toContain("jobs: tasks.slice(0, STAFF_JOBS_SHOWN).map(toJob),");
     const job = between(server, "const toJob = (report: ReportDTO): StaffJob => ({", "});");
     expect(job).not.toMatch(/student|description|photo/i);
@@ -125,8 +130,14 @@ describe("on leave", () => {
     const set = between(server, "export async function setLeave", "\n}\n");
     expect(set.indexOf("requireAdmin(actor);")).toBeLessThan(set.indexOf("leaveInputSchema.safeParse(body)"));
     // The role is the label on the sign-in account, and must agree with the profile row; anybody else is "not found".
-    expect(set).toContain("const role = account ? roleFromLabels(account.labels) : null;");
-    expect(set).toContain("if (!row || !account || !isStaffRole(role) || row.role !== role) throw new HttpError(404, NOT_FOUND);");
+    // Changed on purpose on 2026-12-08 (Group E): the same two lines now stand in one function that every change of a
+    // staff account uses, and a cleaner, who is staff since then but has no leave, is still "not found" here.
+    const target = between(server, "async function staffTarget", "\n}\n");
+    expect(target).toContain("const role = account ? roleFromLabels(account.labels) : null;");
+    expect(target).toContain("if (!row || !account || !isStaffRole(role) || row.role !== role) throw new HttpError(404, NOT_FOUND);");
+    expect(set).toContain("const { row, role } = await staffTarget(staffId);");
+    expect(set).toContain("if (!canHaveLeave(role)) throw new HttpError(404, NOT_FOUND);");
+    expect(set.indexOf("await staffTarget(staffId)")).toBeLessThan(set.indexOf("updateRow("));
     // The same state again changes nothing and writes nothing.
     expect(set).toContain("if (!!current === onLeave) return { onLeaveAt: current };");
     const saved = between(set, "await inTransaction(async (transactionId) => {", "\n  });");
@@ -137,7 +148,9 @@ describe("on leave", () => {
     expect(set.match(/updateRow\(/g)).toHaveLength(1);
     expect(set).not.toMatch(/body\)?\.(role|id|staffId|userId)\b/);
     expect(routes.one).toContain("const guard = await requireCaller(request, [\"admin\"]);");
-    expect(routes.one).toContain("if (body.action !== \"leave\") throw new HttpError(400, \"Unknown action.\");");
+    // Changed on purpose on 2026-12-08 (Group E): the route knows three more actions; anything else is still refused.
+    expect(routes.one).toContain("if (action === \"leave\") return ok(await setLeave(guard.caller, id, body, request));");
+    expect(routes.one).toContain("throw new HttpError(400, \"Unknown action.\");");
     expect(routes.one).not.toMatch(/export async function (GET|POST|PUT|DELETE)/);
   });
   it("FR-STF-03: the person is told, without the name of an administrator; the log says what changed", () => {
@@ -182,17 +195,24 @@ describe("on leave", () => {
     expect(assign.indexOf("if (technicianId !== null && technicianId !== \"\") {")).toBeLessThan(assign.indexOf("assignOnLeaveProblem(profile"));
   });
   it("FR-STF-04: \"Assign to\" shows a technician on leave and does not let the administrator choose them", () => {
-    expect(queue).toContain("map((u) => ({ id: u.id, name: u.name, onLeave: !!u.onLeaveAt }))");
+    // (Since 2026-12-08 the same line also carries the trades and whether the account is closed: FR-STF-06.)
+    expect(queue).toContain("map((u) => ({ id: u.id, name: u.name, onLeave: !!u.onLeaveAt, trades: u.trades ?? [], closed: !!u.closedAt }))");
     expect(panel).toContain("if (tech.onLeave) return <option key={tech.id} value={tech.id} disabled={tech.id !== report.assignedToId}>{t(\"queue.assign.onLeave\", { name: tech.name })}</option>;");
     expect(en["queue.assign.onLeave"]).toBe("{name} · on leave");
   });
   it("FR-STF-03: marking somebody first asks on the page, and says what it means before \"yes\"", () => {
     // The button only opens the question.
-    expect(page).toContain("onClick={() => { setAsking(true); setNote(null); }}>");
-    const question = between(page, "<div role=\"alertdialog\" aria-labelledby={`${titleId}-confirm`}", "</div>\n          </div>");
-    expect(question).toContain("t(onLeave ? \"staff.unleave.confirm\" : \"staff.leave.confirm\", { name: p.name })");
-    expect(question).toContain("onClick={() => changeLeave(p, !onLeave)}");
+    // Changed on purpose on 2026-12-08 (Group E): the page has four questions now, and all use the shared question
+    // box (components/ConfirmAsk.tsx). What is asked, and that nothing is sent before "yes", is as before.
+    expect(page).toContain("onClick={() => ask(p, \"leave\")}>{t(onLeave ? \"staff.leave.unmark\" : \"staff.leave.mark\")}</button>");
+    const question = between(page, "{asking === \"leave\" && (", "\n        )}");
+    expect(question).toContain("<ConfirmAsk");
+    expect(question).toContain("question={t(onLeave ? \"staff.unleave.confirm\" : \"staff.leave.confirm\", { name: p.name })}");
+    expect(question).toContain("onYes={() => run(async () => { await setStaffLeave(p.id, !onLeave);");
+    expect(question).toContain("onNo={() => setAsking(null)}");
     expect(page.match(/setStaffLeave\(/g)).toHaveLength(1);
+    const ask = between(page, "const ask = (p: StaffPerson", "\n  };");
+    expect(ask).not.toMatch(/setStaffLeave|editStaff|setStaffClosed|reassignStaffWork/);
     expect(en["staff.leave.confirm.note"]).toContain("No new report can be assigned to them.");
     expect(en["staff.leave.confirm.note"]).toContain("They are told.");
     // The band of the prototype, for a person on leave, with the way to the reports queue.
@@ -203,12 +223,13 @@ describe("on leave", () => {
 });
 
 describe("the page, the words and the database", () => {
-  const own = (Object.keys(en) as MessageKey[]).filter((key) => key.startsWith("staff.") || key === "queue.assign.onLeave");
+  const own = (Object.keys(en) as MessageKey[]).filter((key) => key.startsWith("staff.") || ["queue.assign.onLeave", "queue.assign.trade.hint", "queue.assign.closedAccount"].includes(key));
 
   it("FR-STF-05: every word of the page is in English and in the Lithuanian draft, and is used", () => {
     expect(page).toContain("useWords()");
     expect(page).not.toMatch(/>\s*[A-Z][a-z]+ [a-z]+[^<{]*</);
-    expect(own.length).toBe(43);
+    // 43 before Group E of the order of 2026-12-07; 50 more came with editing, closing, trades, cleaners and giving work away.
+    expect(own.length).toBe(93);
     const all = `${page}\n${panel}`;
     for (const key of own) {
       expect(lt[key], key).toBeTruthy();

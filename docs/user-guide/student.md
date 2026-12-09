@@ -22,6 +22,8 @@ follows the repair, and says at the end whether it worked.
 - Let the technician in with a one-time visit code, or allow the technician
   to enter when the student is not there.
 - Say whether a repair worked, rate it, or send it back to the technician.
+- See the photo of the finished repair when the technician added one.
+- Open the page "Emergency help" without signing in.
 - See the own profile, the people in the same room by name, and the own
   rent as the office recorded it.
 - Change the own telephone number, emergency contact and password.
@@ -83,6 +85,7 @@ The server refuses each of these, whatever a page shows.
 2. "Notifications" lists what happened to your reports and what the office wrote to you. The dormitory office opens it with the bell at the top.
 3. The "?" at the top opens "Help": common questions for your role. "Sign out" ends your visit. Use it on a shared computer.
 4. "My profile" shows your account: your name, your role and where to change your password. The dormitory office finds it in the "More" menu.
+5. "Emergency help", at the foot of the first page and in "Help", opens without signing in. It says which number to call in an emergency and shows the duty numbers of the dormitories that the office has entered.
 
 ## 4. Your tasks, step by step
 
@@ -103,6 +106,8 @@ The server refuses each of these, whatever a page shows.
 3. Under "Messages" you write to the dormitory office about this report. A message cannot be changed after it is sent.
 4. "History" lists every change with its time.
 5. If the promised time has passed and nobody has answered, the report shows "Ask again". It tells the dormitory office and the warden, and your report comes first in their list. You can press it once a day for one report.
+6. If the dormitory office merged your report into another report about the same fault, yours is closed as a duplicate. You are told at once, and again when the other report is repaired.
+7. "Photo of the finished repair": the technician can add one picture of the repaired place. You are told, and you see it in your report.
 
 ### When the technician comes
 
@@ -170,6 +175,7 @@ Nobody has run this checklist by hand yet.
 | 26 | Open "My profile" and press "Open incidents". | The page "Incidents" with "The warden has recorded no incident about you.", or the incidents that name you, each with "Reply to the warden". No name of another student is on the page. | FR-WAR-16 | nothing | |
 | 27 | Type `/warden/guests` at the end of the address and press Enter. | Once more you are back on "Fault reports". A student does not open the warden's pages. | FR-RO-04, FR-WAR-11 | log | |
 | 28 | Press "Sign out". Then type `/student` at the end of the address. | The first page with the sign-in box, both times. | FR-RO-04, SEC-04 | nothing | |
+| 29 | On the first page, without signing in, press "Emergency help" at the foot of the page. | "Emergency? Call 112" and "Duty numbers of the dormitories". Until the office has entered a number: "No duty number is entered yet. In an emergency call 112." | FR-UX-03 | nothing | |
 
 ## 6. Known limits
 
@@ -187,7 +193,13 @@ Nobody has run this checklist by hand yet.
   promised times were chosen by the developer; no dormitory confirmed
   them.
 - Guests, key fees and incidents were built on 8 December 2026 and are
-  on the working branch, not on the public address.
+  on the working branch, not on the public address. So are the photo of
+  the finished repair, merged reports and the page "Emergency help".
+- A report the office merged into another one is closed as a duplicate.
+  You are told when the other report is repaired. Only the office can
+  open your report again.
+- No duty number is entered. Until the office enters one, the page
+  "Emergency help" shows only the emergency number.
 - A dormitory without a warden account cannot answer a guest. Today
   only Dormitory A has a warden, and it is a test account.
 - No visiting hours and no largest number of overnight stays are checked.

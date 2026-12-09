@@ -6,29 +6,46 @@ import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
 import { dateLocaleOf } from "@/lib/locale";
 import type { MessageKey } from "@/lib/messages/en";
-import { NOTICE_MESSAGE_MAX, NOTICE_MESSAGE_MIN, NOTICE_REASON_MAX, NOTICE_REASON_MIN, NOTICE_TITLE_MAX, NOTICE_TITLE_MIN, NOTICE_TYPES, noticeTimes, type NoticeType } from "@/lib/office-notices";
-import { fetchOfficeNotices, publishOfficeNotice, removeOfficeNotice, type OfficeNotice } from "@/lib/office-notices-client";
+import {
+  NOTICE_MESSAGE_MAX, NOTICE_MESSAGE_MIN, NOTICE_REASON_MAX, NOTICE_REASON_MIN, NOTICE_TITLE_MAX, NOTICE_TITLE_MIN, NOTICE_TYPES, editedTimes, noticeTimes, notifyProblem, startStillToCome, type NoticeType,
+} from "@/lib/office-notices";
+import { editOfficeNotice, fetchOfficeNotices, publishOfficeNotice, removeOfficeNotice, type OfficeNotice } from "@/lib/office-notices-client";
 import { momentLabel } from "@/lib/queue-words";
 import { errorMessage } from "@/lib/reports";
 import { fetchAccommodation } from "@/lib/rooms";
+import { clockParts } from "@/lib/visit-time";
+import { DutyNumbersEditor } from "@/components/DutyNumbers";
 import { OfficeTimesEditor } from "@/components/OfficeTimes";
 import { Alert, AppShell, Card, Field, LoadingScreen, PageHeader, Spinner, btn, cx, inputCls, selectCls } from "@/components/ui";
 
 type Note = { tone: "success" | "error"; text: string } | null;
-const EMPTY = { title: "", type: "planned-work" as NoticeType, dormitoryId: "", startsAt: "", endsAt: "", message: "" };
+const EMPTY = { title: "", type: "planned-work" as NoticeType, dormitoryId: "", startsAt: "", endsAt: "", message: "", notify: false };
+/** What the form can be asked to do: publish, save as a draft, or save the changes to a published notice. */
+type Kind = "publish" | "draft" | "save";
+const QUESTION: Record<Kind, { ask: MessageKey; note: MessageKey; yes: MessageKey }> = {
+  publish: { ask: "notices.publish.confirm", note: "notices.publish.confirm.note", yes: "notices.publish.yes" },
+  draft: { ask: "notices.draft.confirm", note: "notices.draft.confirm.note", yes: "notices.draft.yes" },
+  save: { ask: "notices.save.confirm", note: "notices.save.confirm.note", yes: "notices.save.yes" },
+};
+/** A stored moment as the field for a day and a time wants it, on the dormitory's clock. */
+const typed = (iso: string | null): string => {
+  if (!iso) return "";
+  const { date, time } = clockParts(new Date(iso));
+  return `${date}T${time}`;
+};
 
 /**
  * The administrator's Notices page (fast mode, section 5), laid out after
  * the owner's prototype (docs/prototype/admin, "phase7-notices"): the form
- * "New notice" on the left, the published notices on the right.
+ * on the left, the notices and the drafts on the right.
  *
- * The simple version: a title, a type, who sees it, a start, an end and a
- * message. While a notice is active, the students it is for see it as a
- * banner on their fault report page. Publishing and removing first ask;
- * the server checks the role and every value again
- * (lib/server/office-notices.ts). A notice is never changed: to correct
- * one, it is removed and a new one is published. What the prototype shows
- * beyond this is listed in docs/later.md.
+ * A notice has a title, a type, who sees it, a start, an end and a message.
+ * While it is active, the students it is for see it as a banner on their
+ * fault report page. Since Group E of the order of 2026-12-07 (item 16) a
+ * notice can be saved as a draft, which no student sees; it can be edited
+ * with the same form; and it can be sent once as a notification to the
+ * students it is for. Publishing, saving and removing first ask; the server
+ * checks the role and every value again (lib/server/office-notices.ts).
  */
 export default function NoticesScreen() {
   const { user, role, loading, signOut } = useAuth();
@@ -39,7 +56,8 @@ export default function NoticesScreen() {
   const [dormitories, setDormitories] = useState<{ id: string; name: string }[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [form, setForm] = useState(EMPTY);
-  const [asking, setAsking] = useState(false);
+  const [editing, setEditing] = useState<OfficeNotice | null>(null);
+  const [asking, setAsking] = useState<Kind | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,26 +79,59 @@ export default function NoticesScreen() {
 
   const set = <K extends keyof typeof EMPTY>(key: K, value: (typeof EMPTY)[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
-    setAsking(false);
+    setAsking(null);
   };
-  // The same checks as the server, so that "Publish notice" is offered only for a notice the server will take.
-  const timed = noticeTimes(form);
+  const editingDraft = editing?.state === "draft";
+  /** What the main button does: a published notice is saved, everything else is published. */
+  const mainKind: Kind = editing && !editingDraft ? "save" : "publish";
+  // The same checks as the server, so that a button is offered only for a notice the server will take.
+  const timed = editing ? editedTimes(form, { startsAt: editing.startsAt, draft: editingDraft }) : noticeTimes(form);
   const ready = form.title.trim().length >= NOTICE_TITLE_MIN && form.message.trim().length >= NOTICE_MESSAGE_MIN && timed.ok;
-  const who = form.dormitoryId ? dormitories.find((d) => d.id === form.dormitoryId)?.name ?? "" : t("notices.who.all");
+  // "Also send it as a notification" is offered once, and only for a notice that is shown or still to come.
+  const canNotify = timed.ok && !notifyProblem({ startsAt: timed.times.startsAt.toISOString(), endsAt: timed.times.endsAt?.toISOString() ?? null, removedAt: null, draft: false, notifiedAt: editing?.notifiedAt ?? null });
+  const who = form.dormitoryId ? dormitories.find((d) => d.id === form.dormitoryId)?.name ?? editing?.dormitoryName ?? "" : t("notices.who.all");
 
-  const publish = async () => {
+  const startEdit = (n: OfficeNotice) => {
+    // A draft has not started: a start that has passed is left empty, which means "now" when it is published.
+    const keepStart = n.state !== "draft" || startStillToCome(n.startsAt);
+    setEditing(n);
+    setForm({ title: n.title, type: n.type, dormitoryId: n.dormitoryId ?? "", startsAt: keepStart ? typed(n.startsAt) : "", endsAt: typed(n.endsAt), message: n.message, notify: false });
+    setAsking(null);
+    setRemoving(null);
+    setNote(null);
+    document.getElementById("notice-title")?.focus();
+  };
+  const stopEdit = () => {
+    setEditing(null);
+    setForm(EMPTY);
+    setAsking(null);
+  };
+  /** Publish, save as a draft, or save the changes. Sent only from "yes". */
+  const send = async (kind: Kind) => {
     setBusy(true);
     setNote(null);
     try {
-      await publishOfficeNotice({ ...form, dormitoryId: form.dormitoryId || null });
+      const draft = kind === "draft";
+      const input = { ...form, dormitoryId: form.dormitoryId || null, draft, notify: !draft && canNotify && form.notify };
+      let done: MessageKey | null = draft ? "notices.done.draft" : "notices.done.published";
+      let told: number | null;
+      if (editing) {
+        const result = await editOfficeNotice(editing.id, input);
+        told = result.told;
+        done = result.published ? "notices.done.published" : result.changed.length === 0 ? null : draft ? "notices.done.draft" : "notices.done.saved";
+      } else {
+        told = (await publishOfficeNotice(input)).told;
+      }
       await load();
       setForm(EMPTY);
-      setNote({ tone: "success", text: t("notices.done.published") });
+      setEditing(null);
+      const said = [done ? t(done) : null, told !== null ? t("notices.done.told", { count: told }) : null].filter(Boolean).join(" ");
+      setNote({ tone: "success", text: said || t("notices.done.nothing") });
     } catch (err) {
       setNote({ tone: "error", text: errorMessage(err) });
     } finally {
       setBusy(false);
-      setAsking(false);
+      setAsking(null);
     }
   };
   const remove = async (id: string) => {
@@ -89,6 +140,7 @@ export default function NoticesScreen() {
     try {
       await removeOfficeNotice(id, reason);
       await load();
+      if (editing?.id === id) stopEdit();
       setNote({ tone: "success", text: t("notices.done.removed") });
       setRemoving(null);
       setReason("");
@@ -98,9 +150,11 @@ export default function NoticesScreen() {
       setBusy(false);
     }
   };
-  /** When a notice is shown: "Since ...", "From ...", or a range. */
+  /** When a notice is shown: "Since ...", "From ...", or a range. A draft is shown to nobody. */
   const when = (n: OfficeNotice) =>
-    n.endsAt ? t("notices.when.range", { from: momentLabel(n.startsAt, dates), to: momentLabel(n.endsAt, dates) }) : t(n.state === "scheduled" ? "notices.when.from" : "notices.when.since", { date: momentLabel(n.startsAt, dates) });
+    n.state === "draft" ? t("notices.when.draft")
+      : n.endsAt ? t("notices.when.range", { from: momentLabel(n.startsAt, dates), to: momentLabel(n.endsAt, dates) })
+        : t(n.state === "scheduled" ? "notices.when.from" : "notices.when.since", { date: momentLabel(n.startsAt, dates) });
 
   return (
     <AppShell role="admin" name={user.name || user.email || t("role.badge.admin")} onSignOut={() => signOut().then(() => router.push("/"))}>
@@ -110,12 +164,12 @@ export default function NoticesScreen() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
         <Card className="p-5">
-          <h2 className="text-base font-semibold text-ink">{t("notices.new")}</h2>
+          <h2 className="text-base font-semibold text-ink">{t(editing ? "notices.edit.title" : "notices.new")}</h2>
           <form
             className="mt-4 grid gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              if (ready && !busy) setAsking(true);
+              if (ready && !busy) setAsking(mainKind);
             }}
           >
             <Field label={t("notices.field.title")} required htmlFor="notice-title" hint={t("notices.field.title.hint")}>
@@ -131,6 +185,8 @@ export default function NoticesScreen() {
                 <select id="notice-who" value={form.dormitoryId} onChange={(e) => set("dormitoryId", e.target.value)} className={selectCls}>
                   <option value="">{t("notices.who.all")}</option>
                   {dormitories.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  {/* The dormitory of the notice being edited stays in the list even when it is no longer active. */}
+                  {editing?.dormitoryId && !dormitories.some((d) => d.id === editing.dormitoryId) && <option value={editing.dormitoryId}>{editing.dormitoryName ?? "—"}</option>}
                 </select>
               </Field>
             </div>
@@ -148,16 +204,31 @@ export default function NoticesScreen() {
               <textarea id="notice-message" value={form.message} onChange={(e) => set("message", e.target.value)} rows={4} maxLength={NOTICE_MESSAGE_MAX} className={cx(inputCls, "resize-y")} />
             </Field>
             <p className="rounded-lg border border-line-strong bg-surface-2 px-3.5 py-2.5 text-sm text-ink-2">{t("notices.banner.note")}</p>
+            {canNotify && (
+              <div>
+                <label htmlFor="notice-notify" className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-ink">
+                  <input id="notice-notify" type="checkbox" checked={form.notify} onChange={(e) => set("notify", e.target.checked)} className="h-4 w-4 accent-black" aria-describedby="notice-notify-hint" />
+                  {t("notices.notify")}
+                </label>
+                <p id="notice-notify-hint" className="text-xs text-ink-2">{t("notices.notify.hint")}</p>
+              </div>
+            )}
 
             {!asking ? (
-              <button type="submit" className={btn.primary} disabled={busy || !ready}>{t("notices.publish")}</button>
+              <div className="flex flex-wrap gap-2">
+                <button type="submit" className={btn.primary} disabled={busy || !ready}>{t(mainKind === "save" ? "notices.save" : "notices.publish")}</button>
+                {/* A notice students have seen does not become a draft again: only a new notice or a draft is saved as one. */}
+                {mainKind === "publish" && <button type="button" className={btn.secondary} disabled={busy || !ready} onClick={() => setAsking("draft")}>{t("notices.draft.save")}</button>}
+                {editing && <button type="button" className={btn.ghost} disabled={busy} onClick={stopEdit}>{t("notices.edit.stop")}</button>}
+              </div>
             ) : (
               <div role="alertdialog" aria-labelledby="notice-confirm" className="rounded-lg border-2 border-ink p-3">
-                <p id="notice-confirm" className="text-sm font-semibold text-ink">{t("notices.publish.confirm", { who })}</p>
-                <p className="mt-1 text-xs text-ink-2">{t("notices.publish.confirm.note")}</p>
+                <p id="notice-confirm" className="text-sm font-semibold text-ink">{t(QUESTION[asking].ask, { who })}</p>
+                <p className="mt-1 text-xs text-ink-2">{t(QUESTION[asking].note)}</p>
+                {asking !== "draft" && canNotify && form.notify && <p className="mt-1 text-xs font-semibold text-ink">{t("notices.notify.confirm.note")}</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" autoFocus className={btn.primary} disabled={busy} onClick={publish}>{busy ? <Spinner /> : t("notices.publish.yes")}</button>
-                  <button type="button" className={btn.ghost} disabled={busy} onClick={() => setAsking(false)}>{t("queue.confirm.cancel")}</button>
+                  <button type="button" autoFocus className={btn.primary} disabled={busy} onClick={() => send(asking)}>{busy ? <Spinner /> : t(QUESTION[asking].yes)}</button>
+                  <button type="button" className={btn.ghost} disabled={busy} onClick={() => setAsking(null)}>{t("queue.confirm.cancel")}</button>
                 </div>
               </div>
             )}
@@ -178,7 +249,7 @@ export default function NoticesScreen() {
             <ul className="space-y-3">
               {(notices ?? []).map((n) => (
                 <li key={n.id}>
-                  <Card className={cx("p-4 sm:p-5", n.state === "active" && n.type === "urgent" && "border-2 border-ink")}>
+                  <Card className={cx("p-4 sm:p-5", n.state === "active" && n.type === "urgent" && "border-2 border-ink", n.state === "draft" && "border-dashed")}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
                         <span className="rounded-full border border-ink px-2.5 py-0.5 text-xs font-semibold text-ink">{t(`notices.type.${n.type}`)}</span>
@@ -188,10 +259,18 @@ export default function NoticesScreen() {
                     </div>
                     <h3 className="mt-2 break-words text-base font-semibold text-ink">{n.title}</h3>
                     <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-2">{n.message}</p>
+                    {(n.editedAt || n.notifiedAt) && (
+                      <p className="mt-2 text-xs text-ink-2">
+                        {[n.editedAt ? t("notices.edited", { date: momentLabel(n.editedAt, dates) }) : null, n.notifiedAt ? t("notices.notified", { date: momentLabel(n.notifiedAt, dates) }) : null].filter(Boolean).join(" · ")}
+                      </p>
+                    )}
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-2">
                       <p>{when(n)}{n.authorName && <span className="text-muted"> · {t("notices.by", { name: n.authorName })}</span>}</p>
                       {removing !== n.id && (
-                        <button type="button" className={btn.ghost} disabled={busy} onClick={() => { setRemoving(n.id); setReason(""); setNote(null); }}>{t("notices.remove")}</button>
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" className={btn.ghost} disabled={busy} aria-pressed={editing?.id === n.id} onClick={() => startEdit(n)}>{t("notices.edit")}</button>
+                          <button type="button" className={btn.ghost} disabled={busy} onClick={() => { setRemoving(n.id); setReason(""); setNote(null); }}>{t("notices.remove")}</button>
+                        </div>
                       )}
                     </div>
                     {/* Removing asks for a reason and for "yes". Nothing is sent before it. */}
@@ -223,6 +302,9 @@ export default function NoticesScreen() {
 
       {/* When somebody is in the office of each dormitory (Group C of the order of 2026-12-07, item 7). */}
       <OfficeTimesEditor />
+
+      {/* The duty number of each dormitory, for the public page "Emergency help" (Group E, item 21). */}
+      <DutyNumbersEditor />
     </AppShell>
   );
 }

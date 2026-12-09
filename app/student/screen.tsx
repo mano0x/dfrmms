@@ -9,6 +9,7 @@ import { CATEGORY_VALUES, CLASSIFICATION_VALUES, STATUS_VALUES, type Status } fr
 import { useReportList } from "@/lib/useReportList";
 import { createReport, editReport, errorMessage, fetchJoinedReports, photoUrl, uploadPhoto, type Report, type SharedReport } from "@/lib/reports";
 import { Timeline } from "@/components/Timeline";
+import { RepairPhotoView } from "@/components/RepairPhoto";
 import { RepairAnswer } from "@/components/RepairAnswer";
 import { AskAgain } from "@/components/AskAgain";
 import { EntryChoice, VisitCode } from "@/components/VisitCode";
@@ -673,6 +674,9 @@ export default function StudentDashboard() {
                       />
                     </div>
                   )}
+
+                  {/* The technician's photo of the finished repair, when there is one (lib/completion-photo.ts). */}
+                  <RepairPhotoView report={selectedReport} className="mt-6" />
 
                   <p className="mt-6 text-xs text-muted">{t("mine.reportId")}: <span className="break-all font-mono">{selectedReport.id}</span></p>
                 </>

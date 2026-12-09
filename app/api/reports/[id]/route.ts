@@ -1,7 +1,7 @@
 import { HttpError, handle, ok, readJson } from "@/lib/server/http";
 import { requireCaller } from "@/lib/server/session";
 import {
-  askAgain, assignTechnician, confirmRepair, editReport, forDisplay, getReportFor, needParts, overridePriority, partsArrived, planVisit, rejectReport, reportNotFixed, saveNote, setStatus,
+  askAgain, assignTechnician, attachCompletionPhoto, confirmRepair, editReport, forDisplay, getReportFor, mergeReport, needParts, overridePriority, partsArrived, planVisit, rejectReport, reportNotFixed, saveNote, setStatus,
 } from "@/lib/server/reports";
 import { authoriseEntry, recordNoAccess, setEntryChoice, startWithoutCode, verifyVisit } from "@/lib/server/visits";
 
@@ -22,9 +22,11 @@ export async function GET(request: Request, { params }: Context) {
  *   { action: "edit", title, category, urgency, description, photoFileId? }  resident (owner)
  *   { action: "status", status, reason? }                                    assigned technician / administrator; an administrator who closes must give a reason
  *   { action: "reject", reason }                                             administrator, before work has started
+ *   { action: "merge", intoId }                                              administrator, before work has started: close as a duplicate of another report
  *   { action: "assign", technicianId | null }                                administrator
  *   { action: "priority", priority, reason }                                 administrator
  *   { action: "note", note }                                                 assigned technician / administrator
+ *   { action: "completion-photo", photoFileId }                              assigned technician, while the work is in progress or marked as done
  *   { action: "confirm", rating? }                                           resident (owner), on a resolved report
  *   { action: "not-fixed", reason }                                          resident (owner), on a resolved report
  *   { action: "verify-visit", code }                                         assigned technician, on an assigned report
@@ -53,12 +55,16 @@ export async function PATCH(request: Request, { params }: Context) {
         return ok({ report: await forDisplay(caller, await setStatus(caller, id, body.status, body.reason)) });
       case "reject":
         return ok({ report: await forDisplay(caller, await rejectReport(caller, id, body)) });
+      case "merge":
+        return ok({ report: await forDisplay(caller, await mergeReport(caller, id, body)) });
       case "assign":
         return ok({ report: await forDisplay(caller, await assignTechnician(caller, id, body.technicianId ?? null)) });
       case "priority":
         return ok({ report: await forDisplay(caller, await overridePriority(caller, id, body)) });
       case "note":
         return ok({ report: await forDisplay(caller, await saveNote(caller, id, body.note)) });
+      case "completion-photo":
+        return ok({ report: await forDisplay(caller, await attachCompletionPhoto(caller, id, body)) });
       case "confirm":
         return ok({ report: await forDisplay(caller, await confirmRepair(caller, id, body)) });
       case "not-fixed":

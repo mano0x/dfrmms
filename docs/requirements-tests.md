@@ -15,22 +15,21 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 ## 1. In numbers
 
-- Requirements with a number: **273**. A test carries the identifier of **223** of them; **50** have no test with their identifier.
-- Tests: **2010**. Unit tests: 1254 in 62 files, 1124 with an identifier in the title. Server tests: 756 in 39 files, 624 with an identifier.
+- Requirements with a number: **286**. A test carries the identifier of **239** of them; **47** have no test with their identifier.
+- Tests: **2150**. Unit tests: 1359 in 69 files, 1229 with an identifier in the title. Server tests: 791 in 43 files, 659 with an identifier.
 - 5 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
-| Built | 231 | 214 | 17 |
-| Partly | 10 | 6 | 4 |
-| To build | 26 | 0 | 26 |
+| Built | 249 | 230 | 19 |
+| Partly | 12 | 6 | 6 |
+| To build | 20 | 0 | 20 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
-| Other | 1 | 0 | 1 |
-| **All** | **273** | **223** | **50** |
+| **All** | **286** | **239** | **47** |
 
-Built requirements without a test of their identifier (17): FR-01, FR-02, FR-03, FR-07, FR-15, FR-19, FR-24, FR-30, FR-31, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
+Built requirements without a test of their identifier (19): FR-01, FR-02, FR-03, FR-07, FR-15, FR-16, FR-19, FR-24, FR-30, FR-31, FR-UX-11, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
 
 ## 2. Every requirement
@@ -43,7 +42,7 @@ full text and the note on its state are in that file.
 | FR-01 | Sign in with e-mail and password under a chosen role | Built | 0 | 0 | – |
 | FR-02 | Reset a forgotten password through an e-mailed link | Built | 0 | 0 | – |
 | FR-03 | Administrator creates an account with a role and profile | Built | 0 | 0 | – |
-| FR-04 | Administrator edits a profile, deactivates or reactivates an account, triggers a password reset | To build | 0 | 0 | – |
+| FR-04 | Administrator edits a profile, deactivates or reactivates an account, triggers a password reset | Partly | 0 | 0 | – |
 | FR-05 | User changes own password; a starting password must be changed at first sign-in | To build | 0 | 0 | – |
 | FR-06 | Second factor for administrator and technician accounts | To build | 0 | 0 | – |
 | FR-07 | Resident submits a fault: title, category, classification, description, optional photo | Built | 0 | 0 | – |
@@ -55,12 +54,12 @@ full text and the note on its state are in that file.
 | FR-13 | Technician sees the reports assigned to them, with overdue marks. Changed on 2026-12-01 (Phase 5, Step B, … | Built | 0 | 2 | report-list (2 server) |
 | FR-14 | Technician changes status on assigned reports | Built | 6 | 0 | access (3 unit); maintenance (3 unit) |
 | FR-15 | Technician records resolution notes, each kept in the history | Built | 0 | 0 | – |
-| FR-16 | Technician attaches a completion photo | To build | 0 | 0 | – |
+| FR-16 | Technician attaches a completion photo | Built | 0 | 0 | – |
 | FR-17 | Administrator searches and filters all reports, paged on the server | Built | 3 | 6 | platform (3 unit); report-list (6 server) |
 | FR-18 | Administrator assigns or unassigns a technician | Built | 3 | 2 | maintenance (3 unit); report-list (1 server); visits (1 server) |
 | FR-19 | Administrator overrides priority with a recorded reason | Built | 0 | 0 | – |
 | FR-20 | Administrator closes, reopens or returns a report | Built | 4 | 0 | access (1 unit); maintenance (3 unit) |
-| FR-21 | The system suggests a technician by specialisation and open workload | To build | 0 | 0 | – |
+| FR-21 | The system suggests a technician by specialisation and open workload | Partly | 0 | 0 | – |
 | FR-22 | Management dashboard | To build | 0 | 0 | – |
 | FR-23 | CSV export of the filtered report list | To build | 0 | 0 | – |
 | FR-24 | Dormitories and rooms are reference data | Built | 0 | 0 | – |
@@ -87,7 +86,7 @@ full text and the note on its state are in that file.
 | FR-24.11 | Only administrators manage reference data | Built | 1 | 2 | accommodation (1 unit, 2 server) |
 | FR-UX-01 | One sign-in for everyone: e-mail and password only; the server reads the role from the account and opens the … | Built | 7 | 5 | auth-rules (2 unit); locale (5 unit); auth (2 server); roles (3 server) |
 | FR-UX-02 | The first screen speaks to the student first: "Something broken? Report it in one minute."; staff use the … | Built | 2 | 0 | locale (2 unit) |
-| FR-UX-03 | Emergency help without signing in: "Emergency? Call 112" and the dormitory's duty numbers; an administrator … | To build | 0 | 0 | – |
+| FR-UX-03 | Emergency help without signing in: "Emergency? Call 112" and the dormitory's duty numbers; an administrator … | Built | 13 | 3 | emergency (13 unit, 3 server) |
 | FR-UX-04 | Language switch, English and Lithuanian, on every page, starting with the first screen | Partly | 16 | 0 | ask-again (1 unit); guests (1 unit); incidents (1 unit); keys (1 unit); locale (7 unit); move-out (1 unit); office-times (1 unit); paid-claim (1 unit); profile-page (1 unit); public-pages (1 unit) |
 | FR-UX-05 | "New here?" page without signing in: how to get a place, where the building is, what to do in the first week; … | To build | 0 | 0 | – |
 | FR-UX-06 | Choose the fault by picture: no heating, no hot water, water leak, no electricity, broken lock or door, … | To build | 0 | 0 | – |
@@ -95,15 +94,15 @@ full text and the note on its state are in that file.
 | FR-UX-08 | The resident marks when they are in the room (morning, afternoon, evening, by day); the technician sees it … | To build | 0 | 0 | – |
 | FR-UX-09 | First-week checklist that each dormitory can edit (SAMPLE items); the student ticks what is done; only the … | To build | 0 | 0 | – |
 | FR-UX-10 | "Today" screen for administrators: emergencies, new reports, reports without a technician and overdue reports … | Built | 3 | 2 | admin-today (3 unit, 2 server) |
-| FR-UX-11 | Announcements by an administrator for one dormitory or all, with a start and an end time; residents see them … | Other: "Covered in a simple form …" | 0 | 0 | – |
+| FR-UX-11 | Announcements by an administrator for one dormitory or all, with a start and an end time; residents see them … | Built | 0 | 0 | – |
 | FR-UX-12 | An administrator links reports as the same problem as one main report; when the main report changes every … | To build | 0 | 0 | – |
 | FR-UX-13 | An administrator adds students from a CSV file: preview of what will be created and what is wrong before … | To build | 0 | 0 | – |
 | FR-UX-14 | Technician phone screen: today's jobs, most urgent first, big buttons; a photo before and after the repair | Partly | 0 | 0 | – |
-| FR-UX-15 | Monthly summary an administrator can print: repair times, reports per category, rooms with repeated faults; … | To build | 0 | 0 | – |
+| FR-UX-15 | Monthly summary an administrator can print: repair times, reports per category, rooms with repeated faults; … | Built | 6 | 1 | poster (6 unit); emergency (1 server) |
 | FR-UX-16 | Invitation instead of a shared password: the administrator enters name, e-mail and role (for a student also … | To build | 0 | 0 | – |
 | FR-UX-17 | Setup checklist "Set up your dormitory" with a progress bar until complete; each step says why it matters and … | To build | 0 | 0 | – |
 | FR-UX-18 | Walk-through "See how it works": a pretend fault from new to fixed, on screen only; nothing is saved and no … | To build | 0 | 0 | – |
-| FR-UX-19 | Poster page that prints well on A4: site address in big letters, three steps to report a fault, in English … | To build | 0 | 0 | – |
+| FR-UX-19 | Poster page that prints well on A4: site address in big letters, three steps to report a fault, in English … | Built | 6 | 1 | poster (6 unit); emergency (1 server) |
 | FR-UX-20 | Every empty list says what will appear there and what causes it | Built | 1 | 0 | plain-words (1 unit) |
 | FR-UX-21 | Welcome cards at first sign-in: report a problem, follow it, confirm it is fixed; shown once, with a skip … | To build | 0 | 0 | – |
 | FR-UX-22 | "Who can see this" notes beside every personal field, taken from the same rules the server enforces; a test … | Partly | 0 | 0 | – |
@@ -209,6 +208,8 @@ full text and the note on its state are in that file.
 | FR-REP-26 | Every message shows the role of its writer: "Student", "Dormitory office" (an administrator), "Warden" or … | Built | 1 | 0 | report-tracking (1 unit) |
 | FR-REP-27 | "Ask again": when the promised time of a report has passed (the response time of its urgency while nobody has … | Built | 11 | 4 | ask-again (11 unit, 4 server) |
 | FR-REP-28 | A report that waits after "Ask again" stands first in the administrator's queue and in the warden's list, the … | Built | 6 | 3 | ask-again (6 unit, 3 server) |
+| FR-REP-29 | An administrator merges a duplicate report into the report that is kept: only before work on it has started, … | Built | 7 | 4 | duplicates (7 unit, 4 server) |
+| FR-REP-30 | Only an administrator sees which report a duplicate was merged into, and how many were merged into one. When … | Built | 4 | 3 | duplicates (4 unit, 3 server) |
 | FR-WAR-01 | A warden sees the fault reports of the one dormitory they run and of no other. Which dormitory that is, is … | Built | 5 | 6 | warden-reports (5 unit, 5 server); roles (1 server) |
 | FR-WAR-02 | On a new report of their dormitory the warden says "Checked: a real fault", once. The server stores when and … | Built | 5 | 6 | warden-reports (5 unit, 6 server) |
 | FR-WAR-03 | The warden rejects a new report of their dormitory as not a fault, with a reason of 5 to 300 characters that … | Built | 4 | 3 | warden-reports (4 unit, 3 server) |
@@ -229,11 +230,17 @@ full text and the note on its state are in that file.
 | FR-TEC-10 | The student who sent a report about their room can allow the technician to enter without them, on that … | Built | 7 | 4 | technician-parts (7 unit, 4 server) |
 | FR-TEC-11 | "Call student" (D73): the technician of a job can see the student's telephone number only when the student … | Built | 8 | 6 | technician-parts (8 unit, 6 server) |
 | FR-TEC-12 | The new boxes (parts, "Call student", the student's switch) are in English and Lithuanian, ask before each … | Built | 5 | 0 | technician-parts (5 unit) |
+| FR-TEC-13 | The technician a report is assigned to adds one photo of the finished repair, while the work is in progress … | Built | 10 | 5 | completion-photo (10 unit, 5 server) |
 | FR-STF-01 | The page "Staff" lists the technicians and the wardens for an administrator: name, role and work, what they … | Built | 3 | 2 | staff (3 unit, 2 server) |
 | FR-STF-02 | Open tasks: for a technician the reports assigned to them that wait for the visit or are in progress; for a … | Built | 3 | 1 | staff (3 unit, 1 server) |
 | FR-STF-03 | An administrator marks a warden or a technician as on leave, or as available again, after a question. The … | Built | 5 | 5 | staff (5 unit, 5 server) |
 | FR-STF-04 | A person on leave gets no new work: a report cannot be assigned to a technician on leave (the server refuses … | Built | 2 | 1 | staff (2 unit, 1 server) |
 | FR-STF-05 | The Staff page is in English and Lithuanian, shows cards on a phone and a panel on a wide screen, and "+ Add … | Built | 3 | 0 | staff (3 unit) |
+| FR-STF-06 | A technician can have trades: the categories of fault they repair. With no trade they repair every kind. … | Built | 4 | 1 | staff-accounts (4 unit, 1 server) |
+| FR-STF-07 | An administrator edits the account of a technician, a warden or a cleaner, never their own: the name (2 to 80 … | Built | 7 | 3 | staff-accounts (7 unit, 3 server) |
+| FR-STF-08 | An administrator closes a staff account with a reason (3 to 200 characters) and opens it again without one. A … | Built | 4 | 3 | staff-accounts (4 unit, 3 server) |
+| FR-STF-09 | The Staff page also lists the cleaners, after the wardens. A cleaner has no leave and no reports of their … | Built | 2 | 1 | staff-accounts (2 unit, 1 server) |
+| FR-STF-10 | "Give all work to somebody else": an administrator gives every unfinished job of a technician, or every area … | Built | 6 | 2 | staff-accounts (6 unit, 2 server) |
 | FR-NOT-01 | An administrator publishes a notice of the dormitory office: a title (3 to 120 characters), a message (5 to … | Built | 4 | 4 | office-notices-pages (1 unit); office-notices (3 unit, 4 server) |
 | FR-NOT-02 | The start and the end of a notice are typed on the dormitory's clock. No start means now; no end means until … | Built | 2 | 0 | office-notices (2 unit) |
 | FR-NOT-03 | A notice is scheduled before its start, active from then and ended after its end. The administrator's list … | Built | 4 | 1 | office-notices-pages (2 unit); office-notices (2 unit, 1 server) |
@@ -242,14 +249,19 @@ full text and the note on its state are in that file.
 | FR-NOT-06 | The Notices page follows the prototype (the form on one side, the published notices on the other), in English … | Built | 4 | 0 | office-notices-pages (4 unit) |
 | FR-NOT-07 | An administrator sets, for each dormitory in use, the times somebody is in the office: each of the seven days … | Built | 7 | 5 | office-times (7 unit, 5 server) |
 | FR-NOT-08 | A student sees the office times on their first page and on the Help page: of their own dormitory when they … | Built | 3 | 3 | office-times (3 unit, 3 server) |
+| FR-NOT-09 | "Save as draft": an administrator saves a notice as a draft, after a question. A draft is shown to no student … | Built | 4 | 1 | office-notices-edit (4 unit); office-notices (1 server) |
+| FR-NOT-10 | An administrator edits a notice that is not removed: "Edit" fills the form with it, and the changes are saved … | Built | 7 | 2 | office-notices-edit (7 unit); office-notices (2 server) |
+| FR-NOT-11 | "Also send as a notification": for a notice that is shown or still to come, the administrator can tick a box, … | Built | 6 | 1 | office-notices-edit (6 unit); office-notices (1 server) |
 | FR-STA-01 | The page "Statistics" is for administrators only. A period is chosen from four: this month, last month … | Built | 6 | 1 | statistics-pages (2 unit); statistics (4 unit, 1 server) |
 | FR-STA-02 | Five numbers for the period: reports received; average time to fix; the share fixed within the target time of … | Built | 4 | 1 | statistics-pages (1 unit); statistics (3 unit, 1 server) |
 | FR-STA-03 | Tables by category (reports, share, average time) and by dormitory (reports, open now, overdue now, average … | Built | 3 | 1 | statistics (3 unit, 1 server) |
 | FR-STA-04 | Technician workload: open jobs today, repairs in the period, their average time, and the average rating, by … | Built | 3 | 2 | statistics-pages (1 unit); statistics (2 unit, 2 server) |
-| FR-STA-05 | Repeat faults: the same place (a room, or a shared area) and the same category more than once in the last 60 … | Built | 3 | 1 | statistics (3 unit, 1 server) |
+| FR-STA-05 | Repeat faults: the same place (a room, or a shared area) and the same category more than once in the last 60 … | Built | 4 | 1 | statistics-scope (1 unit); statistics (3 unit, 1 server) |
 | FR-STA-06 | "Export report" saves the numbers and the tables of the chosen period as one file, in the reader's language, … | Built | 7 | 4 | statistics-pages (3 unit); statistics (4 unit, 4 server) |
 | FR-STA-07 | The Statistics page follows the prototype (a period and "Export report", five numbers, three tables, the … | Built | 6 | 0 | statistics-pages (6 unit) |
 | FR-STA-08 | Graphs (2026-12-05, the owner: "make it possible to visualize the data in graphs"). Four bar graphs of the … | Built | 4 | 0 | statistics-pages (1 unit); statistics (3 unit) |
+| FR-STA-09 | A fifth period, "between two days": two typed days of the dormitory's clock, both counted in full, at most … | Built | 9 | 2 | statistics-scope (9 unit); statistics (2 server) |
+| FR-STA-10 | Nine numbers of the Statistics page can be opened to see the reports they count: received, repaired, repaired … | Built | 9 | 2 | statistics-scope (9 unit); statistics (2 server) |
 | FR-CLN-01 | A fifth role, the cleaner: an administrator makes the account on the Users page; a cleaner signs in to "My … | Built | 4 | 1 | cleaning-pages (3 unit); cleaning (1 unit, 1 server) |
 | FR-CLN-02 | An administrator adds a cleaning area (dormitory, kind, name, days, planned time, cleaner), changes its name, … | Built | 8 | 4 | cleaning-pages (3 unit); cleaning (5 unit, 4 server) |
 | FR-CLN-03 | The weekly schedule: an area is cleaned on the days of the week chosen for it, at its planned time on the … | Built | 4 | 1 | cleaning (4 unit, 1 server) |

@@ -14,11 +14,12 @@
  *   - a message about a report (lib/report-messages.ts) is announced, and
  *     its text is never put into the announcement.
  */
+import { COMPLETION_PHOTO_MARK } from "./completion-photo";
 import { placeLabel } from "./fault-location";
 import { inVilnius } from "./plain-words";
 
 export type ReportChange = {
-  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed" | "parts-needed" | "parts-arrived" | "entry-permission" | "asked-again";
+  type: "created" | "edited" | "status" | "assignment" | "priority" | "note" | "confirmed" | "not-fixed" | "visit-verified" | "entered-in-absence" | "emergency-entry" | "entry-authorised" | "no-access" | "visit-planned" | "rejected" | "reviewed" | "parts-needed" | "parts-arrived" | "entry-permission" | "asked-again" | "merged";
   from?: string | null;
   to?: string | null;
 };
@@ -134,7 +135,10 @@ export function notificationsForChanges(
       tell(technician, { type: "fault-priority", title: "The priority of a report assigned to you was changed", body, link: PAGE.technician });
     }
 
-    if (change.type === "note") {
+    // A "note" entry with the mark of a photo is the photo of the finished repair (lib/completion-photo.ts): only the student is told.
+    if (change.type === "note" && change.to === COMPLETION_PHOTO_MARK) {
+      tell(resident, { type: "fault-repair-photo", title: "A photo of the finished repair was added", body: `Open ${quoted(after.title)} to see it.`, link: PAGE.resident });
+    } else if (change.type === "note") {
       tell(resident, { type: "fault-note", title: "A note was added to your report", body: `Open ${quoted(after.title)} to read it.`, link: PAGE.resident });
       tell(technician, { type: "fault-note", title: "A note was added to a report assigned to you", body: `Open ${quoted(after.title)} to read it.`, link: PAGE.technician });
     }
@@ -201,6 +205,11 @@ export function notificationsForChanges(
     if (change.type === "rejected") {
       tell(resident, { type: "fault-rejected", title: "Your report was rejected", body: `${quoted(after.title)} was not accepted as a fault. Open the report to read the reason.`, link: PAGE.resident });
       tell(technician, { type: "fault-rejected", title: "A report assigned to you was rejected", body: `${quoted(after.title)} in ${place(after)} was not accepted as a fault and is closed.`, link: PAGE.technician });
+    }
+    // Merged into an earlier report about the same fault (lib/duplicates.ts). Nothing about the other report is in the message.
+    if (change.type === "merged" && change.to !== "kept") {
+      tell(resident, { type: "fault-merged", title: "Your report was merged into an earlier one", body: `${quoted(after.title)} is about the same fault as an earlier report. You are told when that report is repaired.`, link: PAGE.resident });
+      tell(technician, { type: "fault-merged", title: "A report assigned to you was merged into another", body: `${quoted(after.title)} in ${place(after)} is closed as a duplicate.`, link: PAGE.technician });
     }
     // The planned time of the visit: set, moved (both have a time in `to`) or removed.
     if (change.type === "visit-planned") {

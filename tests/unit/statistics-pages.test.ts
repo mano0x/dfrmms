@@ -44,13 +44,19 @@ describe("the server part of the statistics", () => {
     const numbers = between(server, "export async function statisticsFor(", "export type StatisticsFile");
     expect(numbers).toContain("statisticsQuerySchema.safeParse(query ?? {})");
     expect(numbers.indexOf("throw new HttpError(400")).toBeLessThan(numbers.indexOf("counted("));
-    expect(numbers).toContain("parsed.data.period ?? DEFAULT_PERIOD");
-    expect(routes.numbers).toContain("new URL(request.url).searchParams.get(\"period\")");
+    // Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, item 18): the period can also be two typed days, so the period and its bounds
+    // are worked out in one place, "askedOf", still before anything is read; the address is read by one function for the three routes.
+    expect(numbers.indexOf("const asked = askedOf(parsed.data, now);")).toBeLessThan(numbers.indexOf("counted("));
+    expect(between(server, "function askedOf(", "\n}\n")).toContain("const period = data.period ?? DEFAULT_PERIOD;");
+    expect(routes.numbers).toContain("statisticsQuery(request, [\"period\", \"from\", \"to\", \"dormitoryId\"])");
+    expect(between(server, "export function statisticsQuery(", "\n}\n")).toContain("const params = new URL(request.url).searchParams;");
   });
   it("FR-STA-02: every number is counted from the stored fault reports each time; the page stores nothing and the database gets nothing new", () => {
     const counted = between(server, "async function counted(", "/** The numbers of the Statistics page");
-    expect(counted).toContain("Promise.all([everyReport([]), currentNames(), dormitoryNames()])");
-    expect(counted).toContain("return statisticsOf(reports, period, now, { accounts, dormitories });");
+    // Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, item 18): the dormitories are read first, because the numbers can be
+    // those of one dormitory and it must be one the server knows; then the reports and the names, and the same rule counts.
+    expect(counted.indexOf("const dormitories = await dormitoryNames();")).toBeLessThan(counted.indexOf("Promise.all([everyReport([]), currentNames()])"));
+    expect(counted).toContain("statistics: statisticsOf(reports, asked.period, now, names, scope)");
     // Only the export writes, and only one entry in the security event log.
     expect(server.match(/createRow|updateRow|deleteRow|upsertRow/g)).toBeNull();
     expect(server.match(/recordEvent\(/g)).toHaveLength(2);
@@ -70,7 +76,8 @@ describe("the server part of the statistics", () => {
   it("FR-STA-06: an export is written to the security event log before the file is returned, in a transaction", () => {
     const run = server.slice(server.indexOf("export async function exportStatistics("));
     expect(run).toContain("await inTransaction(async (transactionId) => {");
-    expect(run).toContain("type: \"statistics-exported\", outcome: \"ok\", actorId: actor.id, actorRole: actor.role, targetType: \"statistics\", detail: statisticsExportDetail(period)");
+    // Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, item 18): the entry also says the typed days and whether the file was for one dormitory.
+    expect(run).toContain("type: \"statistics-exported\", outcome: \"ok\", actorId: actor.id, actorRole: actor.role, targetType: \"statistics\", detail: statisticsExportDetail(period, { range: asked.range, oneDormitory: !!asked.dormitoryId })");
     expect(run.indexOf("type: \"statistics-exported\", outcome: \"ok\"")).toBeLessThan(run.indexOf("return { csv, fileName: statisticsFileName(period, now), period };"));
     expect(SECURITY_EVENT_TYPES).toContain("statistics-exported");
     expect(SECURITY_EVENT_LABEL["statistics-exported"]).toBe("Statistics exported to a file");
@@ -92,8 +99,10 @@ describe("the server part of the statistics", () => {
     expect(routes.export).toContain("\"Content-Disposition\": `attachment; filename=\"${file.fileName}\"`");
     expect(routes.export).toContain("\"Cache-Control\": \"no-store\"");
     expect(routes.export).toContain("\"X-Content-Type-Options\": \"nosniff\"");
-    // The page sends only the period and the language.
-    expect(client).toContain("body: JSON.stringify({ period, lang })");
+    // The page sends only what it asks for (the period, the typed days, the dormitory) and the language.
+    // Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, item 18): until then only the period and the language.
+    expect(client).toContain("body: JSON.stringify({ ...ask, lang })");
+    expect(client).toContain("export type StatAsk = { period: StatChoice; from?: string; to?: string; dormitoryId?: string };");
     expect(client).toContain("/filename=\"([A-Za-z0-9._-]+)\"/");
   });
 });
@@ -168,17 +177,20 @@ describe("the Statistics page", () => {
     expect(screenCode).not.toMatch(/(text|bg|border|ring)-(red|amber|orange|rose|blue|green|yellow|brown)\b|#[0-9a-f]{3,6}\b|rgb\(/i);
   });
   it("FR-STA-07: while another period loads the old numbers are dimmed, and an answer for a period no longer chosen is dropped", () => {
-    expect(screen).toContain("const stale = !!stats && stats.period !== period && !loadError;");
+    // Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, item 18): the numbers are old when the period, the typed days or the dormitory differ from what is asked for.
+    expect(screen).toContain("const stale = !!stats && (!ask || !shows(stats, ask)) && !loadError;");
+    expect(screen).toContain("answer.period === ask.period && (answer.range?.from ?? \"\") === (ask.from ?? \"\") && (answer.range?.to ?? \"\") === (ask.to ?? \"\") && (answer.dormitoryId ?? \"\") === (ask.dormitoryId ?? \"\");");
     expect(screen).toContain("aria-busy={stale}");
     expect(screen).toContain("let current = true;");
     expect(screen).toContain("disabled={exporting || !stats || stale}");
-    // The period of the page is one of the fixed list.
-    expect(screen).toContain("if (!isStatPeriod(value) || value === period) return;");
+    // The period of the page is one of the list. Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, item 18): the list has a fifth choice, "between two days".
+    expect(screen).toContain("if (!isStatChoice(value) || value === period) return;");
   });
   it("FR-STA-07: every word of the page is in English and in the Lithuanian draft, with the same blanks, and is used", () => {
     const keys = (Object.keys(en) as MessageKey[]).filter((key) => key.startsWith("stats."));
-    expect(keys).toHaveLength(54); // 48 until 2026-12-05; six more for the graphs (FR-STA-08)
-    const used = screen + rules;
+    expect(keys).toHaveLength(71); // 48 until 2026-12-05; six more for the graphs (FR-STA-08); 17 more on 2026-12-08 for the typed period, the dormitory and the list behind a number (Group E)
+    // Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, item 18): the list behind a number is a part of the page with a file of its own.
+    const used = screen + rules + read("components/StatReports.tsx");
     for (const key of keys) {
       expect(lt[key], key).toBeTruthy();
       expect(lt[key], key).not.toBe(en[key]);

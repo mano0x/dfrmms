@@ -5,7 +5,7 @@
  */
 import { ApiError, api } from "./api";
 import { prepareImage } from "./image-client";
-import type { HistoryDTO, ReportDTO, ReportPage } from "./server/reports"; // types only - no server code is bundled
+import type { HistoryDTO, MergeCandidate, ReportDTO, ReportPage } from "./server/reports"; // types only - no server code is bundled
 import type { ReportFilter, ReportSummary } from "./report-list";
 import type { CodeView, EntryMode } from "./visit";
 import type { MessageView } from "./report-messages";
@@ -51,11 +51,21 @@ export const markChecked = async (reportId: string) => (await api<{ report: Repo
 export const markNotAFault = async (reportId: string, reason: string) =>
   (await api<{ report: Report }>(reviewUrl(reportId), { method: "POST", body: { decision: "not-a-fault", reason } })).report;
 
+/* ---------- duplicates (lib/duplicates.ts) ---------- */
+
+export type DuplicateInfo = { candidates: MergeCandidate[]; merged: number; into: { id: string; title: string } | null };
+/** What the queue shows about duplicates of one report: the reports it can be merged into, how many were merged into it, and the report it was merged into. */
+export const fetchDuplicateInfo = (reportId: string) => api<DuplicateInfo>(`/api/reports/${encodeURIComponent(reportId)}/duplicates`);
+/** An administrator merges a report into another one as a duplicate. Only the ID of the report to keep is sent. */
+export const mergeReport = (reportId: string, intoId: string) => patch(reportId, { action: "merge", intoId });
+
 /** An administrator rejects a report as not a fault, with a reason the student reads. */
 export const rejectReport = (reportId: string, reason: string) => patch(reportId, { action: "reject", reason });
 export const assignTechnician = (reportId: string, technicianId: string | null) => patch(reportId, { action: "assign", technicianId });
 export const overridePriority = (reportId: string, priority: string, reason: string) => patch(reportId, { action: "priority", priority, reason });
 export const saveResolutionNote = (reportId: string, note: string) => patch(reportId, { action: "note", note });
+/** The technician of a job adds the photo of the finished repair: the file is uploaded first, then named here. */
+export const attachRepairPhoto = (reportId: string, photoFileId: string) => patch(reportId, { action: "completion-photo", photoFileId });
 /** The resident's answer after a repair. */
 export const confirmRepair = (reportId: string, rating: number | null) => patch(reportId, { action: "confirm", rating });
 export const reportNotFixed = (reportId: string, reason: string) => patch(reportId, { action: "not-fixed", reason });

@@ -44,6 +44,10 @@ export const SETTINGS = {
 
   /** The number a resident is told to call in an emergency. Only 112 is given; no other number is invented. */
   emergencyNumber: "112",
+  /** How often one administrator can set the duty numbers of the dormitories in any 60 minutes (Group E). */
+  dutyPhoneChangesPerHour: 30,
+  /** For how many seconds the public page "Emergency help" uses the duty numbers it read last. */
+  dutyNumbersCacheSeconds: 60,
 
   /** Days a resident has to answer "Is it fixed?". After that the report counts as closed (decision of module B2). */
   autoCloseDays: 7,
@@ -117,6 +121,8 @@ export const SETTINGS = {
 
   /** How often one administrator can mark staff as on leave or available in any 60 minutes. Each change tells the person and is logged. */
   staffLeaveChangesPerHour: 30,
+  /** How often one administrator can edit, close or open a staff account, or give all work of a person to somebody else, in any 60 minutes (Group E). */
+  staffAccountChangesPerHour: 30,
 
   /* ---------------- Notices of the office (fast mode, section 5, D81) ---------------- */
 
@@ -124,11 +130,17 @@ export const SETTINGS = {
   officeNoticeMaxDays: 90,
   /** How many notices one administrator can publish in any 60 minutes. */
   officeNoticesPerHour: 20,
+  /** How often one administrator can change notices (edit one, publish a draft, send one as a notification) in any 60 minutes (Group E). */
+  officeNoticeChangesPerHour: 30,
 
   /* ---------------- Statistics (fast mode, section 6, D83) ---------------- */
 
   /** How many repeat faults the Statistics page lists: the places with the most reports. The number of days is `repeatFaultDays` above, the same as on the Rooms page. */
   repeatFaultsShown: 10,
+  /** The longest period the administrator can type on the Statistics page, in days (Group E). */
+  statisticsRangeMaxDays: 366,
+  /** How many reports the list behind a number of the Statistics page shows: the newest ones (Group E). */
+  statisticsReportsShown: 200,
 
   /* ---------------- Cleaning (fast mode, section 7, D84) ---------------- */
 
