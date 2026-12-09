@@ -2844,7 +2844,9 @@ The limits were never tried against a running server.**
 address; 3 reset requests an hour per e-mail address and 10 per network
 address); no database addition; the computer itself is not counted per
 network address; a failure to write a new count does not fail the
-request. No older test was changed. The thesis was not changed: it
+request. One older server test (`tests/api/auth.test.ts`) got one more
+clean-up line for the new count row of its made-up address; no check was
+changed. The thesis was not changed: it
 describes the published version.
 
 **What the owner must check.** The three numbers, above all whether 30

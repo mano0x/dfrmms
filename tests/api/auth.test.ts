@@ -12,6 +12,8 @@ import { createHash } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { Client, Query, TablesDB, Users } from "node-appwrite";
 import { RUN_STARTED, removeTestEvents } from "./helpers";
+import { countRowId } from "../../lib/server/throttle";
+import { keyedHash } from "../../lib/server/crypto";
 
 const BASE = process.env.TEST_BASE_URL ?? "http://localhost:3000";
 const PASSWORD = process.env.TEST_USER_PASSWORD!;
@@ -64,6 +66,9 @@ afterAll(async () => {
   }
   await clearLockout(account("lockout"));
   await clearLockout("nobody.at.all@example.com");
+  // Added with D119: the count of reset requests for the made-up address, kept under a keyed row ID.
+  // Without this the row would stay, and a fourth run within an hour would be refused.
+  await tablesDB.deleteRow({ databaseId: "dfrmms", tableId: "auth_attempts", rowId: countRowId("reset-email", keyedHash("nobody.at.all@example.com"))! }).catch(() => {});
 });
 
 describe("sign-in", () => {
