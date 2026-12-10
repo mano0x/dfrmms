@@ -15,19 +15,19 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 ## 1. In numbers
 
-- Requirements with a number: **318**. A test carries the identifier of **279** of them; **39** have no test with their identifier.
-- Tests: **2462**. Unit tests: 1597 in 82 files, 1467 with an identifier in the title. Server tests: 865 in 52 files, 733 with an identifier.
+- Requirements with a number: **319**. A test carries the identifier of **280** of them; **39** have no test with their identifier.
+- Tests: **2464**. Unit tests: 1599 in 83 files, 1469 with an identifier in the title. Server tests: 865 in 52 files, 733 with an identifier.
 - 7 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
-| Built | 288 | 269 | 19 |
+| Built | 289 | 270 | 19 |
 | Partly | 12 | 7 | 5 |
 | To build | 13 | 0 | 13 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
-| **All** | **318** | **279** | **39** |
+| **All** | **319** | **280** | **39** |
 
 Built requirements without a test of their identifier (19): FR-01, FR-02, FR-03, FR-07, FR-15, FR-16, FR-19, FR-24, FR-30, FR-31, FR-UX-11, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
@@ -263,6 +263,7 @@ full text and the note on its state are in that file.
 | FR-STA-08 | Graphs (2026-12-05, the owner: "make it possible to visualize the data in graphs"). Four bar graphs of the … | Built | 4 | 0 | statistics-pages (1 unit); statistics (3 unit) |
 | FR-STA-09 | A fifth period, "between two days": two typed days of the dormitory's clock, both counted in full, at most … | Built | 9 | 2 | statistics-scope (9 unit); statistics (2 server) |
 | FR-STA-10 | Nine numbers of the Statistics page can be opened to see the reports they count: received, repaired, repaired … | Built | 9 | 2 | statistics-scope (9 unit); statistics (2 server) |
+| FR-STA-11 | Group G of the order of 2026-12-07, item 32 (2026-12-10; D125): "Print or save as PDF" on the Statistics page … | Built | 2 | 0 | statistics-print (2 unit) |
 | FR-CLN-01 | A fifth role, the cleaner: an administrator makes the account on the Users page; a cleaner signs in to "My … | Built | 4 | 1 | cleaning-pages (3 unit); cleaning (1 unit, 1 server) |
 | FR-CLN-02 | An administrator adds a cleaning area (dormitory, kind, name, days, planned time, cleaner), changes its name, … | Built | 8 | 4 | cleaning-pages (3 unit); cleaning (5 unit, 4 server) |
 | FR-CLN-03 | The weekly schedule: an area is cleaned on the days of the week chosen for it, at its planned time on the … | Built | 4 | 1 | cleaning (4 unit, 1 server) |

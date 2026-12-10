@@ -2977,4 +2977,6 @@ export const lt: Messages = {
   "checklist.title": "Jūsų pirmosios savaitės: {dormitory}",
   "checklist.lead": "Atlikta {done} iš {total}. Pažymėkite, ką jau padarėte.",
   "checklist.private": "Savo pažymas matote tik jūs.",
+  "stats.print": "Spausdinti arba išsaugoti PDF",
+  "stats.print.line": "Statistikos puslapio ataskaita, išspausdinta {date} (Europe/Vilnius). Ją sudarė DFRMMS iš duomenų bazės pranešimų.",
 };

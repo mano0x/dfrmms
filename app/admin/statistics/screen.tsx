@@ -139,7 +139,7 @@ export default function StatisticsScreen() {
         title={t("stats.title")}
         subtitle={t("stats.subtitle", { period: periodText, dormitory: dormitoryText })}
         action={
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-wrap items-end gap-3 print:hidden">
             <div>
               <label htmlFor="stats-period" className="mb-1 block text-xs font-medium text-ink-2">{t("stats.period.label")}</label>
               <select id="stats-period" className={selectInlineCls} value={period} onChange={(e) => choose(e.target.value)}>
@@ -171,6 +171,8 @@ export default function StatisticsScreen() {
             </button>
             {/* The numbers of one month on a page that prints well (Group E, item 22). */}
             <Link href="/admin/statistics/summary" className={btn.ghost}>{t("summary.open")}</Link>
+            {/* Group G, item 32 (FR-STA-11): this page as a report on paper, or as a PDF from the browser's print window. */}
+            <button type="button" className={btn.secondary} onClick={() => window.print()} disabled={!stats || stale}>{t("stats.print")}</button>
           </div>
         }
       />
@@ -181,8 +183,10 @@ export default function StatisticsScreen() {
           {from && to && rangeProblem ? rangeProblem : t("stats.range.hint")}
         </p>
       )}
-      {note && <div className="mb-5" role="status"><Alert tone={note.tone}>{note.text}</Alert></div>}
+      {note && <div className="mb-5 print:hidden" role="status"><Alert tone={note.tone}>{note.text}</Alert></div>}
       {loadError && <div className="mb-5"><Alert tone="error">{t("stats.loadError")}</Alert></div>}
+      {/* Only on paper: what this report is, and when it was printed. */}
+      <p className="mb-4 hidden text-sm text-ink print:block">{t("stats.print.line", { date: new Date().toLocaleString(locale === "lt" ? "lt-LT" : "en-GB", { timeZone: "Europe/Vilnius" }) })}</p>
 
       {!stats ? (
         !loadError && <p className="flex items-center gap-2 text-sm text-ink-2"><Spinner /> {t("stats.loading")}</p>

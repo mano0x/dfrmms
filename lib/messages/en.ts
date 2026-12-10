@@ -2984,6 +2984,8 @@ export const en = {
   "checklist.title": "Your first weeks in {dormitory}",
   "checklist.lead": "{done} of {total} done. Tick what you have done.",
   "checklist.private": "Only you see your ticks.",
+  "stats.print": "Print or save as PDF",
+  "stats.print.line": "Report of the Statistics page, printed {date} (Europe/Vilnius). Made by DFRMMS from the reports in the database.",
 } as const;
 
 export type MessageKey = keyof typeof en;

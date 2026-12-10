@@ -188,7 +188,8 @@ describe("the Statistics page", () => {
   });
   it("FR-STA-07: every word of the page is in English and in the Lithuanian draft, with the same blanks, and is used", () => {
     const keys = (Object.keys(en) as MessageKey[]).filter((key) => key.startsWith("stats."));
-    expect(keys).toHaveLength(71); // 48 until 2026-12-05; six more for the graphs (FR-STA-08); 17 more on 2026-12-08 for the typed period, the dormitory and the list behind a number (Group E)
+    // Changed on purpose on 2026-12-10 (Group G of the order of 2026-12-07, item 32, FR-STA-11): two more, the print button and the line on paper.
+    expect(keys).toHaveLength(73); // 48 until 2026-12-05; six more for the graphs (FR-STA-08); 17 more on 2026-12-08 for the typed period, the dormitory and the list behind a number (Group E); 2 more on 2026-12-10 for the printed report
     // Changed on purpose on 2026-12-08 (Group E of the order of 2026-12-07, item 18): the list behind a number is a part of the page with a file of its own.
     const used = screen + rules + read("components/StatReports.tsx");
     for (const key of keys) {
