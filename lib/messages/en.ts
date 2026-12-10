@@ -3018,6 +3018,7 @@ export const en = {
   "manual.admin.import.title": "Students from a file",
   "manual.admin.import.s1": "Open \"{students}\" and press \"{file}\". Choose a CSV file and press \"{check}\". Nothing is saved yet: every line shows what will be made or what is wrong.",
   "manual.admin.import.s2": "Press \"{create}\". The students without a problem are made, each with an invitation e-mail to choose a password. On a student's page, \"{again}\" sends the e-mail once more.",
+  "map.line": "{dormitory} on a map:",
 } as const;
 
 export type MessageKey = keyof typeof en;

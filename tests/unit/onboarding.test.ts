@@ -87,3 +87,13 @@ describe("onboarding: See how it works", () => {
     }
   });
 });
+
+describe("where the dormitory is", () => {
+  it("FR-LO-01: the student's first page shows a link to a public map at the coordinates of their dormitory, when they are entered", () => {
+    expect(server).toContain("const link = mapLink(dormitory?.latitude, dormitory?.longitude);");
+    const page = readFileSync("components/Onboarding.tsx", "utf8");
+    expect(page).toContain("<a href={mine.map.link} target=\"_blank\" rel=\"noopener noreferrer\"");
+    // The coordinates are entered on the Rooms page, as since A2.
+    expect(readFileSync("app/admin/accommodation/screen.tsx", "utf8")).toContain("latitude: numberOrNull(dormLat), longitude: numberOrNull(dormLng)");
+  });
+});

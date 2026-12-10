@@ -59,4 +59,4 @@ export type NewHereDormitory = {
 /** One item of the checklist as the student sees it. */
 export type ChecklistItem = { key: string; text: string; done: boolean };
 /** What the student's first page needs. */
-export type MyOnboarding = { welcomeDone: boolean; checklist: { dormitory: string; version: number; items: ChecklistItem[] } | null };
+export type MyOnboarding = { welcomeDone: boolean; checklist: { dormitory: string; version: number; items: ChecklistItem[] } | null; map?: { dormitory: string; link: string } | null };

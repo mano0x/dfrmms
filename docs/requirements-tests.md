@@ -15,19 +15,19 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 ## 1. In numbers
 
-- Requirements with a number: **319**. A test carries the identifier of **282** of them; **37** have no test with their identifier.
-- Tests: **2477**. Unit tests: 1607 in 84 files, 1477 with an identifier in the title. Server tests: 870 in 53 files, 738 with an identifier.
+- Requirements with a number: **320**. A test carries the identifier of **283** of them; **37** have no test with their identifier.
+- Tests: **2478**. Unit tests: 1608 in 84 files, 1478 with an identifier in the title. Server tests: 870 in 53 files, 738 with an identifier.
 - 7 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
-| Built | 291 | 272 | 19 |
+| Built | 292 | 273 | 19 |
 | Partly | 12 | 7 | 5 |
 | To build | 11 | 0 | 11 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
-| **All** | **319** | **282** | **37** |
+| **All** | **320** | **283** | **37** |
 
 Built requirements without a test of their identifier (19): FR-01, FR-02, FR-03, FR-07, FR-15, FR-16, FR-19, FR-24, FR-30, FR-31, FR-UX-11, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
@@ -328,6 +328,7 @@ full text and the note on its state are in that file.
 | FR-CLN-08 | A student sees on the page "Cleaning" the cleaning schedule of the dormitory they live in today: each area in … | Built | 1 | 1 | cleaning-requests (1 unit, 1 server) |
 | FR-CLN-09 | A student complains about one area in use of their own dormitory (5 to 500 characters), after a question; at … | Built | 1 | 2 | cleaning-requests (1 unit, 2 server) |
 | FR-CLN-10 | A cleaner asks for supplies (3 to 300 characters) for a dormitory where they have an area, after a question; … | Built | 3 | 2 | cleaning-requests (3 unit, 2 server) |
+| FR-LO-01 | Where a dormitory is: an administrator enters its coordinates on the Rooms page (possible since A2). "New … | Built | 1 | 0 | onboarding (1 unit) |
 | SEC-01 | Authentication by e-mail and password; no passwords stored by the application; one message for unknown … | Built | 0 | 0 | – |
 | SEC-02 | Brute-force protection that an attacker cannot turn against the account owner; a limit per network address | Partly | 8 | 1 | sign-in-limits (8 unit, 1 server) |
 | SEC-03 | Session secret only in an httpOnly, Secure, SameSite=Strict cookie; revoked at sign-out | Built | 0 | 0 | – |

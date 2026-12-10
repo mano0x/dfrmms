@@ -511,6 +511,12 @@ All three: built and unit-tested on 2026-12-09; server tests written and not run
 | FR-CLN-08 | A student sees on the page "Cleaning" the cleaning schedule of the dormitory they live in today: each area in use, its days and its time. The name of the cleaner is not shown | Built and unit-tested on 2026-12-10; server tests not run yet; not published. |
 | FR-CLN-09 | A student complains about one area in use of their own dormitory (5 to 500 characters), after a question; at most 3 complaints in 24 hours. An area of another dormitory is "not found". Every administrator is told | Built and unit-tested on 2026-12-10; server tests not run yet; not published. |
 | FR-CLN-10 | A cleaner asks for supplies (3 to 300 characters) for a dormitory where they have an area, after a question; at most 10 in 24 hours. On the Cleaning page an administrator answers a complaint or a request once, as done with an answer or refused with a reason (3 to 300 characters), after a question; the author is told and reads it. The security event log never holds the text or the answer; nothing is deleted | Built and unit-tested on 2026-12-10; server tests not run yet; not published. |
+
+### Where the dormitory is, and more languages (Group G of the order of 2026-12-07, item 36; 2026-12-10; D127)
+
+| ID | Requirement | State |
+|----|-------------|-------|
+| FR-LO-01 | Where a dormitory is: an administrator enters its coordinates on the Rooms page (possible since A2). "New here?" and the student's first page then show "Open the map", a link to openstreetmap.org at those coordinates, which opens in a new tab. No map is drawn inside the site and no map script or tile is loaded, so the content security policy stays at 'self' (this replaces D12) | Built and unit-tested on 2026-12-10; server tests not run yet; not published. |
 ## Security requirements
 
 | ID | Requirement | State | Module | Note |

@@ -52,16 +52,22 @@ export async function myOnboarding(actor: Actor): Promise<MyOnboarding> {
   const { tablesDB } = adminServices();
   const [profile, residence] = await Promise.all([tablesDB.getRow({ ...db(TABLES.users), rowId: actor.id }).catch(() => null), residenceFor(actor.id)]);
   const welcomeDone = !!profile?.welcomeDoneAt;
-  if (!residence) return { welcomeDone, checklist: null };
-  const stay = await tablesDB.getRow({ ...db(TABLES.allocations), rowId: residence.allocationId }).catch(() => null);
-  if (!stay || !checklistShown(String(stay.startDate), today())) return { welcomeDone, checklist: null };
+  if (!residence) return { welcomeDone, checklist: null, map: null };
+  // Item 36 (FR-LO-01): a link to a public map at the coordinates of the student's dormitory, when they are entered.
+  const [stay, dormitory] = await Promise.all([
+    tablesDB.getRow({ ...db(TABLES.allocations), rowId: residence.allocationId }).catch(() => null),
+    tablesDB.getRow({ ...db(TABLES.dormitories), rowId: residence.dormitoryId }).catch(() => null),
+  ]);
+  const link = mapLink(dormitory?.latitude, dormitory?.longitude);
+  const map = link ? { dormitory: residence.dormitoryName, link } : null;
+  if (!stay || !checklistShown(String(stay.startDate), today())) return { welcomeDone, checklist: null, map };
   const doc = await newestOf(residence.dormitoryId, "checklist");
-  if (!doc) return { welcomeDone, checklist: null };
+  if (!doc) return { welcomeDone, checklist: null, map };
   const { rows } = await tablesDB.listRows({ ...db(TABLES.checklistTicks), queries: [Query.equal("studentId", actor.id), Query.limit(200)] });
   // The filter is applied again here: a student never gets the ticks of somebody else.
   const done = new Set(rows.filter((r) => r.studentId === actor.id && r.done === true).map((r) => r.itemKey as string));
   const items = checklistItems(doc.body).map((text) => ({ key: itemKeyOf(text), text, done: done.has(itemKeyOf(text)) }));
-  return { welcomeDone, checklist: { dormitory: residence.dormitoryName, version: doc.version, items } };
+  return { welcomeDone, checklist: { dormitory: residence.dormitoryName, version: doc.version, items }, map };
 }
 
 /** "Skip" or "Done" on the welcome cards: they are not shown again at sign-in. Students only. */

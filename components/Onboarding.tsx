@@ -78,6 +78,13 @@ export function StudentOnboarding() {
   const done = list ? list.items.filter((item) => item.done).length : 0;
   return (
     <>
+      {/* Item 36 (FR-LO-01): where the dormitory is, on a public map. No map is drawn inside the site. */}
+      {mine.map && (
+        <p className="mb-4 text-sm text-ink-2">
+          {t("map.line", { dormitory: mine.map.dormitory })}{" "}
+          <a href={mine.map.link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4">{t("newHere.map")}</a>
+        </p>
+      )}
       {!mine.welcomeDone && <WelcomeCards onClose={() => setMine((m) => (m ? { ...m, welcomeDone: true } : m))} />}
       {list && list.items.length > 0 && (
         <section aria-labelledby="checklist-title" className="mb-6">
