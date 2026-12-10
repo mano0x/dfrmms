@@ -9,6 +9,7 @@ import { fetchMyRent, type MyRent } from "@/lib/payments-client";
 import { momentLabel } from "@/lib/queue-words";
 import { Alert, AppShell, Card, LoadingScreen, PageHeader, Spinner, cx } from "@/components/ui";
 import { MyKeyFees } from "@/components/KeyFees";
+import { MyFines } from "@/components/Fines";
 import { PaidClaim } from "@/components/PaidClaim";
 
 /**
@@ -130,6 +131,7 @@ export default function MyPaymentsScreen() {
 
       {/* The fees for a replaced key (Group D, item 12): shown only when the student has one. */}
       <MyKeyFees />
+      <MyFines />
     </AppShell>
   );
 }

@@ -162,6 +162,11 @@ The server refuses each of these, whatever a page shows.
 1. Open "More", then "Dormitory texts". Choose the dormitory and the text, write it and publish it. A published version is never changed. A change is a new version with a line on what changed.
 2. Under "Confirmations" you answer students who ask for a residence confirmation: "Issue" with the name and position of the person who signs, or "Refuse" with a reason.
 
+### Fines
+
+1. Open "Payments". Under the fines, choose the student, the amount, the rule and what happened, and press "Give the fine". A fine is for breaking a rule, never for damage.
+2. An appeal comes first in the list. Press "Keep the fine", "Lower it" or "Cancel the fine" and write the reason. The student reads it.
+
 ## 5. Test checklist
 
 Tested by: ____________  Date: ____________  Address: ____________  Browser: ____________

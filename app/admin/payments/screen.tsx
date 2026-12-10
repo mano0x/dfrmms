@@ -12,6 +12,7 @@ import { momentLabel } from "@/lib/queue-words";
 import { errorMessage } from "@/lib/reports";
 import { Alert, AppShell, Card, LoadingScreen, PageHeader, Spinner, btn, cx, inputCls, selectInlineCls } from "@/components/ui";
 import { OfficeKeyFees } from "@/components/KeyFees";
+import { OfficeFines } from "@/components/Fines";
 
 type Note = { tone: "success" | "error"; text: string } | null;
 /** Which question is open: creating the charges of the month, something about one charge, or the rent of one room type. */
@@ -415,6 +416,7 @@ export default function PaymentsScreen() {
 
       {/* The fees for a replaced key (Group D, item 12): the warden makes them, the office marks them. */}
       <OfficeKeyFees />
+      <OfficeFines />
     </AppShell>
   );
 }
