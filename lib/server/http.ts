@@ -28,12 +28,16 @@ export function isSameOrigin(request: Request): boolean {
   }
 }
 
-/** Parse a small JSON body; returns null when it is missing, too large or not JSON. */
-export async function readJson(request: Request): Promise<unknown | null> {
+/**
+ * Parse a small JSON body; returns null when it is missing, too large or not JSON.
+ * The limit is 20 KB; one route may allow more for a body that is a file
+ * (Group G, item 30: a file of up to 200 students).
+ */
+export async function readJson(request: Request, maxBytes: number = MAX_JSON_BYTES): Promise<unknown | null> {
   if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) return null;
   try {
     const text = await request.text();
-    if (text.length > MAX_JSON_BYTES) return null;
+    if (text.length > maxBytes) return null;
     return JSON.parse(text);
   } catch {
     return null;

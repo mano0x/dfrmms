@@ -10,7 +10,7 @@ import { errorMessage } from "@/lib/reports";
 import { ANONYMISE_REASON_MAX, ANONYMISE_REASON_MIN, type AnonymiseState } from "@/lib/retention";
 import { fetchAccommodation, type Accommodation } from "@/lib/rooms";
 import { STUDENT_MESSAGE_MAX, STUDENT_MESSAGE_MIN, changedFields, dayLabel, studentEditSchema, type EmergencyContact } from "@/lib/students";
-import { editStudent, fetchStudent, messageStudent, moveStudent, saveNote, setStartingPassword, showContact, suspendStudent, type StudentDetails } from "@/lib/students-client";
+import { editStudent, fetchStudent, inviteStudent, messageStudent, moveStudent, saveNote, setStartingPassword, showContact, suspendStudent, type StudentDetails } from "@/lib/students-client";
 import { ConfirmAsk } from "@/components/ConfirmAsk";
 import { Alert, AppShell, Card, Field, LoadingScreen, Spinner, StatusBadge, btn, categoryLabel, cx, inputCls, selectCls } from "@/components/ui";
 
@@ -328,6 +328,11 @@ export default function StudentScreen() {
               {busy ? <Spinner /> : t("student.password.button")}
             </button>
             <button type="button" className={btn.secondary} onClick={() => setPanel(null)}>{t("student.cancel")}</button>
+          </div>
+          {/* Group G, item 30 (FR-UX-16): or the student sets a password with the link of an invitation e-mail. */}
+          <div className="mt-5 border-t border-line pt-4">
+            <p className="text-sm text-ink-2">{t("student.invite.note")}</p>
+            <button type="button" className={cx(btn.secondary, "mt-3")} disabled={busy} onClick={() => act(() => inviteStudent(student.id), t("student.invite.done"))}>{t("student.invite.button")}</button>
           </div>
         </Card>
       )}

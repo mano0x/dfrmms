@@ -153,6 +153,11 @@ The server refuses each of these, whatever a page shows.
 9. On "Statistics" you can also choose "Between two days" and one dormitory. A number in a frame can be clicked: it shows the reports it counts. "Monthly summary to print" opens the numbers of one month on a page to print, without names.
 10. A person without an account can ask for a place with the form "Apply for a room" on the first page. These applications are under "More", then "Applications". Press "Accept", or "Reject" and write a reason. The person reads your answer with their code. Accepting makes no account: create it on "Students".
 
+### Students from a file
+
+1. Open "Students" and press "Add from a file". Choose a CSV file and press "Check the file". Nothing is saved yet: every line shows what will be made or what is wrong.
+2. Press "Create the students". The students without a problem are made, each with an invitation e-mail to choose a password. On a student's page, "Send the invitation again" sends the e-mail once more.
+
 ### Events for students
 
 1. Open "More", then "Events". You answer the proposals of every dormitory, make events and cancel them, as a warden does for one dormitory.

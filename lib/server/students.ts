@@ -13,25 +13,27 @@
  * administrator who gave a reason, which is written to the security event
  * log where the student can read it (decision D61).
  */
+import { randomBytes } from "node:crypto";
 import { ID, Query } from "node-appwrite";
-import { adminServices } from "../appwrite/server";
+import { adminServices, guestServices } from "../appwrite/server";
 import { DATABASE_ID, TABLES } from "../appwrite/config";
 import type { Actor } from "../access";
 import { allocationState, holdsPlace, today, type Allocation } from "../accommodation";
 import { isActiveStatus } from "../maintenance";
 import {
   MUST_CHANGE_LABEL, STUDENT_LIMITS, STUDENT_LIMIT_WINDOW_MS, accountStatusOf, canManageStudents, canUseOwnProfile, changedFields, contactReasonSchema, correctionNotice, editDetail, editProblem,
-  messageNoteText, newStudentSchema, noteInputSchema, officeMessageNotice, ownProfileInputSchema, placementProblem, startingPasswordSchema, studentEditSchema, studentLimitProblem, studentMessageSchema, suspendInputSchema,
-  type AccountStatus, type EditableField, type EditableValues, type EmergencyContact, type NewStudentInput, type OwnProfileInput, type StudentEditInput, type StudentLimitKind,
+  asksInvitation, invitedStudentSchema, messageNoteText, newStudentSchema, noteInputSchema, officeMessageNotice, ownProfileInputSchema, placementProblem, startingPasswordSchema, studentEditSchema, studentLimitProblem, studentMessageSchema, suspendInputSchema,
+  type AccountStatus, type EditableField, type EditableValues, type EmergencyContact, type InvitedStudentInput, type NewStudentInput, type OwnProfileInput, type StudentEditInput, type StudentLimitKind,
   type StudentRow, type VisitNotify,
 } from "../students";
 import { allocate } from "./accommodation";
 import { decryptField, encryptField } from "./crypto";
 import { recordEvent } from "./events";
-import { HttpError } from "./http";
+import { HttpError, siteOrigin } from "./http";
 import { currentNames } from "./names";
 import { notify } from "./notifications";
 import { roleFromLabels } from "./session";
+import { INVITES_PER_HOUR, invitationDetail } from "../student-import";
 import { inTransaction } from "./transaction";
 
 type Target = { databaseId: string; tableId: string };
@@ -315,9 +317,11 @@ export async function revealContact(actor: Actor, studentId: string, body: unkno
  * only. A failure half-way removes what was made, so no account is left
  * without a profile.
  */
-export async function createStudent(actor: Actor, body: unknown, request?: Request): Promise<{ id: string; name: string; email: string }> {
+export async function createStudent(actor: Actor, body: unknown, request?: Request): Promise<{ id: string; name: string; email: string; invitationSent?: boolean }> {
   requireAdmin(actor);
-  const input = parse<NewStudentInput>(newStudentSchema, body);
+  // Group G, item 30: with "invite": true there is no typed password; the student gets an invitation e-mail.
+  const invited = asksInvitation(body);
+  const input = invited ? { ...parse<InvitedStudentInput>(invitedStudentSchema, body), password: randomBytes(24).toString("base64url") } : parse<NewStudentInput>(newStudentSchema, body);
   const problem = placementProblem(input);
   if (problem) throw new HttpError(400, problem);
   await checkLimit("students", actor, request);
@@ -344,7 +348,8 @@ export async function createStudent(actor: Actor, body: unknown, request?: Reque
   }
 
   try {
-    await users.updateLabels({ userId, labels: ["student", MUST_CHANGE_LABEL] });
+    // An invited student chooses their own password with the link, so they are not asked for a new one at first sign-in.
+    await users.updateLabels({ userId, labels: invited ? ["student"] : ["student", MUST_CHANGE_LABEL] });
     await tablesDB.createRow({
       ...profiles, rowId: userId, permissions: [],
       data: {
@@ -356,7 +361,10 @@ export async function createStudent(actor: Actor, body: unknown, request?: Reque
     });
     if (input.roomId) await allocate(actor, { residentId: userId, roomId: input.roomId, bedId: input.bedId ?? null, startDate: input.startDate ?? today(), endDate: input.endDate ?? null });
     await recordEvent({ type: "account-created", outcome: "ok", actorId: actor.id, actorRole: actor.role, subjectId: userId, targetType: "account", targetId: userId, detail: "Role: student." }, request);
-    return { id: userId, name: input.name, email: input.email };
+    if (!invited) return { id: userId, name: input.name, email: input.email };
+    // The account is made; a mail problem must not undo it. "Send the invitation again" repeats the e-mail.
+    const invitationSent = await sendInvitation(actor, userId, input.email, request);
+    return { id: userId, name: input.name, email: input.email, invitationSent };
   } catch (err) {
     // Do not leave a sign-in account without a role, a profile or the chosen room behind.
     await tablesDB.deleteRow({ ...profiles, rowId: userId }).catch(() => {});
@@ -366,6 +374,37 @@ export async function createStudent(actor: Actor, body: unknown, request?: Reque
     console.error("Student setup failed, account removed:", (err as { type?: string })?.type ?? "unknown error");
     throw new HttpError(500, "Could not create the student. Please try again.");
   }
+}
+
+/**
+ * Send the invitation e-mail: Appwrite's own e-mail with a link to the page
+ * that sets a password (the e-mail of "Forgot your password?"). Returns
+ * whether Appwrite took it; the reason of a failure is logged, never the
+ * address. Group G, item 30 (FR-UX-16).
+ */
+async function sendInvitation(actor: Actor, userId: string, email: string, request?: Request): Promise<boolean> {
+  try {
+    await guestServices().account.createRecovery({ email, url: `${request ? siteOrigin(request) : "http://localhost:3000"}/reset-password` });
+  } catch (err) {
+    console.error("The invitation e-mail could not be sent:", (err as { type?: string })?.type ?? "unknown error");
+    await recordEvent({ type: "invitation-sent", outcome: "failed", actorId: actor.id, actorRole: actor.role, subjectId: userId, targetType: "account", targetId: userId, detail: "Invitation e-mail could not be sent." }, request);
+    return false;
+  }
+  await recordEvent({ type: "invitation-sent", outcome: "ok", actorId: actor.id, actorRole: actor.role, subjectId: userId, targetType: "account", targetId: userId, detail: invitationDetail }, request);
+  return true;
+}
+
+/** "Send the invitation again" for one student. Administrators only; at most 50 an hour for one administrator. */
+export async function inviteStudent(actor: Actor, studentId: string, request?: Request): Promise<{ invitationSent: boolean }> {
+  requireAdmin(actor);
+  const row = await studentRow(studentId);
+  const since = new Date(Date.now() - STUDENT_LIMIT_WINDOW_MS).toISOString();
+  const { total } = await adminServices().tablesDB.listRows({ ...events, queries: [Query.equal("type", "invitation-sent"), Query.equal("actorId", actor.id), Query.greaterThan("createdAt", since), Query.limit(1)] });
+  if (total >= INVITES_PER_HOUR) {
+    await recordEvent({ type: "rate-limited", outcome: "refused", actorId: actor.id, actorRole: actor.role, targetType: "invitation", detail: `Hourly limit of ${INVITES_PER_HOUR} invitations reached.` }, request);
+    throw new HttpError(429, `At most ${INVITES_PER_HOUR} invitations can be sent in an hour. Please try again later.`);
+  }
+  return { invitationSent: await sendInvitation(actor, row.$id, String(row.email), request) };
 }
 
 /* ------------------------------------------------------------------ */

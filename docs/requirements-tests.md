@@ -15,19 +15,19 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 ## 1. In numbers
 
-- Requirements with a number: **319**. A test carries the identifier of **280** of them; **39** have no test with their identifier.
-- Tests: **2464**. Unit tests: 1599 in 83 files, 1469 with an identifier in the title. Server tests: 865 in 52 files, 733 with an identifier.
+- Requirements with a number: **319**. A test carries the identifier of **282** of them; **37** have no test with their identifier.
+- Tests: **2477**. Unit tests: 1607 in 84 files, 1477 with an identifier in the title. Server tests: 870 in 53 files, 738 with an identifier.
 - 7 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
-| Built | 289 | 270 | 19 |
+| Built | 291 | 272 | 19 |
 | Partly | 12 | 7 | 5 |
-| To build | 13 | 0 | 13 |
+| To build | 11 | 0 | 11 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
-| **All** | **319** | **280** | **39** |
+| **All** | **319** | **282** | **37** |
 
 Built requirements without a test of their identifier (19): FR-01, FR-02, FR-03, FR-07, FR-15, FR-16, FR-19, FR-24, FR-30, FR-31, FR-UX-11, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
@@ -96,10 +96,10 @@ full text and the note on its state are in that file.
 | FR-UX-10 | "Today" screen for administrators: emergencies, new reports, reports without a technician and overdue reports … | Built | 3 | 2 | admin-today (3 unit, 2 server) |
 | FR-UX-11 | Announcements by an administrator for one dormitory or all, with a start and an end time; residents see them … | Built | 0 | 0 | – |
 | FR-UX-12 | An administrator links reports as the same problem as one main report; when the main report changes every … | To build | 0 | 0 | – |
-| FR-UX-13 | An administrator adds students from a CSV file: preview of what will be created and what is wrong before … | To build | 0 | 0 | – |
+| FR-UX-13 | An administrator adds students from a CSV file ("Add from a file" on the Students page): a first line of … | Built | 5 | 3 | student-import (5 unit, 3 server) |
 | FR-UX-14 | Technician phone screen: today's jobs, most urgent first, big buttons; a photo before and after the repair | Partly | 0 | 0 | – |
 | FR-UX-15 | Monthly summary an administrator can print: repair times, reports per category, rooms with repeated faults; … | Built | 6 | 1 | poster (6 unit); emergency (1 server) |
-| FR-UX-16 | Invitation instead of a shared password: the administrator enters name, e-mail and role (for a student also … | To build | 0 | 0 | – |
+| FR-UX-16 | Invitation instead of a shared password, for students: "Add student" offers "Send an invitation e-mail … | Built | 3 | 2 | student-import (3 unit, 2 server) |
 | FR-UX-17 | Setup checklist "Set up your dormitory" with a progress bar until complete; each step says why it matters and … | To build | 0 | 0 | – |
 | FR-UX-18 | Walk-through "See how it works" (/how-it-works, public): a pretend fault, "The kitchen tap drips", in five … | Built | 2 | 1 | onboarding (2 unit, 1 server) |
 | FR-UX-19 | Poster page that prints well on A4: site address in big letters, three steps to report a fault, in English … | Built | 6 | 1 | poster (6 unit); emergency (1 server) |

@@ -59,7 +59,13 @@ export default function StudentsScreen() {
       <PageHeader
         title={t("students.title")}
         subtitle={data ? t("students.subtitle", { students: students.length, dormitories: data.dormitories.length }) : undefined}
-        action={<Link href="/admin/students/add" className={btn.primary}>+ {t("students.add")}</Link>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/students/add" className={btn.primary}>+ {t("students.add")}</Link>
+            {/* Group G, item 30 (FR-UX-13): many students from a file. */}
+            <Link href="/admin/students/import" className={btn.secondary}>{t("import.open")}</Link>
+          </div>
+        }
       />
 
       {loadError && <div className="mb-5"><Alert tone="error">{loadError}</Alert></div>}

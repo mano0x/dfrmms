@@ -132,6 +132,7 @@ export const MANUAL: readonly ManualPart[] = [
       { stats: "nav.statistics", custom: "stats.period.custom", summary: "summary.open" },
       { apply: "apply.title", applications: "nav.applications", more: "nav.more", accept: "applications.accept", reject: "applications.reject", students: "nav.students" },
     ]),
+    task("admin", "import", [{ students: "nav.students", file: "import.open", check: "import.check" }, { create: "import.create", again: "student.invite.button" }]),
     task("admin", "community", [{ more: "nav.more", events: "nav.dormEvents" }]),
     task("admin", "texts", [{ more: "nav.more", texts: "nav.dormTexts" }, { confirmations: "nav.confirmations", issue: "confirmations.issue", refuse: "confirmations.refuse" }]),
     task("admin", "cleaningReq", [{ cleaning: "nav.cleaning", done: "cleaningReq.done", refuse: "cleaningReq.refuse" }]),

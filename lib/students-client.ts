@@ -13,12 +13,18 @@ export type NewStudentForm = {
   name: string; studentNumber: string; email: string; password: string; phone: string | null; university: string | null;
   preferredLanguage: "en" | "lt" | null; roomId: string | null; bedId: string | null; startDate: string | null; endDate: string | null;
 };
+/** The same form with an invitation e-mail in place of a typed password (Group G, item 30). */
+export type InvitedStudentForm = Omit<NewStudentForm, "password"> & { invite: true };
 
 const base = "/api/students";
 const at = (id: string, rest = "") => `${base}/${encodeURIComponent(id)}${rest}`;
 
 export const fetchStudents = () => api<StudentsData>(base);
-export const addStudent = async (input: NewStudentForm) => (await api<{ student: { id: string; name: string; email: string } }>(base, { method: "POST", body: input })).student;
+export const addStudent = async (input: NewStudentForm | InvitedStudentForm) => (await api<{ student: { id: string; name: string; email: string; invitationSent?: boolean } }>(base, { method: "POST", body: input })).student;
+/** Send the invitation e-mail to one student again (Group G, item 30). */
+export const inviteStudent = (id: string) => api<{ invitationSent: boolean }>(at(id, "/invite"), { method: "POST", body: {} });
+/** Check a file of students and, with line numbers, make those students (at most five at a time). */
+export const importStudents = (csv: string, create?: number[]) => api<import("./student-import").ImportCheck>(`${base}/import`, { method: "POST", body: create ? { csv, create } : { csv } });
 export const fetchStudent = (id: string) => api<StudentDetails>(at(id));
 
 /** Ask to see a student's telephone and emergency contact. The reason is recorded and the student can read it. */

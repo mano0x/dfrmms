@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
 import { errorMessage } from "@/lib/reports";
 import { fetchAccommodation, type Accommodation } from "@/lib/rooms";
-import { newStudentSchema, placementProblem } from "@/lib/students";
+import { invitedStudentSchema, newStudentSchema, placementProblem } from "@/lib/students";
 import { addStudent } from "@/lib/students-client";
 import { Alert, AppShell, Card, Field, Icon, LoadingScreen, Spinner, btn, inputCls, selectCls } from "@/components/ui";
 
@@ -37,10 +37,12 @@ export default function AddStudentScreen() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [password, setPassword] = useState("");
+  // Group G, item 30: an invitation e-mail in place of a typed password.
+  const [invite, setInvite] = useState(false);
   const [another, setAnother] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState<{ id: string; name: string; email: string } | null>(null);
+  const [done, setDone] = useState<{ id: string; name: string; email: string; invitationSent?: boolean } | null>(null);
 
   useEffect(() => {
     if (!loading && (!user || role !== "admin")) router.push("/");
@@ -69,8 +71,10 @@ export default function AddStudentScreen() {
       name, studentNumber, email, password, phone: phone.trim() || null, university: university.trim() || null,
       preferredLanguage: (language || null) as "en" | "lt" | null, roomId, bedId, startDate: roomId ? startDate || data?.today || null : null, endDate: roomId ? endDate || null : null,
     };
+    const { password: typed, ...rest } = input;
+    const body = invite ? { ...rest, invite: true as const } : { ...rest, password: typed };
     // The same rules as on the server, so a slip is shown before anything is sent.
-    const parsed = newStudentSchema.safeParse(input);
+    const parsed = invite ? invitedStudentSchema.safeParse(body) : newStudentSchema.safeParse(body);
     const problem = parsed.success ? placementProblem(input) : parsed.error.issues[0]?.message ?? "";
     if (problem) {
       setError(problem);
@@ -79,7 +83,7 @@ export default function AddStudentScreen() {
     setBusy(true);
     setError("");
     try {
-      const student = await addStudent(input);
+      const student = await addStudent(body);
       fetchAccommodation().then(setData).catch(() => {});
       clear();
       // The confirmation is shown; with "Add another student" ticked the empty form stays below it.
@@ -107,7 +111,7 @@ export default function AddStudentScreen() {
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-on-brand"><Icon.Check width={18} height={18} /></span>
                 <div className="min-w-0">
                   <h2 className="text-lg font-semibold text-ink">{t("addstudent.done", { name: done.name })}</h2>
-                  <p className="mt-1 break-words text-sm text-ink-2">{t("addstudent.done.signin", { email: done.email })}</p>
+                  <p className="mt-1 break-words text-sm text-ink-2">{done.invitationSent === undefined ? t("addstudent.done.signin", { email: done.email }) : t(done.invitationSent ? "addstudent.done.invited" : "addstudent.done.notInvited", { email: done.email })}</p>
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
@@ -175,11 +179,19 @@ export default function AddStudentScreen() {
 
               <section className="space-y-4">
                 <h2 className="text-base font-semibold text-ink">{t("addstudent.s3")}</h2>
+                <label htmlFor="st-invite" className="flex min-h-11 items-center gap-3 text-sm text-ink">
+                  <input id="st-invite" type="checkbox" checked={invite} onChange={(e) => setInvite(e.target.checked)} className={checkCls} />
+                  {t("addstudent.invite")}
+                </label>
+                {invite ? (
+                  <p className="text-xs text-muted">{t("addstudent.invite.note")}</p>
+                ) : (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label={t("addstudent.password")} required htmlFor="st-password" hint={t("addstudent.password.hint")}>
                     <input id="st-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={128} className={inputCls} />
                   </Field>
                 </div>
+                )}
                 <label htmlFor="st-another" className="flex min-h-11 items-center gap-3 text-sm text-ink">
                   <input id="st-another" type="checkbox" checked={another} onChange={(e) => setAnother(e.target.checked)} className={checkCls} />
                   {t("addstudent.another")}

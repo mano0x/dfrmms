@@ -99,6 +99,17 @@ export const newStudentSchema = z.object({
 });
 export type NewStudentInput = z.infer<typeof newStudentSchema>;
 
+/**
+ * A new student with an invitation in place of a typed password (Group G of
+ * the order of 2026-12-07, item 30; FR-UX-16): the same fields without the
+ * password, and "invite": true. The account gets a random password that
+ * nobody sees, and Appwrite's own e-mail sends a link to set a password.
+ */
+export const invitedStudentSchema = newStudentSchema.omit({ password: true }).extend({ invite: z.literal(true) });
+export type InvitedStudentInput = z.infer<typeof invitedStudentSchema>;
+/** True when the body asks for an invitation. The schema then decides whether the rest is right. */
+export const asksInvitation = (body: unknown): boolean => typeof body === "object" && body !== null && (body as { invite?: unknown }).invite === true;
+
 /** A bed, a move-in day and a contract end only make sense with a room, and the contract cannot end before it starts. Returns the problem, or null. */
 export const placementProblem = (input: { roomId?: string | null; bedId?: string | null; startDate?: string | null; endDate?: string | null }): string | null => {
   if (input.bedId && !input.roomId) return "Choose the room before the bed.";
