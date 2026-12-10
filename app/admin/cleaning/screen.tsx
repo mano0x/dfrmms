@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { OfficeCleaningRequests } from "@/components/CleaningRequests";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
@@ -298,6 +299,7 @@ export default function CleaningScreen() {
           </div>
         </>
       )}
+      <OfficeCleaningRequests />
     </AppShell>
   );
 }

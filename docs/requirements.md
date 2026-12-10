@@ -502,6 +502,14 @@ All three: built and unit-tested on 2026-12-09; server tests written and not run
 | FR-C-02 | The student sees their own fines on the Payments page with the amount, the rule, the reason, the day and the state (open, paid, cancelled), and the total of the open ones. Only an administrator marks a fine as paid, takes the mark back, or cancels it with a reason (3 to 200 characters), each after a question. No money moves through the system and a fine is never deleted | Built and unit-tested on 2026-12-10; server tests not run yet; not published. |
 | FR-C-03 | The student appeals once against an open fine, within 14 days of the fine, with a reason (10 to 1,000 characters), after a question. Every administrator is told. While the appeal waits, the fine is not marked as paid. A fine of somebody else is "not found" | Built and unit-tested on 2026-12-10; server tests not run yet; not published. |
 | FR-C-04 | An administrator decides a waiting appeal once: keeps the fine, lowers it to a smaller amount (the amount before is kept) or cancels it, always with a reason of 3 to 300 characters that the student reads, after a question. The student is told | Built and unit-tested on 2026-12-10; server tests not run yet; not published. |
+
+### Cleaning for students and supplies (Group G of the order of 2026-12-07, item 31; 2026-12-10; `docs/cleaning-requests.md`; D123)
+
+| ID | Requirement | State |
+|----|-------------|-------|
+| FR-CLN-08 | A student sees on the page "Cleaning" the cleaning schedule of the dormitory they live in today: each area in use, its days and its time. The name of the cleaner is not shown | Built and unit-tested on 2026-12-10; server tests not run yet; not published. |
+| FR-CLN-09 | A student complains about one area in use of their own dormitory (5 to 500 characters), after a question; at most 3 complaints in 24 hours. An area of another dormitory is "not found". Every administrator is told | Built and unit-tested on 2026-12-10; server tests not run yet; not published. |
+| FR-CLN-10 | A cleaner asks for supplies (3 to 300 characters) for a dormitory where they have an area, after a question; at most 10 in 24 hours. On the Cleaning page an administrator answers a complaint or a request once, as done with an answer or refused with a reason (3 to 300 characters), after a question; the author is told and reads it. The security event log never holds the text or the answer; nothing is deleted | Built and unit-tested on 2026-12-10; server tests not run yet; not published. |
 ## Security requirements
 
 | ID | Requirement | State | Module | Note |

@@ -163,7 +163,7 @@ describe("the tabs", () => {
     // Changed on purpose on 2026-12-08 (FR-WAR-09): the student registers guests on a page of their own, "Guests".
     // Changed on purpose on 2026-12-10 (Group G, item 28, FR-EV-01): the student has "Events" with the other things of the community.
     // Changed on purpose on 2026-12-10 (Group G, items 29 and 34, FR-R-02): the student has "Rules and documents".
-    expect(tabsOf("student").map((tab) => tab.href)).toEqual(["/student", "/student/neighbour", "/student/free", "/student/events", "/notifications", "/student/payments", "/student/requests", "/student/guests", "/student/documents", "/student/profile"]);
+    expect(tabsOf("student").map((tab) => tab.href)).toEqual(["/student", "/student/neighbour", "/student/free", "/student/events", "/student/cleaning", "/notifications", "/student/payments", "/student/requests", "/student/guests", "/student/documents", "/student/profile"]);
     // Changed on purpose on 2026-12-05 (FR-UX-38): the technician has "My profile" too.
     expect(tabsOf("technician").map((tab) => tab.href)).toEqual(["/technician", "/notifications", "/profile"]);
     // Changed on purpose on 2026-11-29 (decision D64): the administrator's row is the prototype's row. Users, the two
@@ -301,7 +301,7 @@ describe("the administrator's header and tabs, after the owner's prototype (D64)
   it("FR-ADM-01: the student, the technician and the warden see their own tabs, no menu and no bell", () => {
     // Changed on purpose on 2026-12-05 (D87): the owner renamed "Free stuff" to "Donations".
     // Changed on purpose on 2026-12-06 (FR-REQ-01): "Requests" is new.
-    expect(tabsOf("student").map((tab) => en[tab.label])).toEqual(["Fault reports", "Neighbour notices", "Donations", "Events", "Notifications", "Payments", "Requests", "Guests", "Rules and documents", "My profile"]); // "Guests" since 2026-12-08 (FR-WAR-09); "Rules and documents" since 2026-12-10 (FR-R-02)
+    expect(tabsOf("student").map((tab) => en[tab.label])).toEqual(["Fault reports", "Neighbour notices", "Donations", "Events", "Cleaning", "Notifications", "Payments", "Requests", "Guests", "Rules and documents", "My profile"]); // "Guests" since 2026-12-08 (FR-WAR-09); "Rules and documents" since 2026-12-10 (FR-R-02)
     // Changed on purpose on 2026-12-05 (FR-UX-38): every role has "My profile".
     expect(tabsOf("technician").map((tab) => en[tab.label])).toEqual(["My jobs", "Notifications", "My profile"]); // "Work queue" until Phase 5, Step B
     // Changed on purpose on 2026-12-08 (Group D, FR-WAR-09 to FR-WAR-17): "Guests", "Keys" and "Incidents" are new.

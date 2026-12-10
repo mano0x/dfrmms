@@ -15,19 +15,19 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 ## 1. In numbers
 
-- Requirements with a number: **315**. A test carries the identifier of **272** of them; **43** have no test with their identifier.
-- Tests: **2441**. Unit tests: 1585 in 80 files, 1455 with an identifier in the title. Server tests: 856 in 50 files, 724 with an identifier.
+- Requirements with a number: **318**. A test carries the identifier of **275** of them; **43** have no test with their identifier.
+- Tests: **2451**. Unit tests: 1590 in 81 files, 1460 with an identifier in the title. Server tests: 861 in 51 files, 729 with an identifier.
 - 7 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
-| Built | 281 | 262 | 19 |
+| Built | 284 | 265 | 19 |
 | Partly | 12 | 7 | 5 |
 | To build | 17 | 0 | 17 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
-| **All** | **315** | **272** | **43** |
+| **All** | **318** | **275** | **43** |
 
 Built requirements without a test of their identifier (19): FR-01, FR-02, FR-03, FR-07, FR-15, FR-16, FR-19, FR-24, FR-30, FR-31, FR-UX-11, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
@@ -324,6 +324,9 @@ full text and the note on its state are in that file.
 | FR-C-02 | The student sees their own fines on the Payments page with the amount, the rule, the reason, the day and the … | Built | 2 | 2 | fines (2 unit, 2 server) |
 | FR-C-03 | The student appeals once against an open fine, within 14 days of the fine, with a reason (10 to 1,000 … | Built | 1 | 2 | fines (1 unit, 2 server) |
 | FR-C-04 | An administrator decides a waiting appeal once: keeps the fine, lowers it to a smaller amount (the amount … | Built | 2 | 1 | fines (2 unit, 1 server) |
+| FR-CLN-08 | A student sees on the page "Cleaning" the cleaning schedule of the dormitory they live in today: each area in … | Built | 1 | 1 | cleaning-requests (1 unit, 1 server) |
+| FR-CLN-09 | A student complains about one area in use of their own dormitory (5 to 500 characters), after a question; at … | Built | 1 | 2 | cleaning-requests (1 unit, 2 server) |
+| FR-CLN-10 | A cleaner asks for supplies (3 to 300 characters) for a dormitory where they have an area, after a question; … | Built | 3 | 2 | cleaning-requests (3 unit, 2 server) |
 | SEC-01 | Authentication by e-mail and password; no passwords stored by the application; one message for unknown … | Built | 0 | 0 | – |
 | SEC-02 | Brute-force protection that an attacker cannot turn against the account owner; a limit per network address | Partly | 8 | 1 | sign-in-limits (8 unit, 1 server) |
 | SEC-03 | Session secret only in an httpOnly, Secure, SameSite=Strict cookie; revoked at sign-out | Built | 0 | 0 | – |

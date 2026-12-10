@@ -114,7 +114,7 @@ const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
   student: [
     { name: "nav.group.maintenance", tabs: [{ href: "/student", label: "nav.faultReports" }] },
     // Events for students (Group G, item 28) stand with the other things of the community.
-    { name: "nav.group.community", tabs: [{ href: "/student/neighbour", label: "nav.neighbourNotices" }, { href: "/student/free", label: "nav.freeStuff" }, { href: "/student/events", label: "nav.dormEvents" }] },
+    { name: "nav.group.community", tabs: [{ href: "/student/neighbour", label: "nav.neighbourNotices" }, { href: "/student/free", label: "nav.freeStuff" }, { href: "/student/events", label: "nav.dormEvents" }, { href: "/student/cleaning", label: "nav.cleaning" }] },
     NOTIFICATIONS,
     // The student's own rent charges (fast mode, section 8) and the form to the office (2026-12-06), beside the profile.
     // Guests (Group D of the order of 2026-12-07, item 11) stand beside the payments and the form to the office.

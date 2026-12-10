@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { SuppliesForm } from "@/components/CleaningRequests";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
@@ -156,6 +157,7 @@ export default function MyRoundsScreen() {
           </ul>
         </>
       )}
+      <SuppliesForm />
     </AppShell>
   );
 }

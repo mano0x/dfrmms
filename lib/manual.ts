@@ -76,6 +76,7 @@ export const MANUAL: readonly ManualPart[] = [
     ]),
     task("student", "events", [{ tab: "nav.dormEvents", take: "dormEvents.take" }, { propose: "dormEvents.propose.send" }]),
     task("student", "documents", [{ tab: "nav.documents", read: "documents.rules.button" }, { accept: "documents.agreement.button", print: "documents.print" }, { ask: "documents.confirmation.button" }]),
+    task("student", "cleaning", [{ tab: "nav.cleaning", send: "cleaningReq.complaint.send" }]),
     task("student", "fines", [{ payments: "nav.payments", appeal: "fines.appeal.button" }]),
   ]),
   part("technician", [
@@ -96,6 +97,7 @@ export const MANUAL: readonly ManualPart[] = [
   part("cleaner", [
     task("cleaner", "rounds", [{ tab: "nav.myRounds" }, { done: "cleaning.my.done", yes: "cleaning.my.done.yes" }]),
     task("cleaner", "couldnot", [{ could: "cleaning.my.couldNot" }, { send: "cleaning.my.couldNot.yes" }]),
+    task("cleaner", "supplies", [{ tab: "nav.myRounds", title: "cleaningReq.supplies.title", send: "cleaningReq.supplies.send" }]),
   ]),
   part("admin", [
     task("admin", "queue", [{ tab: "nav.reportsQueue" }, { assign: "queue.assign" }, { close: "queue.close" }, { export: "queue.export" }, { mark: "ask.mark" }, { merge: "merge.open" }]),
@@ -132,6 +134,7 @@ export const MANUAL: readonly ManualPart[] = [
     ]),
     task("admin", "community", [{ more: "nav.more", events: "nav.dormEvents" }]),
     task("admin", "texts", [{ more: "nav.more", texts: "nav.dormTexts" }, { confirmations: "nav.confirmations", issue: "confirmations.issue", refuse: "confirmations.refuse" }]),
+    task("admin", "cleaningReq", [{ cleaning: "nav.cleaning", done: "cleaningReq.done", refuse: "cleaningReq.refuse" }]),
     task("admin", "fines", [{ payments: "nav.payments", give: "fines.give.send" }, { keep: "fines.button.keep", lower: "fines.button.lower", cancel: "fines.button.cancel-appeal" }]),
   ]),
 ];

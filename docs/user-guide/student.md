@@ -146,6 +146,10 @@ The server refuses each of these, whatever a page shows.
 2. Read the agreement and the facts of your stay under it. Type your full name and press "Accept the agreement". Afterwards "Print" opens a page to print it or save it as a PDF.
 3. To get a paper that says you live in the dormitory, press "Ask for a confirmation". When the office has issued it, you get a notification and can print it.
 
+### Cleaning
+
+1. Open "Cleaning". You see when each shared area of your dormitory is cleaned. If an area was not cleaned well, choose it, write what is wrong and press "Send the complaint".
+
 ### A fine
 
 1. Open "Payments". A fine shows the rule, what happened and the amount. If you think it is wrong, press "Appeal" within two weeks and write why. The dormitory office decides and tells you why.

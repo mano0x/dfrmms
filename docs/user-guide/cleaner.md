@@ -60,6 +60,10 @@ The server refuses each of these, whatever a page shows.
 1. Press "Could not clean", choose what is wrong and write what happened.
 2. Press "Yes, send it". A fault report is created for the dormitory office.
 
+### Supplies
+
+1. On "My rounds", under "Ask for supplies", write what is needed and press "Send the request". The dormitory office answers.
+
 ## 5. Test checklist
 
 Tested by: ____________  Date: ____________  Address: ____________  Browser: ____________
