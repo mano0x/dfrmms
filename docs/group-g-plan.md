@@ -106,3 +106,16 @@ are a separate approval that is still open.
 28, 29, 34 (second part), 35, 31, 33, 32, 30, 36. Items 29 and 34 share
 their tables, and 35 names a rule of item 29. Item 30 sends real e-mails
 and item 36 waits for the owner's choice of language, so they come last.
+
+## What was built differently (written after the build, 10 December 2026)
+
+- Item 32: the graphs already existed (FR-STA-08, 2026-12-05). Only the
+  printed or PDF report was built (FR-STA-11). The graph of reports per week
+  was not built (docs/later.md, section 20).
+- Item 36: the owner chose Ukrainian. Its value in
+  `users.preferredLanguage` was not added (not in the approved list), so the
+  language a student gives in the profile stays English or Lithuanian; the
+  switch of the pages offers Ukrainian.
+- Item 30: invitations are for students only; the part of its server test
+  that sends e-mails waits for the owner's word (D45).
+- Decisions D120 to D127 in docs/build-plan.md.

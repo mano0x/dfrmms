@@ -455,3 +455,33 @@ Real details (item 27):
 - A sentence in the privacy notice about these counts (it names the keyed
   hash of the network address for the security log only).
 - The two reset pages in Lithuanian (they are English only).
+
+## 20. Group G of the order of 2026-12-07 (2026-12-10)
+
+What the simplest versions of Group G left out, so that it is not forgotten:
+
+- Events: a waiting list, repeating events, a picture, an event for several
+  dormitories, events past midnight; the names of those who come for staff;
+  a reminder a fixed number of hours before.
+- Rules and agreement: numbered sections that a fine can point at; a version
+  that is withdrawn; a reminder notification to read new rules; one text for
+  all dormitories; an electronic signature (a typed name is not one).
+- Residence confirmation: a text checked by a lawyer; a stamp or a signature
+  image; a confirmation in Lithuanian next to the English one.
+- Fines: a warden who proposes a fine; a fine chosen from the rules; payment
+  online and reminders (on the DO NOT BUILD list).
+- Cleaning: a stock list of supplies with numbers; a photo with a complaint;
+  telling the cleaner about a complaint.
+- Onboarding: FR-UX-17, the setup checklist of the office; due days on the
+  first-week checklist; pictures in the walk-through.
+- Statistics: a graph of reports per week (promised in the plan of
+  2026-12-10, not built: it changes the shape of the statistics that the
+  export and its tests depend on).
+- Import and invitation: invitations for staff; the words of the invitation
+  e-mail (Appwrite's recovery template; the owner can change it in the
+  Appwrite console); importing other things than students.
+- Languages: the Ukrainian draft read by a native speaker; the nine pages
+  and the server texts that are English only, also in Ukrainian; "uk" as a
+  value of the student's preferred language (needs a database addition).
+- Retention: periods for the eight new tables of Group G (they are not among
+  the rules of D118).
