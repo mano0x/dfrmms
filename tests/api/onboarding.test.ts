@@ -47,7 +47,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await persistently(cleanUp);
   // The welcome mark of the test student is put back as it was before the file ran.
-  await persistently(() => tablesDB.updateRow({ databaseId: DB, tableId: "users", rowId: "test-student4", data: { welcomeDoneAt: welcomeBefore } }));
+  await persistently(() => tablesDB.updateRow({ databaseId: DB, tableId: "users", rowId: "test-student4", data: { welcomeDoneAt: welcomeBefore } as Record<string, string | null> }));
   await persistently(() => removeTestEvents(RUN_STARTED));
 });
 

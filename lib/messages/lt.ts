@@ -3012,4 +3012,5 @@ export const lt: Messages = {
   "manual.admin.import.s1": "Atidarykite „{students}“ ir paspauskite „{file}“. Pasirinkite CSV failą ir paspauskite „{check}“. Niekas dar neišsaugoma: kiekvienoje eilutėje matysite, kas bus sukurta arba kas negerai.",
   "manual.admin.import.s2": "Paspauskite „{create}“. Sukuriami studentai be problemų, kiekvienam išsiunčiamas kvietimas pasirinkti slaptažodį. Studento puslapyje „{again}“ išsiunčia laišką dar kartą.",
   "map.line": "{dormitory} žemėlapyje:",
+  "lang.uk": "Українська",
 };

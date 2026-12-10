@@ -16,7 +16,7 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 ## 1. In numbers
 
 - Requirements with a number: **320**. A test carries the identifier of **283** of them; **37** have no test with their identifier.
-- Tests: **2478**. Unit tests: 1608 in 84 files, 1478 with an identifier in the title. Server tests: 870 in 53 files, 738 with an identifier.
+- Tests: **2481**. Unit tests: 1611 in 85 files, 1481 with an identifier in the title. Server tests: 870 in 53 files, 738 with an identifier.
 - 7 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
@@ -356,7 +356,7 @@ full text and the note on its state are in that file.
 | NFR-06 | Rules in pure modules with unit tests; lint, type-check and tests pass in CI | Built | 14 | 0 | requirements-tests (8 unit); threat-model (6 unit) |
 | NFR-07 | Lists are paged and filtered on the server | Built | 8 | 5 | maintenance (1 unit); platform (4 unit); reports-queue (3 unit); events (1 server); report-list (4 server) |
 | NFR-08 | Data can be exported and restored with a documented script | Partly | 39 | 0 | backup (5 unit); restore (34 unit) |
-| NFR-09 | Interface in English, Lithuanian as an option | Partly | 13 | 0 | locale (2 unit); plain-words (4 unit); platform (3 unit); reports-queue (3 unit); second-step (1 unit) |
+| NFR-09 | Interface in English, Lithuanian as an option | Partly | 16 | 0 | locale (2 unit); plain-words (4 unit); platform (3 unit); reports-queue (3 unit); second-step (1 unit); ukrainian (3 unit) |
 | NFR-10 | A report that cannot be read from the database is answered "try again" (503), not "not found". Only a report … | Built | 2 | 1 | queue-extras (2 unit, 1 server) |
 | NFR-11 | The server tests can run against a separate test project, and they refuse to run when the server and the … | Built | 15 | 0 | test-project (15 unit) |
 

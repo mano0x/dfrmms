@@ -26,7 +26,7 @@ const EMAIL_PREFIX = "dfrmms.stutest.import.";
 const SEND = process.env.DFRMMS_SEND_TEST_INVITES === "yes";
 const HEADER = "name,email,studentNumber,university,dormitory,room,bed,startDate";
 let admin = "", student1 = "", warden = "";
-let freeRoom = "", takenNumber = "";
+let freeRoom = "";
 
 const all = async (tableId: string, queries: string[] = []) => (await tablesDB.listRows({ databaseId: DB, tableId, queries: [...queries, Query.limit(500)] })).rows;
 const drop = (tableId: string, rowId: string) => tablesDB.deleteRow({ databaseId: DB, tableId, rowId }).catch(() => {});
@@ -56,7 +56,6 @@ beforeAll(async () => {
   // A room of Dormitory A with a free place today, from the administrator's own page.
   const rooms = (await call("/api/accommodation", { cookie: admin })).data.rooms as { dormitoryId: string; number: string; status: string; capacity: number; occupiedToday: number; upcoming: number }[];
   freeRoom = rooms.find((r) => r.dormitoryId === "dorm-dormitory-a" && r.status === "available" && r.occupiedToday + r.upcoming < r.capacity)?.number ?? "";
-  takenNumber = String((await tablesDB.getRow({ databaseId: DB, tableId: "users", rowId: "test-student1" })).studentNumber ?? "");
 }, 120_000);
 
 afterAll(async () => {
@@ -80,7 +79,9 @@ describe("students from a file: checking", () => {
       line("nodorm", { dormitory: "No Such Dormitory" }),
       line("noroom", { room: "no-such-room" }),
       line("again", { email: `${EMAIL_PREFIX}${RUN}.good@example.com` }),
-      line("taken", { number: takenNumber }),
+      // No test account has a student ID, and a real student's ID is never used in a test: the rule of "ID already taken"
+      // is checked by tests/unit/student-import.test.ts. This line has no ID at all.
+      line("noid", { number: "" }),
       line("exists", { email: "dfrmms.test.student1@example.com" }),
       line("nobed", { bed: "Z" }),
     ].join("\n");
@@ -92,7 +93,7 @@ describe("students from a file: checking", () => {
     expect(by(3).problems).toContain("No dormitory in use is called \"No Such Dormitory\".");
     expect(by(4).problems).toContain("Dormitory A has no room \"no-such-room\".");
     expect(by(5).problems).toContain("The same e-mail address as line 2.");
-    expect(by(6).problems).toContain("A student with this student ID already exists.");
+    expect(by(6).problems).toContain("The student ID must be at least 3 characters.");
     expect(by(7).problems).toContain("An account with this e-mail address already exists.");
     expect(by(8).problems).toContain(`Room ${freeRoom} has no bed "Z".`);
     expect(check).toMatchObject({ ready: 1, wrong: 6 });

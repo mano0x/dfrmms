@@ -7,8 +7,9 @@ import { firstPageFor } from "../../lib/roles";
 import { SETTINGS } from "../../lib/settings";
 
 describe("the two languages", () => {
-  it("FR-UX-04: the application has English and Lithuanian, and starts in English", () => {
-    expect([...LOCALES]).toEqual(["en", "lt"]);
+  // Changed on purpose on 2026-12-10 (Group G of the order of 2026-12-07, item 36): Ukrainian is a third language, chosen by the owner.
+  it("FR-UX-04: the application has English, Lithuanian and Ukrainian, and starts in English", () => {
+    expect([...LOCALES]).toEqual(["en", "lt", "uk"]);
     expect(DEFAULT_LOCALE).toBe("en");
   });
   it("FR-UX-04: a stored choice that is not one of the two languages falls back to English", () => {
@@ -66,7 +67,8 @@ describe("the two languages", () => {
   });
   it("NFR-09: no Lithuanian text of Phase 1 was left in English by mistake", () => {
     // Words that are the same in both languages on purpose.
-    const same = new Set<MessageKey>(["lang.en", "lang.lt"]);
+    // Each language is named in its own language in every file, so these are the same everywhere ("lang.uk" since 2026-12-10).
+    const same = new Set<MessageKey>(["lang.en", "lang.lt", "lang.uk"]);
     const phaseOne = (Object.keys(en) as MessageKey[]).filter((key) => /^(lang|shell|nav|signin|warden|users)\./.test(key) || /^role\.badge\./.test(key) || /^help\.warden\./.test(key));
     expect(phaseOne.length).toBeGreaterThan(60);
     for (const key of phaseOne) if (!same.has(key)) expect(lt[key], key).not.toBe(en[key]);
