@@ -140,6 +140,12 @@ The server refuses each of these, whatever a page shows.
 1. Open "Events". You see the events of your dormitory that have not ended. Press "Take a place" to take a place. You get a reminder on the day before.
 2. To propose an event, fill in the form and press "Send the proposal". The warden or the dormitory office publishes it, or tells you why not.
 
+### Rules and documents
+
+1. Open "Rules and documents". Read the rules of your dormitory and press "I have read the rules". Until you do, a band on your first page reminds you.
+2. Read the agreement and the facts of your stay under it. Type your full name and press "Accept the agreement". Afterwards "Print" opens a page to print it or save it as a PDF.
+3. To get a paper that says you live in the dormitory, press "Ask for a confirmation". When the office has issued it, you get a notification and can print it.
+
 ## 5. Test checklist
 
 Tested by: ____________  Date: ____________  Address: ____________  Browser: ____________

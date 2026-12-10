@@ -19,6 +19,7 @@ import { ReportSteps, StepsLine } from "@/components/ReportSteps";
 import { ReportMessages } from "@/components/ReportMessages";
 import { SharedReportLine, SharedReports } from "@/components/SharedReports";
 import { OfficeBanners } from "@/components/OfficeBanners";
+import { DocumentsBand } from "@/components/DocumentsBand";
 import { OfficeTimesCard } from "@/components/OfficeTimes";
 import { isSharedArea, type FaultArea } from "@/lib/fault-location";
 import { statusWord, whatHappensNext } from "@/lib/plain-words";
@@ -265,6 +266,7 @@ export default function StudentDashboard() {
 
       {/* What the dormitory office already knows: its active notices for this student's dormitory (fast mode, section 5). */}
       <OfficeBanners />
+      <DocumentsBand />
 
       {/* A technician is assigned and will come to the room: when and where the visit code is made. */}
       {codeDue.length > 0 && (

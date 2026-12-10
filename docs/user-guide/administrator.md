@@ -157,6 +157,11 @@ The server refuses each of these, whatever a page shows.
 
 1. Open "More", then "Events". You answer the proposals of every dormitory, make events and cancel them, as a warden does for one dormitory.
 
+### Rules, agreement and confirmations
+
+1. Open "More", then "Dormitory texts". Choose the dormitory and the text, write it and publish it. A published version is never changed. A change is a new version with a line on what changed.
+2. Under "Confirmations" you answer students who ask for a residence confirmation: "Issue" with the name and position of the person who signs, or "Refuse" with a reason.
+
 ## 5. Test checklist
 
 Tested by: ____________  Date: ____________  Address: ____________  Browser: ____________

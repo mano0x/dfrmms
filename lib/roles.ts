@@ -118,7 +118,7 @@ const TABS: Record<Exclude<Role, "admin">, TabGroup[]> = {
     NOTIFICATIONS,
     // The student's own rent charges (fast mode, section 8) and the form to the office (2026-12-06), beside the profile.
     // Guests (Group D of the order of 2026-12-07, item 11) stand beside the payments and the form to the office.
-    { tabs: [{ href: "/student/payments", label: "nav.payments" }, { href: "/student/requests", label: "nav.requests" }, { href: "/student/guests", label: "nav.guests" }, { href: "/student/profile", label: "nav.myProfile" }] },
+    { tabs: [{ href: "/student/payments", label: "nav.payments" }, { href: "/student/requests", label: "nav.requests" }, { href: "/student/guests", label: "nav.guests" }, { href: "/student/documents", label: "nav.documents" }, { href: "/student/profile", label: "nav.myProfile" }] },
   ],
   technician: [
     { name: "nav.group.maintenance", tabs: [{ href: "/technician", label: "nav.workQueue" }] },
@@ -198,6 +198,9 @@ const ADMIN_MORE: readonly Tab[] = [
   { href: "/admin/applications", label: "nav.applications" },
   // Events for students in every dormitory (Group G, item 28, docs/dorm-events.md). "/admin/events" is the security log.
   { href: "/admin/student-events", label: "nav.dormEvents" },
+  // The texts of each dormitory with versions, and the residence confirmations (Group G, items 29 and 34, docs/dorm-documents.md).
+  { href: "/admin/texts", label: "nav.dormTexts" },
+  { href: "/admin/confirmations", label: "nav.confirmations" },
   // The administrator's own account (FR-UX-38, 2026-12-05).
   { href: "/profile", label: "nav.myProfile" },
 ];

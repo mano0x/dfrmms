@@ -75,6 +75,7 @@ export const MANUAL: readonly ManualPart[] = [
       { profile: "nav.myProfile", open: "profile.incidents.open" },
     ]),
     task("student", "events", [{ tab: "nav.dormEvents", take: "dormEvents.take" }, { propose: "dormEvents.propose.send" }]),
+    task("student", "documents", [{ tab: "nav.documents", read: "documents.rules.button" }, { accept: "documents.agreement.button", print: "documents.print" }, { ask: "documents.confirmation.button" }]),
   ]),
   part("technician", [
     task("technician", "jobs", [{ tab: "nav.workQueue" }, null, null]),
@@ -129,6 +130,7 @@ export const MANUAL: readonly ManualPart[] = [
       { apply: "apply.title", applications: "nav.applications", more: "nav.more", accept: "applications.accept", reject: "applications.reject", students: "nav.students" },
     ]),
     task("admin", "community", [{ more: "nav.more", events: "nav.dormEvents" }]),
+    task("admin", "texts", [{ more: "nav.more", texts: "nav.dormTexts" }, { confirmations: "nav.confirmations", issue: "confirmations.issue", refuse: "confirmations.refuse" }]),
   ]),
 ];
 

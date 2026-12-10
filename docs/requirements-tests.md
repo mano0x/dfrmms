@@ -15,19 +15,19 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 ## 1. In numbers
 
-- Requirements with a number: **303**. A test carries the identifier of **260** of them; **43** have no test with their identifier.
-- Tests: **2402**. Unit tests: 1561 in 78 files, 1431 with an identifier in the title. Server tests: 841 in 48 files, 709 with an identifier.
+- Requirements with a number: **311**. A test carries the identifier of **268** of them; **43** have no test with their identifier.
+- Tests: **2427**. Unit tests: 1577 in 79 files, 1447 with an identifier in the title. Server tests: 850 in 49 files, 718 with an identifier.
 - 7 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
-| Built | 269 | 250 | 19 |
+| Built | 277 | 258 | 19 |
 | Partly | 12 | 7 | 5 |
 | To build | 17 | 0 | 17 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
-| **All** | **303** | **260** | **43** |
+| **All** | **311** | **268** | **43** |
 
 Built requirements without a test of their identifier (19): FR-01, FR-02, FR-03, FR-07, FR-15, FR-16, FR-19, FR-24, FR-30, FR-31, FR-UX-11, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
@@ -312,6 +312,14 @@ full text and the note on its state are in that file.
 | FR-EV-04 | A student of the dormitory takes a place at a published event until it starts and gives it back, each after a … | Built | 4 | 2 | dorm-events (4 unit, 2 server) |
 | FR-EV-05 | A published event that has not ended is cancelled with a reason, after a question. Everybody with a place and … | Built | 1 | 1 | dorm-events (1 unit, 1 server) |
 | FR-EV-06 | The daily job sends one notification to everybody with a place at a published event that starts tomorrow on … | Built | 1 | 1 | dorm-events (1 unit, 1 server) |
+| FR-R-01 | An administrator writes the rules of a dormitory as plain text (a title of 3 to 120 characters and a text of … | Built | 4 | 1 | dorm-documents (4 unit, 1 server) |
+| FR-R-02 | The students of that dormitory see the newest rules on the page "Rules and documents", and a band on their … | Built | 1 | 1 | dorm-documents (1 unit, 1 server) |
+| FR-R-03 | The administrator sees, for the newest version of the rules or the agreement, how many of the students who … | Built | 1 | 1 | dorm-documents (1 unit, 1 server) |
+| FR-R-04 | Every text of a dormitory is shown as plain paragraphs, never as HTML, so nothing in it can run. The security … | Built | 1 | 0 | dorm-documents (1 unit) |
+| FR-G-01 | An administrator writes the agreement of a dormitory in versions, as the rules. The system writes no legal … | Built | 1 | 0 | dorm-documents (1 unit) |
+| FR-G-02 | A student sees the newest agreement of their dormitory with the facts of their own stay from the records … | Built | 2 | 1 | dorm-documents (2 unit, 1 server) |
+| FR-G-03 | A page without menus prints, or saves as a PDF with the browser, the student's accepted agreement (text, … | Built | 1 | 1 | dorm-documents (1 unit, 1 server) |
+| FR-G-04 | A student asks for a residence confirmation (an optional purpose of up to 120 characters; one may wait at a … | Built | 5 | 4 | dorm-documents (5 unit, 4 server) |
 | SEC-01 | Authentication by e-mail and password; no passwords stored by the application; one message for unknown … | Built | 0 | 0 | – |
 | SEC-02 | Brute-force protection that an attacker cannot turn against the account owner; a limit per network address | Partly | 8 | 1 | sign-in-limits (8 unit, 1 server) |
 | SEC-03 | Session secret only in an httpOnly, Secure, SameSite=Strict cookie; revoked at sign-out | Built | 0 | 0 | – |
