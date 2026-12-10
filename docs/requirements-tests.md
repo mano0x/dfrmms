@@ -15,19 +15,19 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 ## 1. In numbers
 
-- Requirements with a number: **318**. A test carries the identifier of **275** of them; **43** have no test with their identifier.
-- Tests: **2451**. Unit tests: 1590 in 81 files, 1460 with an identifier in the title. Server tests: 861 in 51 files, 729 with an identifier.
+- Requirements with a number: **318**. A test carries the identifier of **279** of them; **39** have no test with their identifier.
+- Tests: **2462**. Unit tests: 1597 in 82 files, 1467 with an identifier in the title. Server tests: 865 in 52 files, 733 with an identifier.
 - 7 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
-| Built | 284 | 265 | 19 |
+| Built | 288 | 269 | 19 |
 | Partly | 12 | 7 | 5 |
-| To build | 17 | 0 | 17 |
+| To build | 13 | 0 | 13 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
-| **All** | **318** | **275** | **43** |
+| **All** | **318** | **279** | **39** |
 
 Built requirements without a test of their identifier (19): FR-01, FR-02, FR-03, FR-07, FR-15, FR-16, FR-19, FR-24, FR-30, FR-31, FR-UX-11, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
@@ -88,11 +88,11 @@ full text and the note on its state are in that file.
 | FR-UX-02 | The first screen speaks to the student first: "Something broken? Report it in one minute."; staff use the … | Built | 2 | 0 | locale (2 unit) |
 | FR-UX-03 | Emergency help without signing in: "Emergency? Call 112" and the dormitory's duty numbers; an administrator … | Built | 13 | 3 | emergency (13 unit, 3 server) |
 | FR-UX-04 | Language switch, English and Lithuanian, on every page, starting with the first screen | Partly | 17 | 0 | applications-pages (1 unit); ask-again (1 unit); guests (1 unit); incidents (1 unit); keys (1 unit); locale (7 unit); move-out (1 unit); office-times (1 unit); paid-claim (1 unit); profile-page (1 unit); public-pages (1 unit) |
-| FR-UX-05 | "New here?" page without signing in: how to get a place, where the building is, what to do in the first week; … | To build | 0 | 0 | – |
+| FR-UX-05 | "New here?" (/new-here) without signing in: how to get a place, and for each dormitory in use its name, … | Built | 2 | 1 | onboarding (2 unit, 1 server) |
 | FR-UX-06 | Choose the fault by picture: no heating, no hot water, water leak, no electricity, broken lock or door, … | To build | 0 | 0 | – |
 | FR-UX-07 | "What to do right now" tip after the fault type is chosen; written by administrators; two or three seeded … | To build | 0 | 0 | – |
 | FR-UX-08 | The resident marks when they are in the room (morning, afternoon, evening, by day); the technician sees it … | To build | 0 | 0 | – |
-| FR-UX-09 | First-week checklist that each dormitory can edit (SAMPLE items); the student ticks what is done; only the … | To build | 0 | 0 | – |
+| FR-UX-09 | First-week checklist: an administrator writes the items of a dormitory as a versioned dormitory text (one per … | Built | 2 | 1 | onboarding (2 unit, 1 server) |
 | FR-UX-10 | "Today" screen for administrators: emergencies, new reports, reports without a technician and overdue reports … | Built | 3 | 2 | admin-today (3 unit, 2 server) |
 | FR-UX-11 | Announcements by an administrator for one dormitory or all, with a start and an end time; residents see them … | Built | 0 | 0 | – |
 | FR-UX-12 | An administrator links reports as the same problem as one main report; when the main report changes every … | To build | 0 | 0 | – |
@@ -101,10 +101,10 @@ full text and the note on its state are in that file.
 | FR-UX-15 | Monthly summary an administrator can print: repair times, reports per category, rooms with repeated faults; … | Built | 6 | 1 | poster (6 unit); emergency (1 server) |
 | FR-UX-16 | Invitation instead of a shared password: the administrator enters name, e-mail and role (for a student also … | To build | 0 | 0 | – |
 | FR-UX-17 | Setup checklist "Set up your dormitory" with a progress bar until complete; each step says why it matters and … | To build | 0 | 0 | – |
-| FR-UX-18 | Walk-through "See how it works": a pretend fault from new to fixed, on screen only; nothing is saved and no … | To build | 0 | 0 | – |
+| FR-UX-18 | Walk-through "See how it works" (/how-it-works, public): a pretend fault, "The kitchen tap drips", in five … | Built | 2 | 1 | onboarding (2 unit, 1 server) |
 | FR-UX-19 | Poster page that prints well on A4: site address in big letters, three steps to report a fault, in English … | Built | 6 | 1 | poster (6 unit); emergency (1 server) |
 | FR-UX-20 | Every empty list says what will appear there and what causes it | Built | 1 | 0 | plain-words (1 unit) |
-| FR-UX-21 | Welcome cards at first sign-in: report a problem, follow it, confirm it is fixed; shown once, with a skip … | To build | 0 | 0 | – |
+| FR-UX-21 | Welcome cards at a student's first sign-in: report a problem, follow it, confirm it is fixed. "Done" or … | Built | 1 | 1 | onboarding (1 unit, 1 server) |
 | FR-UX-22 | "Who can see this" notes beside every personal field, taken from the same rules the server enforces; a test … | Partly | 0 | 0 | – |
 | FR-UX-23 | Plain words for every status with what happens next, using the report's real target time; no invented … | Built | 15 | 0 | plain-words (15 unit) |
 | FR-UX-24 | Students see "Dormitory office" where the screen says "Administrator" | Built | 4 | 0 | plain-words (4 unit) |

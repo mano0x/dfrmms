@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
 import { helpFor } from "@/lib/plain-words";
 import { OfficeTimesCard } from "@/components/OfficeTimes";
+import { WelcomeAgain } from "@/components/Onboarding";
 import { AppShell, Card, LoadingScreen, PageHeader, btn } from "@/components/ui";
 
 /**
@@ -54,6 +55,7 @@ export default function HelpPage() {
 
       {/* When somebody is in the office: the student's own dormitory, from the server (Group C, item 7). */}
       {role === "student" && <OfficeTimesCard className="mt-6 sm:p-6" />}
+      {role === "student" && <WelcomeAgain />}
 
       <Card className="mt-6 p-5 sm:p-6">
         <h2 className="text-base font-semibold text-ink">{t("help.contact.title")}</h2>

@@ -217,3 +217,6 @@ export function OfficeTimesEditor() {
     </Card>
   );
 }
+
+/** The week of office times, for other pages that show one (Group G, item 33: "New here?"). */
+export { Week as OfficeWeek };

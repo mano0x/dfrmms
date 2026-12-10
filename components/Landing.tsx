@@ -5,7 +5,7 @@ import type { MessageKey } from "@/lib/messages/en";
 import { MANUAL_ROLES } from "@/lib/manual";
 import type { Role } from "@/lib/roles";
 import { PublicFooter } from "@/components/PublicPage";
-import { Icon } from "@/components/ui";
+import { Icon, btn } from "@/components/ui";
 
 const STEPS = [1, 2, 3] as const;
 const POINTS = [1, 2, 3, 4] as const;
@@ -40,6 +40,11 @@ export function Landing() {
             </li>
           ))}
         </ol>
+        {/* Group G, item 33: the walk-through of a pretend fault, and the page for people who are new (FR-UX-18, FR-UX-05). */}
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Link href="/how-it-works" className={btn.secondary}>{t("landing.how.walk")}</Link>
+          <Link href="/new-here" className={btn.secondary}>{t("landing.newHere")}</Link>
+        </div>
       </section>
 
       <section aria-labelledby="landing-who" className="border-t border-line bg-surface-2">

@@ -39,7 +39,7 @@ export const homeOf = (role: Role): string => HOME[role];
  * addresses under /api/applications that need no session
  * (lib/server/applications.ts).
  */
-export const PUBLIC_PAGES: readonly string[] = ["/", "/login", "/forgot-password", "/reset-password", "/manual", "/privacy", "/emergency", "/poster", "/apply"];
+export const PUBLIC_PAGES: readonly string[] = ["/", "/login", "/forgot-password", "/reset-password", "/manual", "/privacy", "/emergency", "/poster", "/apply", "/new-here", "/how-it-works"];
 
 /** Pages every signed-in person may open, whatever their role. "/profile" (2026-12-05) shows the caller their own account. */
 export const SHARED_PAGES: readonly string[] = ["/notifications", "/help", "/change-password", "/profile"];
