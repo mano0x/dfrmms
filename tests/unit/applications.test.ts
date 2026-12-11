@@ -107,9 +107,11 @@ describe("the decision", () => {
     expect(applicationDecisionSchema.safeParse({ action: "reject", text: "No free place.", decidedById: "x" }).success).toBe(false);
   });
   it("FR-APP-05: an application is decided once", () => {
-    expect(APPLICATION_STATUSES).toEqual(["waiting", "accepted", "rejected"]);
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, item 5): an applicant can withdraw, and the office has a waiting list.
+    expect(APPLICATION_STATUSES).toEqual(["waiting", "accepted", "rejected", "withdrawn"]);
     expect(decisionProblem({ status: "waiting" })).toBeNull();
     for (const status of ["accepted", "rejected", "", "something"]) expect(decisionProblem({ status }), status).toBe("This application is already decided.");
+    expect(decisionProblem({ status: "withdrawn" })).toBe("The applicant has withdrawn this application.");
   });
   it("FR-APP-04: the office's list shows what waits first, the longest wait on top, then the newest decision", () => {
     const list = [

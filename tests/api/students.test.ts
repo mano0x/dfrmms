@@ -169,7 +169,8 @@ describe("adding a student", () => {
     expect(res.status).toBe(200);
     expect(res.data.student).toMatchObject({ id: a, name: `${MARK} A`, email: emailOf("a"), studentNumber: numberOf("a").toUpperCase(), university: "SAMPLE University", status: "active", mustChangePassword: true });
     expect(res.data.stay).toMatchObject({ dormitoryName: `${MARK} House ${RUN}`, roomNumber: "501", bedLetter: "A", startDate: TODAY, endDate: day(200), current: true, roommates: [] });
-    expect(res.data.contact).toEqual({ hasPhone: true, hasEmergency: false });
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, items 4 and 7): the further contacts and the home address are part of the same marks and of the same look. This student stored neither.
+    expect(res.data.contact).toEqual({ hasPhone: true, hasEmergency: false, hasMoreContacts: false, hasHomeAddress: false });
     expect(res.data.reportCounts).toEqual({ total: 0, inProgress: 0, resolved: 0, closed: 0 });
     expect(JSON.stringify(res.data)).not.toContain(PHONE.a);
   });
@@ -389,8 +390,10 @@ describe("the telephone and the emergency contact", () => {
 
   it("FR-STU-06: the student's page says that they are stored and does not contain them", async () => {
     const res = await call(`/api/students/${a}`, { cookie: admin });
-    expect(res.data.contact).toEqual({ hasPhone: true, hasEmergency: true });
-    expect(res.data.visit).toEqual({ entryWhenOut: true, bestVisitTime: "Mornings", visitNotify: "phone" });
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, items 4 and 7): the further contacts and the home address are part of the same marks and of the same look. This student stored neither.
+    expect(res.data.contact).toEqual({ hasPhone: true, hasEmergency: true, hasMoreContacts: false, hasHomeAddress: false });
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, item 7): the ticked times of the week are part of the visit wishes. This student ticked none.
+    expect(res.data.visit).toEqual({ entryWhenOut: true, bestVisitTime: "Mornings", visitNotify: "phone", visitSlots: [] });
     const text = JSON.stringify(res.data);
     for (const plain of [PHONE.aNew, PHONE.contact, CONTACT.name]) expect(text, plain).not.toContain(plain);
   });
@@ -418,7 +421,8 @@ describe("the telephone and the emergency contact", () => {
   it("FR-STU-06: with a reason the administrator sees both, and the look is written to the log with the reason", async () => {
     const res = await look(a, { reason: `  ${REASON}  ` });
     expect(res.status).toBe(200);
-    expect(res.data.contact).toEqual({ phone: PHONE.aNew, emergency: CONTACT });
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, items 4 and 7): the further contacts and the home address are part of the same marks and of the same look. This student stored neither.
+    expect(res.data.contact).toEqual({ phone: PHONE.aNew, emergency: CONTACT, moreContacts: [], homeAddress: null });
     const rows = await eventsOf("contact-viewed", a);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ outcome: "ok", actorId: "test-admin", actorRole: "admin", subjectId: a, targetType: "account", targetId: a, detail: `Reason given: ${REASON}` });

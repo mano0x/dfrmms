@@ -3,11 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Actor } from "../../lib/access";
 import { TABLES } from "../../lib/appwrite/config";
 import { keyFeeStateOf } from "../../lib/keys";
-import { en } from "../../lib/messages/en";
+import { en, placeholdersOf } from "../../lib/messages/en";
 import { lt } from "../../lib/messages/lt";
+import { ru } from "../../lib/messages/ru";
 import { chargeState } from "../../lib/payments";
 import {
-  ANONYMISED_COLUMNS, ANONYMISE_KEEPS, ANONYMISE_PER_HOUR, ANONYMISE_REASON_MAX, ANONYMISE_REASON_MIN, ANONYMISE_REMOVES, FORMER_GUEST_NAME, FORMER_RESIDENT_NAME, RETENTION_JOB_ID,
+  ANONYMISED_COLUMNS, ANONYMISE_KEEPS, ANONYMISE_PER_HOUR, ANONYMISE_REASON_MAX, ANONYMISE_REASON_MIN, ANONYMISE_REMOVES, FORMER_GUEST_NAME, FORMER_RESIDENT_NAME, REPORT_PART_TABLES, RETENTION_JOB_ID,
+  RETENTION_MAX_REPORTS_PER_RUN, photosRemovedFields,
   RETENTION_MAX_ROWS_PER_RULE, RETENTION_MAX_STUDENTS_PER_RUN, RETENTION_MODES, RETENTION_MONTHS, RETENTION_RULES, RETENTION_RULE_IDS, anonymiseInputSchema, anonymiseProblem,
   anonymisedDetail, anonymisedEmail, anonymisedFields, canManageRetention, cutoff, formerStudentsBefore, isDue, lastStayEnd, matchesSelection, momentOf, monthsBefore,
   owesMoney, reasonNamesPerson, retentionMode, retentionOverview, retentionRunDetail, ruleOf, type AnonymiseFacts, type RetentionFacts, type RetentionRun,
@@ -44,8 +46,9 @@ const NOW = new Date("2026-12-09T03:00:00.000Z");
 type Stored = Record<string, unknown> & { $id: string };
 type Asked = { method: string; attribute?: string; values?: unknown[] };
 
-function standIn(tables: Record<string, Stored[]>, accountIds: string[]) {
+function standIn(tables: Record<string, Stored[]>, accountIds: string[], fileIds: string[] = []) {
   const calls: string[] = [];
+  const files = new Set(fileIds);
   const data = new Map<string, Map<string, Stored>>();
   const rowsOf = (tableId: string) => {
     if (!data.has(tableId)) data.set(tableId, new Map());
@@ -63,6 +66,7 @@ function standIn(tables: Record<string, Stored[]>, accountIds: string[]) {
     if (asked.method === "lessThan") return !empty && String(value) < String(asked.values?.[0]);
     if (asked.method === "greaterThan") return !empty && String(value) > String(asked.values?.[0]);
     if (asked.method === "isNull") return empty;
+    if (asked.method === "isNotNull") return !empty;
     return true; // limit and cursorAfter choose a page, not a row
   };
 
@@ -115,10 +119,18 @@ function standIn(tables: Record<string, Stored[]>, accountIds: string[]) {
       return {};
     },
   };
+  const storage = {
+    deleteFile: async ({ fileId }: { bucketId: string; fileId: string }) => {
+      calls.push(`deleteFile ${fileId}`);
+      if (!files.delete(fileId)) throw gone("file");
+      return {};
+    },
+  };
   return {
-    services: { tablesDB, users },
+    services: { tablesDB, users, storage },
     calls,
     accounts,
+    files,
     rows: (tableId: string) => [...rowsOf(tableId).values()],
     row: (tableId: string, rowId: string) => rowsOf(tableId).get(rowId),
     /** The calls that change something. Reading is not one of them. */
@@ -138,7 +150,7 @@ const profile = (id: string, name: string, extra: Record<string, unknown> = {}):
  *   st-recent   left in August 2026                                                  -> too early
  *   st-owes     left in 2024 and has a rent charge that is neither paid nor cancelled -> money is owed
  */
-function dormitory(change: (tables: Record<string, Stored[]>) => void = () => {}) {
+function dormitory(change: (tables: Record<string, Stored[]>) => void = () => {}, fileIds: string[] = []) {
   const tables: Record<string, Stored[]> = {
     users: [
       profile("st-left", "Rasa Kalnaite"),
@@ -191,7 +203,7 @@ function dormitory(change: (tables: Record<string, Stored[]>) => void = () => {}
     ],
   };
   change(tables);
-  const db = standIn(tables, ["st-left", "st-current", "st-recent", "st-owes", "ad-1"]);
+  const db = standIn(tables, ["st-left", "st-current", "st-recent", "st-owes", "ad-1"], fileIds);
   project.services = db.services;
   return db;
 }
@@ -211,14 +223,16 @@ afterEach(() => {
 
 describe("the retention rules and their periods", () => {
   it("FR-RET-01: the periods are in the settings file, in whole months, and marked as not confirmed by the dormitory", () => {
-    expect(SETTINGS.retentionMonths).toEqual({ securityEvents: 12, notifications: 6, applicationsDecided: 6, applicationsUndecided: 12, registeredVisits: 12, formerStudents: 12 });
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, item 2; FR-34; D132): two more rules, about the photos of closed reports and closed reports.
+    expect(SETTINGS.retentionMonths).toEqual({ securityEvents: 12, notifications: 6, applicationsDecided: 6, applicationsUndecided: 12, registeredVisits: 12, formerStudents: 12, reportPhotos: 12, closedReports: 36 });
     expect(RETENTION_MONTHS).toBe(SETTINGS.retentionMonths);
     for (const months of Object.values(RETENTION_MONTHS)) expect(Number.isInteger(months) && months > 0).toBe(true);
     expect(UNCONFIRMED_SETTINGS.map((entry) => entry.name)).toContain("retentionMonths");
   });
   it("FR-RET-01: there is one list of rules; each names its table, says in plain words what it is about, and has a period that counts from a named moment", () => {
     expect(RETENTION_RULES.map((rule) => rule.id)).toEqual([...RETENTION_RULE_IDS]);
-    expect(RETENTION_RULES.map((rule) => rule.table)).toEqual(["security_events", "notifications", "room_applications", "guest_visits", "users"]);
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, item 2; FR-34; D132): two more rules, about the photos of closed reports and closed reports.
+    expect(RETENTION_RULES.map((rule) => rule.table)).toEqual(["security_events", "notifications", "room_applications", "guest_visits", "users", "fault_reports", "fault_reports"]);
     for (const rule of RETENTION_RULES) {
       expect(Object.values(TABLES) as string[], rule.id).toContain(rule.table);
       expect(rule.what.length, rule.id).toBeGreaterThan(10);
@@ -229,16 +243,25 @@ describe("the retention rules and their periods", () => {
       }
       expect(ruleOf(rule.id)).toBe(rule);
     }
-    expect(RETENTION_RULES.map((rule) => rule.periods.map((period) => period.months))).toEqual([[12], [6], [6, 12], [12], [12]]);
+    expect(RETENTION_RULES.map((rule) => rule.periods.map((period) => period.months))).toEqual([[12], [6], [6, 12], [12], [12], [12], [36]]);
   });
-  it("FR-RET-01: four rules remove rows and one anonymises; a student is never removed", () => {
-    expect(RETENTION_RULES.map((rule) => rule.action)).toEqual(["delete", "delete", "delete", "delete", "anonymise"]);
+  // Changed on purpose on 2026-12-11 (docs/partly-plan.md, item 2; FR-34; D132): two more rules, about the photos of closed reports and closed reports.
+  it("FR-RET-01: four rules remove rows, one anonymises and two are about fault reports; a student is never removed", () => {
+    expect(RETENTION_RULES.map((rule) => rule.action)).toEqual(["delete", "delete", "delete", "delete", "anonymise", "remove-photos", "delete-report"]);
     expect(ruleOf("former-students").selections(NOW)).toEqual([]);
   });
-  it("FR-33: no rule is about fault reports, their history or messages, the stays, rent charges or key fees", () => {
+  // Changed on purpose on 2026-12-11 (docs/partly-plan.md, item 2; FR-34; D132): two more rules, about the photos of closed reports and closed reports.
+  // Before, no rule was about fault reports at all. Now exactly two are, and they are checked under FR-34 below.
+  it("FR-33: no rule is about the stays, rent charges, key fees or the office's notes; fault reports are touched only by the two rules of FR-34, and never while they are not closed", () => {
     const touched = RETENTION_RULES.map((rule) => rule.table);
-    for (const kept of [TABLES.reports, TABLES.history, TABLES.allocations, TABLES.rentCharges, TABLES.keyFees, TABLES.staffNotes]) expect(touched, kept).not.toContain(kept);
-    expect(touched.filter((id) => /report|message|photo|charge|fee|allocation/.test(id))).toEqual([]);
+    for (const kept of [TABLES.history, TABLES.allocations, TABLES.rentCharges, TABLES.keyFees, TABLES.staffNotes]) expect(touched, kept).not.toContain(kept);
+    expect(touched.filter((id) => /message|charge|fee|allocation/.test(id))).toEqual([]);
+    const aboutReports = RETENTION_RULES.filter((rule) => rule.table === TABLES.reports);
+    expect(aboutReports.map((rule) => rule.id)).toEqual(["report-photos", "closed-reports"]);
+    // A report of a student who is anonymised stays: a report that is not closed is due under neither rule, however old it is.
+    for (const rule of aboutReports) {
+      for (const status of ["submitted", "assigned", "in_progress", "resolved"]) expect(isDue(rule, { status, closedAt: "2020-01-01T10:00:00.000Z", photoFileId: "f-1" }, NOW), `${rule.id} ${status}`).toBe(false);
+    }
   });
   it("FR-RET-01: \"so many months before\" keeps the day and the time, and uses the last day of a shorter month", () => {
     expect(monthsBefore(NOW, 12).toISOString()).toBe("2025-12-09T03:00:00.000Z");
@@ -353,9 +376,10 @@ describe("anonymising a student who left: the rules", () => {
     const at = new Date("2026-12-09T03:00:00.000Z");
     expect(anonymisedFields("st-left", at, "ad-1")).toEqual({
       name: "Former resident", email: "former-resident.st-left@anonymised.invalid", phoneEnc: null, emergencyEnc: null, studentNumber: null, university: null,
-      bestVisitTime: null, dormitory: null, roomNumber: null, suspendedReason: null, anonymisedAt: "2026-12-09T03:00:00.000Z", anonymisedById: "ad-1",
+      // Changed on purpose on 2026-12-11 (docs/partly-plan.md, items 4 and 7): the ticks for visits, the home address and the further emergency contacts.
+      bestVisitTime: null, visitSlots: null, homeAddressEnc: null, emergencyMoreEnc: null, dormitory: null, roomNumber: null, suspendedReason: null, anonymisedAt: "2026-12-09T03:00:00.000Z", anonymisedById: "ad-1",
     });
-    expect([...ANONYMISED_COLUMNS].sort()).toEqual(["anonymisedAt", "anonymisedById", "bestVisitTime", "dormitory", "email", "emergencyEnc", "name", "phoneEnc", "roomNumber", "studentNumber", "suspendedReason", "university"]);
+    expect([...ANONYMISED_COLUMNS].sort()).toEqual(["anonymisedAt", "anonymisedById", "bestVisitTime", "dormitory", "email", "emergencyEnc", "emergencyMoreEnc", "homeAddressEnc", "name", "phoneEnc", "roomNumber", "studentNumber", "suspendedReason", "university", "visitSlots"]);
     // The role, the day the account was made and the suspension stay as they are.
     for (const kept of ["role", "createdAt", "suspendedAt", "suspendedById", "preferredLanguage"]) expect(ANONYMISED_COLUMNS).not.toContain(kept);
     expect(FORMER_RESIDENT_NAME).toBe("Former resident");
@@ -471,13 +495,15 @@ describe("the daily job and the retention rules", () => {
         { id: "applications", due: 2, removed: 0 },
         { id: "guest-visits", due: 1, removed: 0 },
         { id: "former-students", due: 1, removed: 0 },
+        { id: "report-photos", due: 0, removed: 0 },
+        { id: "closed-reports", due: 0, removed: 0 },
       ],
     });
     // The only write is the one line of the log.
     expect(db.changes()).toEqual(["createRow security_events"]);
     const [line] = eventsOf(db, "retention-run");
     expect(line).toMatchObject({ outcome: "ok", targetType: "daily-job", actorId: null, subjectId: null });
-    expect(line.detail).toBe("Retention, mode \"report\". Due/removed (this mode removes nothing): log lines 1/0; notifications 1/0; applications 2/0; guest visits 1/0; former students 1/0.");
+    expect(line.detail).toBe("Retention, mode \"report\". Due/removed (this mode removes nothing): log lines 1/0; notifications 1/0; applications 2/0; guest visits 1/0; former students 1/0; report photos 0/0; closed reports 0/0.");
     // Everything is still there, and the student who left still has a name and an account.
     expect(db.rows("security_events")).toHaveLength(4);
     expect(db.rows("notifications")).toHaveLength(3);
@@ -511,6 +537,8 @@ describe("the daily job and the retention rules", () => {
       { id: "applications", due: 2, removed: 2 },
       { id: "guest-visits", due: 1, removed: 1 },
       { id: "former-students", due: 1, removed: 1 },
+      { id: "report-photos", due: 0, removed: 0 },
+      { id: "closed-reports", due: 0, removed: 0 },
     ]);
     expect(db.rows("security_events").map((row) => row.$id)).toEqual(expect.arrayContaining(["e-edge", "e-new"]));
     expect(db.row("security_events", "e-old")).toBeUndefined();
@@ -519,7 +547,7 @@ describe("the daily job and the retention rules", () => {
     expect(db.rows("room_applications").map((row) => row.$id).sort()).toEqual(["a-decided-new", "a-waiting-new"]);
     expect(db.rows("guest_visits").map((row) => row.$id).sort()).toEqual(["g-edge", "g-left"]);
     const [line] = eventsOf(db, "retention-run");
-    expect(line.detail).toBe("Retention, mode \"on\". Due/removed: log lines 1/1; notifications 1/1; applications 2/2; guest visits 1/1; former students 1/1.");
+    expect(line.detail).toBe("Retention, mode \"on\". Due/removed: log lines 1/1; notifications 1/1; applications 2/2; guest visits 1/1; former students 1/1; report photos 0/0; closed reports 0/0.");
     expect(eventsOf(db, "retention-run")).toHaveLength(1);
   });
   it("SEC-17: in mode \"on\" the student whose last stay ended more than twelve months ago is anonymised, and nobody else", async () => {
@@ -527,7 +555,8 @@ describe("the daily job and the retention rules", () => {
     await runRetention(NOW, "on");
     expect(db.row("users", "st-left")).toEqual({
       ...profile("st-left", "x"), name: "Former resident", email: "former-resident.st-left@anonymised.invalid", phoneEnc: null, emergencyEnc: null, studentNumber: null, university: null,
-      bestVisitTime: null, dormitory: null, roomNumber: null, suspendedReason: null, anonymisedAt: NOW.toISOString(), anonymisedById: "retention-job",
+      // Changed on purpose on 2026-12-11 (docs/partly-plan.md, items 4 and 7): the ticks for visits, the home address and the further emergency contacts.
+      bestVisitTime: null, visitSlots: null, homeAddressEnc: null, emergencyMoreEnc: null, dormitory: null, roomNumber: null, suspendedReason: null, anonymisedAt: NOW.toISOString(), anonymisedById: "retention-job",
     });
     // The stored copies of the name, the guest the student registered, and the sign-in account.
     expect(db.row("fault_reports", "r-1")).toMatchObject({ studentName: "Former resident" });
@@ -582,7 +611,7 @@ describe("the daily job and the retention rules", () => {
       }
     });
     const run = await runRetention(NOW, "on");
-    expect(run.rules.at(-1)).toEqual({ id: "former-students", due: 13, removed: 10 });
+    expect(run.rules.find((rule) => rule.id === "former-students")).toEqual({ id: "former-students", due: 13, removed: 10 });
     expect(db.rows("users").filter((row) => row.anonymisedAt)).toHaveLength(10);
   });
   it("FR-RET-02: running it twice removes nothing more; each run writes its own line, also when every number is zero", async () => {
@@ -593,7 +622,7 @@ describe("the daily job and the retention rules", () => {
     expect(again.rules.every((rule) => rule.due === 0 && rule.removed === 0)).toBe(true);
     expect(db.calls.slice(before).filter((call) => !call.startsWith("listRows") && !call.startsWith("getRow"))).toEqual(["createRow security_events"]);
     expect(eventsOf(db, "retention-run")).toHaveLength(2);
-    expect(eventsOf(db, "retention-run")[1].detail).toBe("Retention, mode \"on\". Due/removed: log lines 0/0; notifications 0/0; applications 0/0; guest visits 0/0; former students 0/0.");
+    expect(eventsOf(db, "retention-run")[1].detail).toBe("Retention, mode \"on\". Due/removed: log lines 0/0; notifications 0/0; applications 0/0; guest visits 0/0; former students 0/0; report photos 0/0; closed reports 0/0.");
   });
   it("FR-RET-02: a database without the two new columns is left alone: no student is counted or anonymised", async () => {
     const db = dormitory((tables) => {
@@ -603,7 +632,7 @@ describe("the daily job and the retention rules", () => {
       }
     });
     const run = await runRetention(NOW, "on");
-    expect(run.rules.at(-1)).toEqual({ id: "former-students", due: 0, removed: 0 });
+    expect(run.rules.find((rule) => rule.id === "former-students")).toEqual({ id: "former-students", due: 0, removed: 0 });
     expect(db.row("users", "st-left")).toMatchObject({ name: "Rasa Kalnaite" });
     expect(db.accounts.has("st-left")).toBe(true);
     expect(db.calls).not.toContain("users.delete");
@@ -626,7 +655,7 @@ describe("the daily job and the retention rules", () => {
   it("FR-RET-02: the line of a run holds the mode and two numbers for each rule, and fits the log", () => {
     const run: RetentionRun = { mode: "on", rules: RETENTION_RULE_IDS.map((id) => ({ id, due: 99999, removed: 200 })) };
     const detail = retentionRunDetail(run);
-    expect(detail).toBe("Retention, mode \"on\". Due/removed: log lines 99999/200; notifications 99999/200; applications 99999/200; guest visits 99999/200; former students 99999/200.");
+    expect(detail).toBe("Retention, mode \"on\". Due/removed: log lines 99999/200; notifications 99999/200; applications 99999/200; guest visits 99999/200; former students 99999/200; report photos 99999/200; closed reports 99999/200.");
     expect(retentionRunDetail({ ...run, mode: "report" }).length).toBeLessThanOrEqual(300);
     expect(retentionRunDetail({ mode: "report", rules: [{ id: "notifications", due: 3, removed: 0, failed: true }] })).toBe("Retention, mode \"report\". Due/removed (this mode removes nothing): notifications 3/0 (with an error).");
   });
@@ -639,17 +668,25 @@ describe("the daily job and the retention rules", () => {
     // The job itself still deletes only locks and expired codes: the retention rules are in their own file.
     expect(codeOf("lib/server/jobs.ts")).not.toMatch(/users\.delete|TABLES\.(users|notifications|securityEvents|guestVisits|roomApplications)/);
   });
-  it("FR-RET-02: in the server file nothing is removed outside mode \"on\", and only two kinds of row are ever deleted", () => {
+  // Changed on purpose on 2026-12-11 (docs/partly-plan.md, item 2; FR-34; D132): two more rules, about the photos of closed reports and closed reports.
+  it("FR-RET-02: in the server file nothing is removed outside mode \"on\", and every kind of row that is ever deleted is named here", () => {
     const server = codeOf("lib/server/retention.ts");
     expect(server).toContain("if (mode === \"off\") return run;");
     expect(server).toContain("if (mode === \"on\") {");
-    expect(server).toContain("const removed = mode === \"on\" && due > 0 ? await removeDue(rule, now, RETENTION_MAX_ROWS_PER_RULE) : 0;");
-    // Rows of a rule (after one more check against the rule), and the notifications of an anonymised student.
-    expect([...server.matchAll(/deleteRow\(\{ \.\.\.(\w+)/g)].map((match) => match[1]).sort()).toEqual(["notifications", "target"]);
+    // Every way of removing comes after this line: outside mode "on", or with nothing due, a rule only reports its number.
+    const apply = server.slice(server.indexOf("async function applyRule"), server.indexOf("export async function runRetention"));
+    expect(apply).toContain("if (mode !== \"on\" || due === 0) return { id: rule.id, due, removed: 0 };");
+    for (const way of ["removePhotosDue(rule, now, RETENTION_MAX_REPORTS_PER_RUN)", "removeReportsDue(rule, now, RETENTION_MAX_REPORTS_PER_RUN)", "removeDue(rule, now, RETENTION_MAX_ROWS_PER_RULE)"]) {
+      expect(apply.indexOf(way), way).toBeGreaterThan(apply.indexOf("if (mode !== \"on\" || due === 0) return"));
+    }
+    // Rows of a rule (after one more check against the rule), the notifications of an anonymised student, and since FR-34 a closed report ("reports") with its history, messages and followers ("table").
+    expect([...server.matchAll(/deleteRow\(\{ \.\.\.(\w+)/g)].map((match) => match[1]).sort()).toEqual(["notifications", "reports", "table", "target"]);
     expect(server).toContain("if (!isDue(rule, row, now)) continue;");
     expect(server.match(/users\.delete\(/g)).toHaveLength(1);
-    // Four writes into existing rows: three copies of a name and the profile.
-    expect([...server.matchAll(/updateRow\(\{ \.\.\.(\w+)/g)].map((match) => match[1]).sort()).toEqual(["guestVisits", "history", "profiles", "reports"]);
+    // Six writes into existing rows: three copies of a name and the profile; and since FR-34 the mark that the photos of a report are gone, and the pointer of a cleaning round to a removed report.
+    expect([...server.matchAll(/updateRow\(\{ \.\.\.(\w+)/g)].map((match) => match[1]).sort()).toEqual(["cleaningRounds", "guestVisits", "history", "profiles", "reports", "reports"]);
+    expect(server).toContain("data: photosRemovedFields(now)");
+    expect(server).toContain("data: { reportId: null }");
     expect(server).toContain("data: { studentName: FORMER_RESIDENT_NAME }");
     expect(server).toContain("data: { actorName: FORMER_RESIDENT_NAME }");
     expect(server).toContain("data: { guestName: FORMER_GUEST_NAME }");
@@ -796,9 +833,11 @@ describe("the page \"Data retention\"", () => {
     const view = retentionOverview("report", new Map([["security-events", 4], ["former-students", 2]]));
     expect(view.mode).toBe("report");
     expect(view.confirmed).toBe(false);
-    expect(view.caps).toEqual({ rowsPerRule: 200, studentsPerRun: 10 });
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, item 2; FR-34; D132): two more rules, about the photos of closed reports and closed reports.
+    expect(view.caps).toEqual({ rowsPerRule: 200, studentsPerRun: 10, reportsPerRun: 25 });
     expect(view.rules.map((rule) => [rule.id, rule.action, rule.due])).toEqual([
       ["security-events", "delete", 4], ["notifications", "delete", 0], ["applications", "delete", 0], ["guest-visits", "delete", 0], ["former-students", "anonymise", 2],
+      ["report-photos", "remove-photos", 0], ["closed-reports", "delete-report", 0],
     ]);
     expect(view.rules[2].periods).toEqual([{ months: 6, countsFrom: "the decision (accepted or rejected)" }, { months: 12, countsFrom: "the day it was sent, when it was never decided" }]);
     // Not counted is shown as such, never as zero.
@@ -809,7 +848,7 @@ describe("the page \"Data retention\"", () => {
     process.env.RETENTION_MODE = "on";
     const view = await retentionOverviewFor(ADMIN, NOW);
     expect(view.mode).toBe("on");
-    expect(view.rules.map((rule) => rule.due)).toEqual([1, 1, 2, 1, 1]);
+    expect(view.rules.map((rule) => rule.due)).toEqual([1, 1, 2, 1, 1, 0, 0]);
     expect(db.changes()).toEqual([]);
     // No row, no name and no ID leaves the server: only the rules and numbers.
     expect(JSON.stringify(view)).not.toMatch(/st-left|Rasa|example\.test|Made-up/);
@@ -826,7 +865,7 @@ describe("the page \"Data retention\"", () => {
     };
     const view = await retentionOverviewFor(ADMIN, NOW);
     expect(view.mode).toBe("report");
-    expect(view.rules.map((rule) => rule.due)).toEqual([1, 1, 2, null, 1]);
+    expect(view.rules.map((rule) => rule.due)).toEqual([1, 1, 2, null, 1, 0, 0]);
   });
   it("FR-RET-03: the route is for administrators and only reads; the page checks the role on the server and has nothing to press", () => {
     const route = read("app/api/retention/route.ts");
@@ -873,5 +912,175 @@ describe("the page \"Data retention\"", () => {
     // Each column is named once: no other table got one, and no index was added for them.
     expect(setup.match(/anonymisedAt/g)).toHaveLength(1);
     expect(setup.match(/anonymisedById/g)).toHaveLength(1);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* FR-34: old photos and old closed reports                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The "partly" rows of 11 December 2026 (docs/partly-plan.md, item 2;
+ * decision D132). The owner chose: photos 12 months, closed reports 36
+ * months, both counted from the moment the report was closed. On the night
+ * of the run, 12 months before is 9 December 2025 and 36 months before is
+ * 9 December 2023, both at 03:00 UTC.
+ *   r-photo-old    closed in December 2025, two photos          -> photos due
+ *   r-photo-edge   closed exactly 12 months ago, one photo      -> kept
+ *   r-only-repair  closed in June 2025, only a repair photo     -> photos due
+ *   r-open-photo   not closed, one photo                        -> never
+ *   r-ancient      closed in December 2023, one photo, has
+ *                  history, a message, a follower and a round   -> photos due, and the report is due
+ *   r-ancient-edge closed exactly 36 months ago                 -> kept
+ *   r-1            closed, without a stored time of closing     -> kept
+ */
+const report = (id: string, extra: Record<string, unknown>): Stored => ({ $id: id, studentId: "st-current", studentName: "Jonas Jonaitis", title: "Made-up fault", description: "A made-up fault.", status: "closed", closedAt: null, photoFileId: null, completionPhotoId: null, photosRemovedAt: null, ...extra });
+const FILES = ["f-1", "f-2", "f-3", "f-4", "f-5", "f-6"];
+const oldReports = () => dormitory((tables) => {
+  tables.fault_reports.push(
+    report("r-photo-old", { closedAt: "2025-12-08T10:00:00.000Z", photoFileId: "f-1", completionPhotoId: "f-2" }),
+    report("r-photo-edge", { closedAt: "2025-12-09T03:00:00.000Z", photoFileId: "f-3" }),
+    report("r-only-repair", { closedAt: "2025-06-01T10:00:00.000Z", completionPhotoId: "f-4" }),
+    report("r-open-photo", { status: "in_progress", photoFileId: "f-5" }),
+    report("r-ancient", { closedAt: "2023-12-08T10:00:00.000Z", photoFileId: "f-6" }),
+    report("r-ancient-edge", { closedAt: "2023-12-09T03:00:00.000Z" }),
+  );
+  tables.status_log.push({ $id: "h-a1", reportId: "r-ancient", actorId: "st-current", actorName: "Jonas Jonaitis", note: "Reported" }, { $id: "h-a2", reportId: "r-ancient", actorId: "ad-1", actorName: "Office Person", note: "Closed" });
+  tables.report_messages = [{ $id: "m-a1", reportId: "r-ancient", authorId: "st-current", text: "A made-up message." }, { $id: "m-keep", reportId: "r-photo-old", authorId: "st-current", text: "Another made-up message." }];
+  tables.report_followers = [{ $id: "fo-a1", reportId: "r-ancient", followerId: "st-recent" }];
+  tables.cleaning_rounds = [{ $id: "cr-1", reportId: "r-ancient", outcome: "could-not-clean" }, { $id: "cr-2", reportId: "r-photo-old", outcome: "could-not-clean" }];
+}, FILES);
+
+describe("old photos and old closed reports", () => {
+  it("FR-34: the owner's periods: photos go 12 months after a report was closed, the closed report 36 months after; both rules name the table of reports", () => {
+    expect([RETENTION_MONTHS.reportPhotos, RETENTION_MONTHS.closedReports]).toEqual([12, 36]);
+    const photos = ruleOf("report-photos"), closed = ruleOf("closed-reports");
+    expect([photos.table, photos.action, closed.table, closed.action]).toEqual(["fault_reports", "remove-photos", "fault_reports", "delete-report"]);
+    expect(photos.periods).toEqual([{ months: 12, countsFrom: "the moment the report was closed" }]);
+    expect(closed.periods).toEqual([{ months: 36, countsFrom: "the moment the report was closed" }]);
+    expect([RETENTION_MAX_REPORTS_PER_RUN, [...REPORT_PART_TABLES]]).toEqual([25, ["status_log", "report_messages", "report_followers"]]);
+    expect(read("lib/settings.ts")).toContain("Chosen by the owner of the system on 11 December 2026");
+  });
+  it("FR-34: photos are due only on a closed report that still has one, and only when the whole period is over", () => {
+    const photos = ruleOf("report-photos");
+    const closed = { status: "closed", closedAt: "2025-12-09T02:59:59.999Z", photoFileId: "f-1", completionPhotoId: null };
+    expect(isDue(photos, closed, NOW)).toBe(true);
+    expect(isDue(photos, { ...closed, closedAt: "2025-12-09T03:00:00.000Z" }, NOW)).toBe(false);
+    expect(isDue(photos, { ...closed, photoFileId: null, completionPhotoId: "f-2" }, NOW)).toBe(true);
+    // No photo left, not closed, opened again (no time of closing), or closed before that time was stored: nothing is due.
+    expect(isDue(photos, { ...closed, photoFileId: null }, NOW)).toBe(false);
+    expect(isDue(photos, { ...closed, status: "resolved" }, NOW)).toBe(false);
+    expect(isDue(photos, { ...closed, closedAt: null }, NOW)).toBe(false);
+    expect(isDue(photos, { status: "closed", photoFileId: "f-1" }, NOW)).toBe(false);
+  });
+  it("FR-34: a closed report is due 36 months after it was closed; a report that is not closed, or has no stored time of closing, never", () => {
+    const closed = ruleOf("closed-reports");
+    expect(isDue(closed, { status: "closed", closedAt: "2023-12-09T02:59:59.999Z" }, NOW)).toBe(true);
+    expect(isDue(closed, { status: "closed", closedAt: "2023-12-09T03:00:00.000Z" }, NOW)).toBe(false);
+    expect(isDue(closed, { status: "closed", closedAt: "2025-01-01T10:00:00.000Z" }, NOW)).toBe(false);
+    for (const status of ["submitted", "assigned", "in_progress", "resolved"]) expect(isDue(closed, { status, closedAt: "2020-01-01T10:00:00.000Z" }, NOW), status).toBe(false);
+    expect(isDue(closed, { status: "closed", closedAt: null }, NOW)).toBe(false);
+    expect(isDue(closed, { status: "closed" }, NOW)).toBe(false);
+  });
+  it("FR-34: the questions to the database find every due row, and no report twice", () => {
+    const db = oldReports();
+    for (const id of ["report-photos", "closed-reports"] as const) {
+      const rule = ruleOf(id);
+      const rows = db.rows("fault_reports");
+      const asked = rule.selections(NOW);
+      const found = rows.filter((row) => asked.some((selection) => matchesSelection(selection, row)));
+      expect(found.map((row) => row.$id).sort(), id).toEqual(rows.filter((row) => isDue(rule, row, NOW)).map((row) => row.$id).sort());
+      for (const row of rows) expect(asked.filter((selection) => matchesSelection(selection, row)).length, `${id} ${row.$id}`).toBeLessThanOrEqual(1);
+    }
+    expect(matchesSelection({ column: "closedAt", before: "2025-12-09T03:00:00.000Z", whereFilled: "photoFileId" }, { closedAt: "2025-01-01T00:00:00.000Z", photoFileId: null })).toBe(false);
+  });
+  it("FR-34: in mode \"report\" both rules only count: no photo, no report and no row is touched", async () => {
+    const db = oldReports();
+    const run = await runRetention(NOW, "report");
+    expect(run.rules.slice(-2)).toEqual([{ id: "report-photos", due: 3, removed: 0 }, { id: "closed-reports", due: 1, removed: 0 }]);
+    expect(db.changes()).toEqual(["createRow security_events"]);
+    expect([...db.files].sort()).toEqual(FILES);
+    expect(db.rows("fault_reports")).toHaveLength(8);
+    expect(eventsOf(db, "retention-run")[0].detail).toContain("report photos 3/0; closed reports 1/0.");
+  });
+  it("FR-34: in mode \"on\" the photos of the due reports go and each report says since when; every other photo stays", async () => {
+    const db = oldReports();
+    const run = await runRetention(NOW, "on");
+    expect(run.rules.find((rule) => rule.id === "report-photos")).toEqual({ id: "report-photos", due: 3, removed: 3 });
+    for (const id of ["r-photo-old", "r-only-repair"]) expect(db.row("fault_reports", id), id).toMatchObject({ photoFileId: null, completionPhotoId: null, photosRemovedAt: NOW.toISOString(), status: "closed" });
+    // Closed exactly twelve months ago, and not closed: both keep their photo and get no mark.
+    expect(db.row("fault_reports", "r-photo-edge")).toMatchObject({ photoFileId: "f-3", photosRemovedAt: null });
+    expect(db.row("fault_reports", "r-open-photo")).toMatchObject({ photoFileId: "f-5", photosRemovedAt: null });
+    expect([...db.files].sort()).toEqual(["f-3", "f-5"]);
+    // The report keeps everything else: its text, its sender and its messages.
+    expect(db.row("fault_reports", "r-photo-old")).toMatchObject({ title: "Made-up fault", studentId: "st-current", closedAt: "2025-12-08T10:00:00.000Z" });
+    expect(db.row("report_messages", "m-keep")).toBeDefined();
+    expect(photosRemovedFields(NOW)).toEqual({ photoFileId: null, completionPhotoId: null, photosRemovedAt: "2026-12-09T03:00:00.000Z" });
+  });
+  it("FR-34: in mode \"on\" a report closed more than 36 months ago goes with its history, messages and followers, and nothing else does", async () => {
+    const db = oldReports();
+    const run = await runRetention(NOW, "on");
+    expect(run.rules.find((rule) => rule.id === "closed-reports")).toEqual({ id: "closed-reports", due: 1, removed: 1 });
+    expect(db.row("fault_reports", "r-ancient")).toBeUndefined();
+    for (const [tableId, rowId] of [["status_log", "h-a1"], ["status_log", "h-a2"], ["report_messages", "m-a1"], ["report_followers", "fo-a1"]]) expect(db.row(tableId, rowId), rowId).toBeUndefined();
+    // The cleaning round that created the report stays; only its pointer to the report is emptied.
+    expect(db.row("cleaning_rounds", "cr-1")).toMatchObject({ reportId: null, outcome: "could-not-clean" });
+    expect(db.row("cleaning_rounds", "cr-2")).toMatchObject({ reportId: "r-photo-old" });
+    // Closed exactly 36 months ago, closed without a stored time, and every younger report: all still there, with their history.
+    expect(db.rows("fault_reports").map((row) => row.$id).sort()).toEqual(["r-1", "r-2", "r-ancient-edge", "r-only-repair", "r-open-photo", "r-photo-edge", "r-photo-old"]);
+    expect(db.rows("status_log").map((row) => row.$id).sort()).toEqual(["h-1", "h-2"]);
+    // The report is the last thing that goes: after its parts.
+    const deletes = db.calls.filter((call) => call.startsWith("deleteRow"));
+    expect(deletes.at(-1)).toBe("deleteRow fault_reports");
+    expect(deletes.filter((call) => call === "deleteRow fault_reports")).toHaveLength(1);
+  });
+  it("FR-34: a second run finds nothing more, and a report whose parts cannot be removed stays for the next run", async () => {
+    oldReports();
+    await runRetention(NOW, "on");
+    const again = await runRetention(NOW, "on");
+    expect(again.rules.slice(-2)).toEqual([{ id: "report-photos", due: 0, removed: 0 }, { id: "closed-reports", due: 0, removed: 0 }]);
+
+    const second = oldReports();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const remove = second.services.tablesDB.deleteRow;
+    second.services.tablesDB.deleteRow = async (params) => {
+      if (params.tableId === "report_messages") throw new Error("made-up failure");
+      return remove(params);
+    };
+    const run = await runRetention(NOW, "on");
+    expect(run.rules.find((rule) => rule.id === "closed-reports")).toEqual({ id: "closed-reports", due: 1, removed: 0 });
+    expect(second.row("fault_reports", "r-ancient")).toBeDefined();
+    expect(second.row("report_messages", "m-a1")).toBeDefined();
+  });
+  it("FR-34: the report is written before its files go, so a run that stops in between leaves no report that points at a missing photo", () => {
+    const server = codeOf("lib/server/retention.ts");
+    const photos = server.slice(server.indexOf("async function removePhotosDue"), server.indexOf("async function removeReportsDue"));
+    expect(photos.indexOf("data: photosRemovedFields(now)")).toBeLessThan(photos.indexOf("await removePhotoFile(report.photoFileId);"));
+    expect(photos).toContain("if (!done) continue;");
+    // Each row is checked once more against the rule before anything happens to it.
+    expect(server.slice(server.indexOf("async function dueReports"), server.indexOf("async function removePhotosDue"))).toContain("if (isDue(rule, row, now)) found.set(row.$id, row);");
+    // A report sends the mark to the pages, and the pages show it.
+    expect(read("lib/server/reports.ts")).toContain("photosRemovedAt: row.photosRemovedAt ?? null,");
+    for (const page of ["app/student/screen.tsx", "app/technician/screen.tsx", "app/warden/reports/screen.tsx", "components/QueueReport.tsx"]) expect(read(page), page).toContain("<PhotosRemovedNote at={");
+    expect(read("scripts/appwrite-setup.mjs")).toContain("date(\"photosRemovedAt\"),");
+  });
+  it("FR-34, FR-LO-01: the page lists both rules with their words in English, Lithuanian and Russian", () => {
+    const screen = read("app/admin/retention/screen.tsx");
+    expect(screen).toContain("\"report-photos\": [\"retention.from.closed\"],");
+    expect(screen).toContain("\"closed-reports\": [\"retention.from.closed\"],");
+    expect(screen).toContain("{t(\"retention.proposed.reports\")}");
+    expect(screen).toContain("t(\"retention.mode.on.reports\", { reports: overview.caps.reportsPerRun })");
+    const keys = ["retention.proposed.reports", "retention.mode.on.reports", "retention.rule.report-photos", "retention.rule.closed-reports", "retention.action.remove-photos", "retention.action.delete-report", "retention.from.closed", "report.photosRemoved", "retention.kept.body"] as const;
+    for (const key of keys) {
+      for (const texts of [lt, ru]) {
+        expect(texts[key], key).toBeTruthy();
+        expect(placeholdersOf(texts[key]), key).toEqual(placeholdersOf(en[key]));
+      }
+    }
+    expect(en["retention.proposed.reports"]).toContain("11 December 2026");
+    expect(en["retention.proposed.reports"]).toContain("The dormitory has not confirmed them.");
+    // The text about what is never removed no longer promises that fault reports are kept for ever.
+    expect(en["retention.kept.body"]).not.toMatch(/^Fault reports with their history/);
+    expect(en["retention.kept.body"]).toContain("Fault reports that are not closed are also kept");
   });
 });

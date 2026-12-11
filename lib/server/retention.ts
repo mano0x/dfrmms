@@ -27,12 +27,12 @@
  */
 import { Query } from "node-appwrite";
 import { adminServices } from "../appwrite/server";
-import { DATABASE_ID, TABLES } from "../appwrite/config";
+import { DATABASE_ID, PHOTO_BUCKET_ID, TABLES } from "../appwrite/config";
 import type { Actor } from "../access";
 import {
-  ANONYMISE_PER_HOUR, ANONYMISE_WINDOW_MS, FORMER_GUEST_NAME, FORMER_RESIDENT_NAME, REASON_NAMES_PERSON, RETENTION_JOB_ID, RETENTION_MAX_ROWS_PER_RULE,
-  RETENTION_MAX_STUDENTS_PER_RUN, RETENTION_RULES, anonymiseInputSchema, anonymiseProblem, anonymisedDetail, anonymisedFields, canManageRetention,
-  formerStudentsBefore, isDue, owesMoney, reasonNamesPerson, retentionMode, retentionOverview, retentionRunDetail,
+  ANONYMISE_PER_HOUR, ANONYMISE_WINDOW_MS, FORMER_GUEST_NAME, FORMER_RESIDENT_NAME, REASON_NAMES_PERSON, REPORT_PART_TABLES, RETENTION_JOB_ID, RETENTION_MAX_REPORTS_PER_RUN,
+  RETENTION_MAX_ROWS_PER_RULE, RETENTION_MAX_STUDENTS_PER_RUN, RETENTION_RULES, anonymiseInputSchema, anonymiseProblem, anonymisedDetail, anonymisedFields, canManageRetention,
+  formerStudentsBefore, isDue, owesMoney, photosRemovedFields, reasonNamesPerson, retentionMode, retentionOverview, retentionRunDetail,
   type AnonymiseBy, type AnonymiseFacts, type AnonymiseState, type DueSelection, type RetentionMode, type RetentionOverview, type RetentionRule,
   type RetentionRuleId, type RetentionRun, type RuleResult,
 } from "../retention";
@@ -91,6 +91,7 @@ async function allRows(target: Target, queries: string[] = []): Promise<Row[]> {
 const queriesOf = (selection: DueSelection): string[] => [
   Query.lessThan(selection.column, selection.before),
   ...(selection.whereEmpty ? [Query.isNull(selection.whereEmpty)] : []),
+  ...(selection.whereFilled ? [Query.isNotNull(selection.whereFilled)] : []),
 ];
 
 /** How many rows of a rule are due now. Nothing is changed. */
@@ -125,6 +126,77 @@ async function removeDue(rule: RetentionRule, now: Date, max: number): Promise<n
       removed += removedNow;
       // Nothing more to find, or nothing could be removed: the same question is not asked again.
       if (rows.length < 100 || !removedNow) break;
+    }
+  }
+  return removed;
+}
+
+/* ------------------------------------------------------------------ */
+/* Fault reports: old photos, and old closed reports (FR-34)           */
+/* ------------------------------------------------------------------ */
+
+const cleaningRounds = table(TABLES.cleaningRounds);
+
+/** Remove one stored photo. A file that is already gone is fine; any other failure is left to the daily job, which removes files that belong to no report. */
+async function removePhotoFile(fileId: unknown): Promise<void> {
+  if (typeof fileId !== "string" || !fileId) return;
+  await adminServices().storage.deleteFile({ bucketId: PHOTO_BUCKET_ID, fileId }).catch(() => {});
+}
+
+/** The rows of a rule about reports that are due now, at most `max`, each checked once more against the rule. */
+async function dueReports(rule: RetentionRule, now: Date, max: number): Promise<Row[]> {
+  const { tablesDB } = adminServices();
+  const found = new Map<string, Row>();
+  for (const selection of rule.selections(now)) {
+    if (found.size >= max) break;
+    const { rows }: { rows: Row[] } = await tablesDB.listRows({ ...reports, queries: [...queriesOf(selection), Query.limit(max - found.size)] });
+    for (const row of rows) if (isDue(rule, row, now)) found.set(row.$id, row);
+  }
+  return [...found.values()];
+}
+
+/**
+ * Remove the photos of closed reports that are due. Called in mode "on"
+ * only. The report is written first (it then points at no file and says
+ * since when), the files go afterwards: a run that stops in between leaves
+ * files that belong to no report, and the daily job removes those.
+ */
+async function removePhotosDue(rule: RetentionRule, now: Date, max: number): Promise<number> {
+  const { tablesDB } = adminServices();
+  let removed = 0;
+  for (const report of await dueReports(rule, now, max)) {
+    const done = await tablesDB.updateRow({ ...reports, rowId: report.$id, data: photosRemovedFields(now) }).then(() => true).catch(() => false);
+    if (!done) continue;
+    await removePhotoFile(report.photoFileId);
+    await removePhotoFile(report.completionPhotoId);
+    removed++;
+  }
+  return removed;
+}
+
+/**
+ * Remove closed reports that are due, each with what belongs to it. Called
+ * in mode "on" only. The order makes a run that stops half way repeatable:
+ * the photos, then the history, the messages and the followers, then the
+ * mark on a cleaning round that created the report, and the report itself
+ * last. A report whose parts could not all be removed stays for the next run.
+ */
+async function removeReportsDue(rule: RetentionRule, now: Date, max: number): Promise<number> {
+  const { tablesDB } = adminServices();
+  let removed = 0;
+  for (const report of await dueReports(rule, now, max)) {
+    try {
+      await removePhotoFile(report.photoFileId);
+      await removePhotoFile(report.completionPhotoId);
+      for (const part of REPORT_PART_TABLES) {
+        for (const row of await allRows(table(part), [Query.equal("reportId", report.$id)])) await tablesDB.deleteRow({ ...table(part), rowId: row.$id });
+      }
+      // A cleaning round that created this report keeps its own row; only the pointer to the report goes.
+      for (const round of await allRows(cleaningRounds, [Query.equal("reportId", report.$id)])) await tablesDB.updateRow({ ...cleaningRounds, rowId: round.$id, data: { reportId: null } });
+      await tablesDB.deleteRow({ ...reports, rowId: report.$id });
+      removed++;
+    } catch (err) {
+      console.error("A closed report could not be removed by the daily job:", (err as { type?: string })?.type ?? "unknown error");
     }
   }
   return removed;
@@ -240,8 +312,11 @@ async function applyRule(rule: RetentionRule, now: Date, mode: RetentionMode): P
     return { id: rule.id, due: due.length, removed, ...(failed ? { failed: true } : {}) };
   }
   const due = await countDue(rule, now);
-  const removed = mode === "on" && due > 0 ? await removeDue(rule, now, RETENTION_MAX_ROWS_PER_RULE) : 0;
-  return { id: rule.id, due, removed };
+  if (mode !== "on" || due === 0) return { id: rule.id, due, removed: 0 };
+  // The two rules about fault reports (FR-34) have their own way of removing and a smaller cap.
+  if (rule.action === "remove-photos") return { id: rule.id, due, removed: await removePhotosDue(rule, now, RETENTION_MAX_REPORTS_PER_RUN) };
+  if (rule.action === "delete-report") return { id: rule.id, due, removed: await removeReportsDue(rule, now, RETENTION_MAX_REPORTS_PER_RUN) };
+  return { id: rule.id, due, removed: await removeDue(rule, now, RETENTION_MAX_ROWS_PER_RULE) };
 }
 
 /**

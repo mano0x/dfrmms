@@ -180,6 +180,8 @@ export const eventClock = (event: Pick<EventFacts, "startsAt" | "endsAt">): { da
 /** What the security event log says. Never the text of a reason: the log is not the place for it. */
 export const proposedDetail = (date: Day): string => `Event proposed for ${date}.`;
 export const createdDetail = (date: Day): string => `Event made and published for ${date}.`;
+/** The line for an event of an approved event organiser: it is published without a review (decision D7). */
+export const organiserDetail = (date: Day): string => `Event proposed for ${date} and published at once: the student is an event organiser.`;
 export const decidedEventDetail = (action: "publish" | "refuse" | "cancel" | "withdraw", date: Day): string =>
   action === "publish" ? `Event of ${date} published.` : action === "refuse" ? `Event of ${date} refused, with a reason.` : action === "cancel" ? `Event of ${date} cancelled, with a reason.` : `Proposal of the event of ${date} withdrawn by the student.`;
 

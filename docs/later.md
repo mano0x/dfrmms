@@ -486,3 +486,16 @@ What the simplest versions of Group G left out, so that it is not forgotten:
   value of the student's preferred language (needs a database addition).
 - Retention: periods for the eight new tables of Group G (they are not among
   the rules of D118).
+
+## 21. The rows that were "Partly" (2026-12-11)
+
+Left out on purpose when the rows were built (`docs/partly-plan.md`); not asked about.
+
+- **Applications:** giving the room in the same step as "Accept and add the student"; an account for applicants; e-mail verification; a draft that is saved before sending. A withdrawn application is counted by the retention rule as "never decided" (12 months from the day it was sent), not from the day of the withdrawal.
+- **Community roles:** showing other students who the floor representative or a council member is; a page of their own for these two roles; a role given by the office without a request; an end date.
+- **When the student is in the room:** using the ticks when a visit time is set (a warning for a time outside them); ticks for one report only.
+- **Duplicates:** a notice at every other change of the kept report; the notices in Lithuanian and Russian (everything the server writes is English only).
+- **Old reports:** a closed report without a stored time of closing (closed before about 8 December 2026) is never removed by the rule; a period for each of the eight tables of Group G; an export before a report is removed; a merged report that points to a removed kept report keeps that pointer (the rule does not clear it).
+- **Privacy notice:** the three parts only the organisation can write; a reader for the Lithuanian and Russian drafts.
+- **User manual and user guides:** the new buttons (waiting list, withdraw, community roles, the ticks, the home address) are not in `lib/manual.ts` and not in `docs/user-guide/` yet.
+- **Server tests:** "Accept and add the student" with the invitation e-mail was not run; that the technician of a job is sent the ticks is unit-tested only; no page of this work was opened in a browser while signed in.

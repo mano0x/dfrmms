@@ -97,3 +97,34 @@ export const repairedNotice = (title: string): { type: string; title: string; bo
   body: `${quoted(title)} was merged into an earlier report about the same fault. That report is now marked as repaired. If the fault is still there, send a new report.`,
   link: "/student",
 });
+
+/**
+ * What else happened to the kept report that the students of the merged reports are told about (FR-UX-12, since
+ * 11 December 2026): a technician was assigned, a visit was planned, or it was closed. "Repaired" has its own notice
+ * above. Nothing else (a note, a priority) is told.
+ */
+export type KeptChange = "assigned" | "visit-planned" | "closed";
+type KeptFacts = { status: string; assignedToId?: string | null; visitAt?: string | null };
+export function keptChangeOf(before: KeptFacts, after: KeptFacts): KeptChange | null {
+  // A report that is closed after it was repaired says nothing new: its students already heard "repaired".
+  if (after.status === "closed" && before.status !== "closed") return before.status === "resolved" ? null : "closed";
+  if (after.status === "closed") return null;
+  if (after.status === "resolved") return null;
+  if (after.assignedToId && after.assignedToId !== (before.assignedToId ?? null)) return "assigned";
+  if (after.visitAt && after.visitAt !== (before.visitAt ?? null)) return "visit-planned";
+  return null;
+}
+
+const KEPT_WORDS: Record<KeptChange, { title: string; what: string }> = {
+  assigned: { title: "A technician was assigned to the fault you reported", what: "A technician was assigned to that report." },
+  "visit-planned": { title: "A visit is planned for the fault you reported", what: "A visit of the technician is planned for that report." },
+  closed: { title: "The report about the fault you reported was closed", what: "That report is now closed. If the fault is still there, send a new report." },
+};
+
+/** The notice for one of those changes. It names the student's own report only: never the other report, its sender, the technician or a time. */
+export const keptNotice = (change: KeptChange, title: string): { type: string; title: string; body: string; link: string } => ({
+  type: `fault-duplicate-${change}`,
+  title: KEPT_WORDS[change].title,
+  body: `${quoted(title)} was merged into an earlier report about the same fault. ${KEPT_WORDS[change].what}`,
+  link: "/student",
+});

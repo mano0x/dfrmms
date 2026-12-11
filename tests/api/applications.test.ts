@@ -150,8 +150,9 @@ describe("reading the answer with the code", () => {
     const res = await answerFor(code);
     expect(res.status).toBe(200);
     const answer = res.data as ApplicationAnswer;
-    expect(Object.keys(answer).sort()).toEqual(["answer", "decidedAt", "dormitoryName", "moveInDate", "sentAt", "status"]);
-    expect(answer).toMatchObject({ status: "waiting", moveInDate: inDays(30), dormitoryName: null, answer: null, decidedAt: null });
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, item 5): the answer also says since when the application is on the waiting list and when it was withdrawn.
+    expect(Object.keys(answer).sort()).toEqual(["answer", "decidedAt", "dormitoryName", "listedAt", "moveInDate", "sentAt", "status", "withdrawnAt"]);
+    expect(answer).toMatchObject({ status: "waiting", moveInDate: inDays(30), dormitoryName: null, answer: null, decidedAt: null, listedAt: null, withdrawnAt: null });
     expect(JSON.stringify(answer)).not.toMatch(/API-TEST|example\.com|600/);
     expect((await answerFor(` ${code.toLowerCase().replace(/-/g, " ")} `)).status).toBe(200);
     const wrong = `${code.slice(0, -1)}${code.endsWith("A") ? "B" : "A"}`;

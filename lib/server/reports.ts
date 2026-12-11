@@ -34,7 +34,7 @@ import { bedProblem, isSharedArea, storedBed, storedLocation } from "../fault-lo
 import { followerIdsOf } from "./followers";
 import { canBeRejected, closeKindOf, closeReasonSchema, closingFields, closingNeedsReason, rejectProblem, reopeningFields, shownStatus } from "../closing";
 import { COMPLETION_PHOTO_MARK, NOT_NOW_MESSAGE, NOT_YOUR_JOB_MESSAGE, canAddCompletionPhoto, completionPhotoLimitProblem, completionPhotoOpen, completionPhotoSchema, isCompletionPhotoEntry } from "../completion-photo";
-import { DUPLICATES_TOLD_MAX, DUPLICATE_CANDIDATES_SHOWN, KEPT_NOTE, duplicateFields, mergeProblem, mergeSchema, repairedNotice, samePlace, sortCandidates } from "../duplicates";
+import { DUPLICATES_TOLD_MAX, DUPLICATE_CANDIDATES_SHOWN, KEPT_NOTE, duplicateFields, keptChangeOf, keptNotice, mergeProblem, mergeSchema, repairedNotice, samePlace, sortCandidates } from "../duplicates";
 import { isReviewDecision, reviewProblem } from "../review";
 import { NEW_HOURS } from "../admin-today";
 import { recordEvent } from "./events";
@@ -42,6 +42,7 @@ import { canReadMessages } from "../report-messages";
 import { ASKED_FIRST_SHOWN, ASK_AGAIN_HOURS, WAITING_STATUSES, askAgainEnds, askAgainProblem, comesFirst, putsAskedFirst } from "../ask-again";
 import { askAgainNotifications } from "../report-notifications";
 import { wardenIdsOf } from "./wardens";
+import { slotsFromText } from "../visit-slots";
 import { clockToUtc, planEnds, planProblem, timeProblem, visitTimeSchema } from "../visit-time";
 import { MAX_PARTS_PER_DAY, needPartsProblem, partsArrivedProblem, partsEnd, partsInputSchema } from "../parts";
 import { canCallStudent } from "../call-student";
@@ -106,12 +107,16 @@ export type ReportDTO = {
   closedAt: string | null;
   /** The report this one was merged into as a duplicate (lib/duplicates.ts). Sent only to administrators; null for everybody else and for every other report. */
   duplicateOfId: string | null;
+  /** When the retention rule removed the photos of this closed report (lib/retention.ts, FR-34), or null. */
+  photosRemovedAt: string | null;
   /** The photo of the finished repair, uploaded by the technician of the job (lib/completion-photo.ts), or null. */
   completionPhotoId: string | null;
   /** When the warden of the dormitory marked the report as a real fault (Phase 5), or null. */
   reviewedAt: string | null;
   /** The best time for a visit, as the student wrote it in their profile. Sent only to the technician the report is assigned to; null for everybody else. */
   bestVisitTime: string | null;
+  /** When the student is usually in the room (lib/visit-slots.ts). Sent like the best time: only to the technician of the job. */
+  visitSlots: string[];
   /** When "Need parts" was pressed, while the report still waits for the parts (lib/parts.ts). Null otherwise. */
   partsNeededAt: string | null;
   /** What is missing, as the technician wrote it. The student reads it. Null when the report does not wait for parts. */
@@ -189,10 +194,12 @@ const toReport = (row: any): ReportDTO => ({
   }),
   closeReason: row.closeReason ?? null,
   closedAt: row.closedAt ?? null,
+  photosRemovedAt: row.photosRemovedAt ?? null,
   duplicateOfId: row.duplicateOfId ?? null,
   completionPhotoId: row.completionPhotoId ?? null,
   reviewedAt: row.reviewedAt ?? null,
   bestVisitTime: null,
+  visitSlots: [],
   partsNeededAt: row.partsNeededAt ?? null,
   partsNote: row.partsNote ?? null,
   canCall: false,
@@ -280,6 +287,14 @@ export async function change(report: ReportDTO, actor: Author, changes: Record<s
     for (const sender of await duplicateSendersOf(report.id)) {
       if (sender.studentId === actor.id || messages.some((m) => m.userId === sender.studentId)) continue;
       messages.push({ userId: sender.studentId, message: repairedNotice(sender.title) });
+    }
+  }
+  // FR-UX-12, since 11 December 2026: they also hear when a technician is assigned, a visit is planned or the kept report is closed.
+  const keptChange = keptChangeOf(report, after);
+  if (keptChange) {
+    for (const sender of await duplicateSendersOf(report.id)) {
+      if (sender.studentId === actor.id || messages.some((m) => m.userId === sender.studentId)) continue;
+      messages.push({ userId: sender.studentId, message: keptNotice(keptChange, sender.title) });
     }
   }
   await inTransaction(async (transactionId) => {
@@ -506,12 +521,13 @@ async function withBestTimes(viewer: Actor, reports: ReportDTO[]): Promise<Repor
     const { rows } = await adminServices().tablesDB.listRows({ databaseId: DATABASE_ID, tableId: TABLES.users, queries: [Query.equal("$id", ids), Query.limit(ids.length)] });
     const wishes = new Map(rows.map((row) => [row.$id, {
       best: typeof row.bestVisitTime === "string" && row.bestVisitTime.trim() ? (row.bestVisitTime as string) : null,
+      slots: slotsFromText(row.visitSlots),
       call: { visitNotify: (row.visitNotify as string | null) ?? null, hasPhone: typeof row.phoneEnc === "string" && row.phoneEnc.length > 0 },
     }]));
     return reports.map((r) => {
       const wish = wishes.get(r.studentId);
       if (!wish || !canViewReport(viewer, r)) return r;
-      return { ...r, bestVisitTime: wish.best, canCall: canCallStudent(viewer, r, wish.call) };
+      return { ...r, bestVisitTime: wish.best, visitSlots: wish.slots, canCall: canCallStudent(viewer, r, wish.call) };
     });
   } catch (err) {
     console.error("The students' best visit times could not be read:", (err as { type?: string })?.type ?? "connection failure");

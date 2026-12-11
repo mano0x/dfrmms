@@ -64,7 +64,8 @@ describe("sending an application on the server", () => {
   it("FR-APP-02: the answer for a code has the state and the words of the office and nothing about the person; a wrong code is \"not found\"", () => {
     const answer = fn("applicationAnswer");
     inOrder(answer, ["normaliseCode(", "if (!code) throw new HttpError(404, NO_CODE);", "rowId: rowIdOfCode(code)", "if (!row) throw new HttpError(404, NO_CODE);"]);
-    expect(answer).toContain("return { status: stored.status, sentAt: stored.createdAt, moveInDate: stored.moveInDate, dormitoryName, answer: stored.decisionText, decidedAt: stored.decidedAt };");
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, item 5): an applicant can withdraw, and the office has a waiting list.
+    expect(answer).toContain("return { status: stored.status, sentAt: stored.createdAt, moveInDate: stored.moveInDate, dormitoryName, answer: stored.decisionText, decidedAt: stored.decidedAt, listedAt: stored.listedAt, withdrawnAt: stored.withdrawnAt };");
     const returned = answer.slice(answer.lastIndexOf("return {"));
     expect(returned).not.toMatch(/fullName|email|phone|message|decidedById|addressHash|\bid\b/);
     // Only the row that belongs to the code is read: nothing is listed.
@@ -221,7 +222,8 @@ describe("the words", () => {
       expect(key in lt, key).toBe(true);
     }
     const mine = (Object.keys(en) as MessageKey[]).filter((key) => key.startsWith("apply.") || key.startsWith("applications.") || key === "nav.applications" || key === "public.apply" || key === "landing.links.apply.body");
-    expect(mine).toHaveLength(78);
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, item 5): an applicant can withdraw, and the office has a waiting list. Three texts more, for the state "withdrawn".
+    expect(mine).toHaveLength(81);
     expect("manual.admin.numbers.s10" in en && "manual.admin.numbers.s10" in lt).toBe(true);
     // The privacy notice, which the form asks the applicant to read, says what is stored about an applicant.
     expect(PRIVACY_SECTIONS.find((section) => section.id === "what")!.points).toContain("privacy.what.applications");

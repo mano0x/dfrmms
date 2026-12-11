@@ -157,3 +157,19 @@ to read it before.
 takes one merge at a time in a dormitory and checks both reports again
 inside that lock. The second press finds a report that is no longer
 unfinished and is refused.
+
+## Added on 11 December 2026: more changes are told (FR-UX-12)
+
+One of the rows that were "Partly" (`docs/partly-plan.md`, item 8; decision
+D129). On the branch `dfrmms-upgrade`. Not published.
+
+The students of the merged reports were told only when the kept report was
+repaired. Now they are told at four changes of the kept report: it gets a
+technician, it gets a planned visit, it is repaired, or it is closed without
+a repair (`keptChangeOf` and `keptNotice` in `lib/duplicates.ts`). A closing
+after a repair says nothing new and is not sent. A student who already gets a
+notice about the same change (the sender of the kept report) gets no second
+one. The notice names the student's own report only, never the kept report
+and never another student. Other changes (a message, a photo, parts) are not
+told. Tests: four unit tests in `tests/unit/partly-profile.test.ts`; one
+test in `tests/api/duplicates.test.ts`. The notices are in English only.

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { PhotosRemovedNote } from "@/components/PhotosRemovedNote";
 import Link from "next/link";
 import { dueOf, waitingMessage } from "@/lib/admin-today";
 import { useWords } from "@/lib/LanguageContext";
@@ -157,6 +158,7 @@ export function QueueReport({ report, technicians, jobs, onChanged, onClose, tit
         {onClose && <button type="button" onClick={onClose} className={btn.ghost} aria-label={t("queue.close")}><Icon.X /></button>}
       </div>
 
+      {report.photosRemovedAt && <div className="mt-4"><PhotosRemovedNote at={report.photosRemovedAt} /></div>}
       {report.photoFileId && (
         <a href={photoUrl(report.photoFileId)} target="_blank" rel="noreferrer" className="mt-4 block rounded-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-ring">
           {/* eslint-disable-next-line @next/next/no-img-element */}

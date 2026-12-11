@@ -350,7 +350,8 @@ describe("\"Call student\"", () => {
     // Only for a technician, only for a job the technician may see, and from the server's own records.
     expect(wish).toContain("if (viewer.role !== \"technician\" || reports.length === 0) return reports;");
     expect(wish).toContain("call: { visitNotify: (row.visitNotify as string | null) ?? null, hasPhone: typeof row.phoneEnc === \"string\" && row.phoneEnc.length > 0 },");
-    expect(wish).toContain("return { ...r, bestVisitTime: wish.best, canCall: canCallStudent(viewer, r, wish.call) };");
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, items 4 and 7): the ticks for visits, the home address and the further emergency contacts.
+    expect(wish).toContain("return { ...r, bestVisitTime: wish.best, visitSlots: wish.slots, canCall: canCallStudent(viewer, r, wish.call) };");
     // The file that builds every report never reads the stored number: it has no way to decrypt it.
     expect(server).not.toMatch(/decryptField|storedPhoneOf|crypto/);
     expect(server.match(/phoneEnc/g)).toHaveLength(2);

@@ -36,6 +36,8 @@ export const SECURITY_EVENT_TYPES = [
   "document-published", "document-accepted", "confirmation-requested", "confirmation-decided",
   "fine-given", "fine-changed", "fine-appealed", "fine-appeal-decided",
   "cleaning-request-sent", "cleaning-request-answered", "students-imported", "invitation-sent",
+  // The "partly" rows of 11 December 2026 (docs/partly-plan.md).
+  "community-role-asked", "community-role-decided", "room-application-listed", "room-application-withdrawn",
 ] as const;
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
 
@@ -114,6 +116,10 @@ export const SECURITY_EVENT_LABEL: Record<SecurityEventType, string> = {
   "cleaning-request-answered": "Cleaning complaint or request for supplies answered",
   "students-imported": "Students added from a file",
   "invitation-sent": "Invitation e-mail to set a password sent",
+  "community-role-asked": "Community role asked for by a student",
+  "community-role-decided": "Community role approved, refused or ended",
+  "room-application-listed": "Application for a room put on the waiting list",
+  "room-application-withdrawn": "Application for a room withdrawn by the applicant",
 };
 
 /** What a caller of the writer passes in. The writer adds the time and the address hash. */

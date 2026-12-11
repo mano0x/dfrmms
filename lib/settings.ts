@@ -202,6 +202,11 @@ export const SETTINGS = {
     registeredVisits: 12,
     // A student who left is anonymised this long after the last day of the last stay.
     formerStudents: 12,
+    // Chosen by the owner of the system on 11 December 2026 ("Photos 12, reports 36 months"; D132). No dormitory has confirmed them.
+    // The photos of a fault report, from the moment the report was closed.
+    reportPhotos: 12,
+    // A closed fault report with its history, messages and followers, from the moment it was closed.
+    closedReports: 36,
   },
 
   /* ---------------- Students and profiles (Phase 3, D63) ---------------- */

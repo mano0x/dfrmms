@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { PhotosRemovedNote } from "@/components/PhotosRemovedNote";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
@@ -176,6 +177,7 @@ export default function WardenReports() {
             </div>
 
             <div className="px-5 py-5 sm:px-6">
+              <PhotosRemovedNote at={selected.photosRemovedAt} />
               {selected.photoFileId && (
                 <a href={photoUrl(selected.photoFileId)} target="_blank" rel="noreferrer" className="mb-4 block rounded-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-ring">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

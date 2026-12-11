@@ -15,19 +15,19 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 ## 1. In numbers
 
-- Requirements with a number: **320**. A test carries the identifier of **283** of them; **37** have no test with their identifier.
-- Tests: **2481**. Unit tests: 1611 in 85 files, 1481 with an identifier in the title. Server tests: 870 in 53 files, 738 with an identifier.
-- 7 tests carry two identifiers and are counted for both requirements.
+- Requirements with a number: **329**. A test carries the identifier of **296** of them; **33** have no test with their identifier.
+- Tests: **2546**. Unit tests: 1662 in 88 files, 1532 with an identifier in the title. Server tests: 884 in 54 files, 752 with an identifier.
+- 11 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
-| Built | 295 | 273 | 22 |
-| Partly | 16 | 7 | 9 |
+| Built | 307 | 285 | 22 |
+| Partly | 13 | 8 | 5 |
 | To build | 4 | 0 | 4 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
-| **All** | **320** | **283** | **37** |
+| **All** | **329** | **296** | **33** |
 
 Built requirements without a test of their identifier (22): FR-01, FR-02, FR-03, FR-05, FR-07, FR-15, FR-16, FR-19, FR-22, FR-23, FR-24, FR-30, FR-31, FR-UX-11, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
@@ -70,9 +70,9 @@ full text and the note on its state are in that file.
 | FR-29 | Security event log | Built | 6 | 12 | platform (6 unit); events (7 server); jobs (2 server); limits (2 server); retention (1 server) |
 | FR-30 | Confidential neighbour notices | Built | 0 | 0 | – |
 | FR-31 | Free-item sharing | Built | 0 | 0 | – |
-| FR-32 | Privacy notice | Partly | 0 | 0 | – |
+| FR-32 | Privacy notice | Partly | 2 | 0 | public-pages (2 unit) |
 | FR-33 | Anonymise a departed resident and keep the fault history | Built | 3 | 0 | retention (3 unit) |
-| FR-34 | Remove old photos and closed reports after a set period | Partly | 0 | 0 | – |
+| FR-34 | Remove old photos and closed reports after a set period | Built | 10 | 0 | retention (10 unit) |
 | FR-24.1 | An administrator manages dormitories: name, address, coordinates, active | Built | 2 | 5 | accommodation (2 unit, 5 server) |
 | FR-24.2 | Room types are data an administrator manages | Built | 1 | 1 | accommodation (1 unit, 1 server) |
 | FR-24.3 | An administrator manages rooms: number unique in its dormitory, floor, type, capacity, active | Built | 4 | 5 | accommodation (4 unit, 5 server) |
@@ -91,11 +91,11 @@ full text and the note on its state are in that file.
 | FR-UX-05 | "New here?" (/new-here) without signing in: how to get a place, and for each dormitory in use its name, … | Built | 2 | 1 | onboarding (2 unit, 1 server) |
 | FR-UX-06 | Choose the fault by picture: no heating, no hot water, water leak, no electricity, broken lock or door, … | To build | 0 | 0 | – |
 | FR-UX-07 | "What to do right now" tip after the fault type is chosen; written by administrators; two or three seeded … | To build | 0 | 0 | – |
-| FR-UX-08 | The resident marks when they are in the room (morning, afternoon, evening, by day); the technician sees it … | Partly | 0 | 0 | – |
+| FR-UX-08 | The resident marks when they are in the room (morning, afternoon, evening, by day); the technician sees it … | Built | 4 | 2 | partly-profile (4 unit); partly (2 server) |
 | FR-UX-09 | First-week checklist: an administrator writes the items of a dormitory as a versioned dormitory text (one per … | Built | 2 | 1 | onboarding (2 unit, 1 server) |
 | FR-UX-10 | "Today" screen for administrators: emergencies, new reports, reports without a technician and overdue reports … | Built | 3 | 2 | admin-today (3 unit, 2 server) |
 | FR-UX-11 | Announcements by an administrator for one dormitory or all, with a start and an end time; residents see them … | Built | 0 | 0 | – |
-| FR-UX-12 | An administrator links reports as the same problem as one main report; when the main report changes every … | Partly | 0 | 0 | – |
+| FR-UX-12 | An administrator links reports as the same problem as one main report; when the main report changes every … | Built | 4 | 1 | partly-profile (4 unit); duplicates (1 server) |
 | FR-UX-13 | An administrator adds students from a CSV file ("Add from a file" on the Students page): a first line of … | Built | 5 | 3 | student-import (5 unit, 3 server) |
 | FR-UX-14 | Technician phone screen: today's jobs, most urgent first, big buttons; a photo before and after the repair | Partly | 0 | 0 | – |
 | FR-UX-15 | Monthly summary an administrator can print: repair times, reports per category, rooms with repeated faults; … | Built | 6 | 1 | poster (6 unit); emergency (1 server) |
@@ -328,7 +328,16 @@ full text and the note on its state are in that file.
 | FR-CLN-08 | A student sees on the page "Cleaning" the cleaning schedule of the dormitory they live in today: each area in … | Built | 1 | 1 | cleaning-requests (1 unit, 1 server) |
 | FR-CLN-09 | A student complains about one area in use of their own dormitory (5 to 500 characters), after a question; at … | Built | 1 | 2 | cleaning-requests (1 unit, 2 server) |
 | FR-CLN-10 | A cleaner asks for supplies (3 to 300 characters) for a dormitory where they have an area, after a question; … | Built | 3 | 2 | cleaning-requests (3 unit, 2 server) |
-| FR-LO-01 | Where a dormitory is: an administrator enters its coordinates on the Rooms page (possible since A2). "New … | Built | 1 | 0 | onboarding (1 unit) |
+| FR-LO-01 | Where a dormitory is: an administrator enters its coordinates on the Rooms page (possible since A2). "New … | Built | 5 | 0 | applications-more (1 unit); community-roles (1 unit); onboarding (1 unit); partly-profile (1 unit); retention (1 unit) |
+| FR-E-01 | A student stores a home address in their profile (at most 200 characters) and removes it again. It is stored … | Built | 2 | 3 | partly-profile (2 unit); partly (3 server) |
+| FR-E-02 | A student stores a second and a third emergency contact (name, telephone, relationship), and not a fourth. … | Built | 2 | 3 | partly-profile (2 unit); partly (3 server) |
+| FR-P-01 | A student who lives in a dormitory asks for one of three community roles (event organiser, floor … | Built | 4 | 1 | community-roles (4 unit); partly (1 server) |
+| FR-P-02 | The student sees their own requests and roles with the state and, after a refusal or an ending, the reason. … | Built | 3 | 1 | community-roles (3 unit); partly (1 server) |
+| FR-P-03 | An administrator approves or refuses a request, and ends a role that is held, each once and after a question; … | Built | 2 | 1 | community-roles (2 unit); partly (1 server) |
+| FR-P-04 | An event that an approved event organiser proposes is published at once, without a review; the staff who … | Built | 2 | 1 | community-roles (2 unit); partly (1 server) |
+| FR-A-01 | An administrator puts a waiting application on the waiting list, with an optional note, after a question; … | Built | 5 | 1 | applications-more (5 unit); partly (1 server) |
+| FR-A-02 | The applicant withdraws a waiting application with the code, after a question, from this site only. Nothing … | Built | 4 | 1 | applications-more (4 unit); partly (1 server) |
+| FR-A-03 | "Accept and add the student": an administrator accepts a waiting application and makes the student's account … | Built | 4 | 2 | applications-more (4 unit); partly (2 server) |
 | SEC-01 | Authentication by e-mail and password; no passwords stored by the application; one message for unknown … | Built | 0 | 0 | – |
 | SEC-02 | Brute-force protection that an attacker cannot turn against the account owner; a limit per network address | Partly | 8 | 1 | sign-in-limits (8 unit, 1 server) |
 | SEC-03 | Session secret only in an httpOnly, Secure, SameSite=Strict cookie; revoked at sign-out | Built | 0 | 0 | – |
@@ -341,7 +350,7 @@ full text and the note on its state are in that file.
 | SEC-10 | Append-only histories written with the change | Built | 0 | 0 | – |
 | SEC-11 | Security events recorded and readable by administrators | Built | 10 | 13 | platform (9 unit); students (1 unit, 3 server); abuse-limits (2 server); events (3 server); fault-location (1 server); roles (2 server); visits (2 server) |
 | SEC-12 | A notice never reveals its sender; a lookup needs a reason and is logged | Built | 2 | 4 | platform (2 unit); events (4 server) |
-| SEC-13 | Abuse limits on every create route | Partly | 29 | 15 | accommodation (1 unit); account-limit (6 unit); confirmation (1 unit, 1 server); platform (8 unit); sign-in-limits (6 unit, 2 server); students (3 unit, 1 server); visit (4 unit); abuse-limits (1 server); limits (6 server); roles (1 server); visits (3 server) |
+| SEC-13 | Abuse limits on every create route | Partly | 30 | 15 | accommodation (1 unit); account-limit (6 unit); community-roles (1 unit); confirmation (1 unit, 1 server); platform (8 unit); sign-in-limits (6 unit, 2 server); students (3 unit, 1 server); visit (4 unit); abuse-limits (1 server); limits (6 server); roles (1 server); visits (3 server) |
 | SEC-14 | Generic error messages; no internal detail leaves the server | Built | 1 | 0 | session-rules (1 unit) |
 | SEC-15 | Secrets only in server settings; dependency audit and secret scan in CI | Built | 5 | 0 | platform (3 unit); threat-model (1 unit); user-guides (1 unit) |
 | SEC-16 | A deactivated account cannot sign in and loses its sessions; starting passwords must be changed | Built | 0 | 1 | students (1 server) |
@@ -370,9 +379,9 @@ are numbered in the document of their module, or not written yet.
 | FR-N | Neighbour notices (15 requirements) | Built | 26 | 34 | neighbour (26 unit); neighbour (34 server); most of these titles carry no identifier |
 | FR-F | Free-item sharing (18 requirements) | Built | 42 | 57 | sharing (42 unit); sharing (57 server); most of these titles carry no identifier |
 | FR-V | Technician visit verification with a one-time code | Built | 39 | 31 | access (1 unit); fault-location (2 unit, 4 server); maintenance (3 unit); report-notifications (5 unit, 1 server); visit (28 unit); visits (26 server) |
-| FR-P | Profile and community roles | Partly | 0 | 0 | – |
+| FR-P | Profile and community roles | Built | 0 | 0 | – |
 | FR-I | Citizenship and identity documents | To build | 0 | 0 | – |
-| FR-E | Emergency information and helplines | Partly | 0 | 0 | – |
+| FR-E | Emergency information and helplines | Built | 0 | 0 | – |
 | FR-R | Dormitory rules | Built | 0 | 0 | – |
 | FR-A | Applications for a place | Partly | 0 | 0 | – |
 | FR-G | Agreements and residence declaration | Built | 0 | 0 | – |

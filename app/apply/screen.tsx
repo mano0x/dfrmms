@@ -11,6 +11,7 @@ import { dateLocaleOf } from "@/lib/locale";
 import { errorMessage } from "@/lib/reports";
 import { dayLabel } from "@/lib/students";
 import { PublicPage } from "@/components/PublicPage";
+import { ApplicantMore } from "@/components/ApplicationMore";
 import { Alert, Spinner, btn, cx, inputCls } from "@/components/ui";
 
 const labelCls = "mb-1.5 block text-sm font-medium text-ink";
@@ -52,6 +53,8 @@ export default function ApplyScreen({ dormitories }: { dormitories: DormitoryCho
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState<string | null>(null);
   const [answer, setAnswer] = useState<ApplicationAnswer | null>(null);
+  // The code the shown answer was read with: a withdrawal uses this one, whatever is typed into the field afterwards.
+  const [readCode, setReadCode] = useState("");
 
   const ready = fullName.trim().length >= APPLICATION_NAME_MIN && email.trim().length > 0 && moveInDate !== "" && privacyRead;
 
@@ -80,6 +83,7 @@ export default function ApplyScreen({ dormitories }: { dormitories: DormitoryCho
     setChecking(true);
     try {
       setAnswer(await readApplicationAnswer(code));
+      setReadCode(code);
     } catch (err) {
       setCheckError(errorMessage(err, t("apply.error.check")));
     } finally {
@@ -199,6 +203,8 @@ export default function ApplyScreen({ dormitories }: { dormitories: DormitoryCho
               </div>
             )}
             <p className="mt-3 text-sm leading-6 text-ink-2">{t(`apply.status.${answer.status}.note`)}</p>
+            {/* Since 11 December 2026: the waiting list, and "Withdraw my application" while it still waits. */}
+            <ApplicantMore answer={answer} code={readCode} onChanged={setAnswer} />
           </div>
         )}
       </section>

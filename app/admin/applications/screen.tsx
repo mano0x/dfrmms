@@ -11,6 +11,7 @@ import { momentLabel } from "@/lib/queue-words";
 import { errorMessage } from "@/lib/reports";
 import { dayLabel } from "@/lib/students";
 import { Alert, AppShell, Card, LoadingScreen, PageHeader, Spinner, btn, cx, inputCls } from "@/components/ui";
+import { ApplicationMore } from "@/components/ApplicationMore";
 
 type Note = { tone: "success" | "error"; text: string } | null;
 type Deciding = { id: string; action: "accept" | "reject" } | null;
@@ -99,7 +100,7 @@ export default function ApplicationsScreen() {
                   <Card className={cx("p-4 sm:p-5", a.status === "waiting" && "border-2 border-ink")}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="break-words text-base font-semibold text-ink">{a.fullName}</h3>
-                      <p className={cx("text-sm", a.status === "waiting" ? "font-bold text-ink" : "font-medium text-ink-2")}>{t(`applications.status.${a.status}`)}</p>
+                      <p className={cx("text-sm", a.status === "waiting" ? "font-bold text-ink" : "font-medium text-ink-2")}>{t(a.status === "waiting" && a.listedAt ? "appMore.status.listed" : `applications.status.${a.status}`)}</p>
                     </div>
                     <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm text-ink-2 sm:grid-cols-2">
                       <div className="flex flex-wrap gap-x-2"><dt className="font-medium text-ink">{t("applications.dormitory")}</dt><dd>{a.dormitoryName ?? t("apply.dormitory.any")}</dd></div>
@@ -112,10 +113,10 @@ export default function ApplicationsScreen() {
 
                     {a.status !== "waiting" && (
                       <div className="mt-3 rounded-lg border border-line-strong bg-surface-2 p-3">
-                        <p className="text-sm font-semibold text-ink">{t(a.status === "accepted" ? "applications.answer.accepted" : "applications.answer.rejected")}</p>
+                        <p className="text-sm font-semibold text-ink">{t(a.status === "accepted" ? "applications.answer.accepted" : a.status === "withdrawn" ? "appMore.answer.withdrawn" : "applications.answer.rejected")}</p>
                         {a.answer && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink">{a.answer}</p>}
                         {a.decidedAt && <p className="mt-2 text-xs text-muted">{t("applications.decidedBy", { name: a.decidedByName ?? t("role.badge.admin"), date: momentLabel(a.decidedAt, dates) })}</p>}
-                        {a.status === "accepted" && (
+                        {a.status === "accepted" && !a.studentId && (
                           <p className="mt-2 text-sm text-ink-2">
                             {t("applications.next")}{" "}
                             <Link href="/admin/students" className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-ring">{t("applications.next.link")}</Link>
@@ -130,6 +131,9 @@ export default function ApplicationsScreen() {
                         <button type="button" className={btn.secondary} disabled={busy} onClick={() => open(a, "reject")}>{t("applications.reject")}</button>
                       </div>
                     )}
+                    {/* Since 11 December 2026: the note of the waiting list, "Put on the waiting list" and "Accept and add the student"; and the link to the student an application became. */}
+                    {a.status === "waiting" && a.listedAt && a.answer && <p className="mt-3 whitespace-pre-wrap break-words rounded-lg border border-line-strong bg-surface-2 p-3 text-sm text-ink">{a.answer}</p>}
+                    {!mine && <ApplicationMore application={a} onChanged={load} />}
                     {/* The words to the applicant are typed first; sending asks for "yes". Nothing is sent before it. */}
                     {a.status === "waiting" && mine && (
                       <form

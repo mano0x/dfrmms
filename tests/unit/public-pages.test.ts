@@ -4,7 +4,9 @@ import { en, placeholdersOf, type MessageKey } from "../../lib/messages/en";
 import { lt } from "../../lib/messages/lt";
 import { MANUAL, MANUAL_ROLES, manualIn, stepText } from "../../lib/manual";
 import { PRIVACY_SECTIONS, PRIVACY_TO_FILL_IN } from "../../lib/privacy";
+import { ru } from "../../lib/messages/ru";
 import { PUBLIC_PAGES, ROLES, mayOpen, moreFor, ownerOf, tabsFor } from "../../lib/roles";
+import { SETTINGS } from "../../lib/settings";
 
 /**
  * The pages anybody can read without signing in (2026-12-05,
@@ -221,7 +223,53 @@ describe("the privacy notice", () => {
       }
     }
     const whole = PRIVACY_SECTIONS.flatMap((section) => section.points.map((point) => en[point])).join(" ");
-    expect(whole).not.toMatch(/GDPR|Article \d|legitimate interest|consent|\d+ (days|months|years)/i);
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, item 1; FR-32): until then no number of months was allowed anywhere.
+    // The section "how long" now names the proposed periods of the retention rules. Everywhere else the old rule holds, and in
+    // that section a number of months must be a period of the settings file, so nothing is invented.
+    expect(whole).not.toMatch(/GDPR|Article \d|legitimate interest|consent|\d+ (days|years)/i);
+    const outsideLong = PRIVACY_SECTIONS.filter((section) => section.id !== "long").flatMap((section) => section.points.map((point) => en[point])).join(" ");
+    expect(outsideLong).not.toMatch(/\d+ (days|months|years)/i);
+    const allowed = new Set<number>(Object.values(SETTINGS.retentionMonths));
+    for (const match of en["privacy.long.body"].matchAll(/(\d+) months/g)) expect(allowed.has(Number(match[1])), match[0]).toBe(true);
+  });
+  it("FR-32: the notice names the proposed periods exactly as the settings file has them, and says that they are a proposal and switched off", () => {
+    const body = en["privacy.long.body"];
+    expect(body).toMatch(/^Not decided yet: /);
+    expect(body).toContain("No dormitory has confirmed a period.");
+    expect(body).toContain("They are switched off until the organisation that runs the system switches them on, and their periods are only a proposal:");
+    const months = SETTINGS.retentionMonths;
+    expect(body).toContain(`lines of the security log, ${months.securityEvents} months`);
+    expect(body).toContain(`notifications, ${months.notifications} months`);
+    expect(body).toContain(`an application for a room, ${months.applicationsDecided} months after the decision, or ${months.applicationsUndecided} months after it was sent when it was never decided`);
+    expect(body).toContain(`a registered guest visit, ${months.registeredVisits} months after the day of the visit`);
+    expect(body).toContain(`a student who left is anonymised ${months.formerStudents} months after the last stay ended`);
+    expect(body).toContain(`the photos of a fault report, ${months.reportPhotos} months after the report was closed`);
+    expect(body).toContain(`a closed fault report with its history and messages, ${months.closedReports} months after it was closed`);
+    // The same numbers, in the same order, in Lithuanian and in Russian.
+    const numbers = (text: string) => [...text.matchAll(/\d+/g)].map((match) => Number(match[0]));
+    expect(numbers(body)).toEqual([12, 6, 6, 12, 12, 12, 12, 36]);
+    expect(numbers(lt["privacy.long.body"])).toEqual(numbers(body));
+    expect(numbers(ru["privacy.long.body"])).toEqual(numbers(body));
+    expect(lt["privacy.long.body"]).toMatch(/^Dar nenuspręsta: /);
+    expect(ru["privacy.long.body"]).toMatch(/^Ещё не решено: /);
+  });
+  it("FR-32: the notice names what was added since the first draft: events, roles, documents, fines, cleaning, the home address, further contacts and the waiting list", () => {
+    const text = (id: string) => PRIVACY_SECTIONS.find((section) => section.id === id)!.points.map((point) => en[point]).join(" ");
+    const points = PRIVACY_SECTIONS.find((section) => section.id === "what")!.points;
+    for (const point of ["privacy.what.events", "privacy.what.roles", "privacy.what.documents", "privacy.what.fines", "privacy.what.cleaning"] as const) {
+      expect(points, point).toContain(point);
+      for (const texts of [lt, ru]) expect(texts[point]?.trim().length, point).toBeGreaterThan(40);
+    }
+    for (const word of ["Events:", "take a place", "Community roles:", "event organiser, floor representative or council member", "confirmed the rules", "the name you typed", "residence confirmation", "Fines:", "If you appeal", "complaint about the cleaning", "request for supplies",
+      "up to three emergency contacts", "a home address", "usually in your room", "welcome cards", "first-week checklist", "waiting list", "withdraw the application"]) expect(text("what"), word).toContain(word);
+    for (const word of ["your emergency contacts and your home address", "never the emergency contacts or the home address", "the fines and the appeals", "the community roles", "never who proposed it and never who comes", "the events with the name of the person who proposed each one", "when you are usually in your room"]) expect(text("read"), word).toContain(word);
+    // What the notice says about the two new encrypted fields is what the code does: the same logged look as the telephone number.
+    const students = read("lib/server/students.ts");
+    expect(students).toContain("users.homeAddress.");
+    expect(students).toContain("users.emergencyMore.");
+    // Three parts stay open: no lawyer has checked the notice, and the tool cannot write them.
+    expect([...PRIVACY_TO_FILL_IN]).toEqual(["who", "long", "rights"]);
+    expect(en["privacy.draft"]).toMatch(/not been checked by a lawyer/);
   });
   it("SEC-17: every section has a title and its texts in both languages, and every text of the notice is shown", () => {
     const shown = new Set<string>(["privacy.title", "privacy.draft"]);

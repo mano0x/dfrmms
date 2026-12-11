@@ -25,13 +25,14 @@ import type { Actor } from "../access";
 import {
   EVENT_PAST_SHOWN, EVENT_PROPOSALS_PER_DAY, EVENT_PROPOSAL_WINDOW_MS, EVENT_STAFF_CHANGES_PER_HOUR, EVENT_STAFF_WINDOW_MS, EVENT_STATUSES,
   canProposeEvent, canRunEvents, createdDetail, decidedEventDetail, eventActionSchema, eventClock, eventMoments, eventProposalSchema, giveBackProblem,
-  hasEnded, mayUseEventAction, proposalLimitProblem, proposedDetail, reminderDue, reminderWindow, runsDormitory, staffEventSchema, staffLimitProblem,
+  hasEnded, mayUseEventAction, organiserDetail, proposalLimitProblem, proposedDetail, reminderDue, reminderWindow, runsDormitory, staffEventSchema, staffLimitProblem,
   staffProblem, takeProblem, withdrawProblem,
   type EventStatus, type MyProposal, type StaffEvent, type StaffEvents, type StudentEvent, type StudentEvents,
 } from "../dorm-events";
 import { firstError } from "../maintenance";
 import { inChunks } from "../office-notices";
 import { residenceFor } from "./accommodation";
+import { isEventOrganiser } from "./community-roles";
 import { allRows } from "./dormitory-people";
 import { recordEvent } from "./events";
 import { HttpError } from "./http";
@@ -112,6 +113,8 @@ export async function proposeEvent(actor: Actor, body: unknown, request?: Reques
     const moments = eventMoments(input, now);
     if ("problem" in moments) throw new HttpError(400, moments.problem);
     const answerers = await answerersOf(residence.dormitoryId);
+    // An approved event organiser needs no review (decision D7, lib/community-roles.ts). Read from the table of roles, never from the request.
+    const organiser = await isEventOrganiser(actor.id);
     const id = ID.unique();
     const at = now.toISOString();
     await inTransaction(async (transactionId) => {
@@ -120,12 +123,18 @@ export async function proposeEvent(actor: Actor, body: unknown, request?: Reques
         data: {
           dormitoryId: residence.dormitoryId, title: input.title, description: input.description, place: input.place, startsAt: moments.startsAt.toISOString(), endsAt: moments.endsAt.toISOString(),
           capacity: input.capacity, status: "proposed", proposedById: actor.id, proposedByRole: "student", createdAt: at,
+          ...(organiser ? { status: "published", decidedAt: at, decidedById: actor.id } : {}),
         },
       });
-      await recordEvent({ type: "event-proposed", outcome: "ok", actorId: actor.id, actorRole: actor.role, targetType: "dorm-event", targetId: id, detail: proposedDetail(input.date) }, request, transactionId);
-      for (const userId of answerers.ids) await notify(transactionId, userId, { type: "event-proposed", title: "A student proposes an event", body: `${input.title}, on ${input.date}. Open Events to answer.`, link: answerers.link }, at);
+      await recordEvent({ type: "event-proposed", outcome: "ok", actorId: actor.id, actorRole: actor.role, targetType: "dorm-event", targetId: id, detail: organiser ? organiserDetail(input.date) : proposedDetail(input.date) }, request, transactionId);
+      // The warden and the administrators still hear of it: they can cancel a published event with a reason.
+      for (const userId of answerers.ids) {
+        await notify(transactionId, userId, organiser
+          ? { type: "event-published", title: "An event organiser published an event", body: `${input.title}, on ${input.date}. Open Events to see it.`, link: answerers.link }
+          : { type: "event-proposed", title: "A student proposes an event", body: `${input.title}, on ${input.date}. Open Events to answer.`, link: answerers.link }, at);
+      }
     });
-    return { id, status: "proposed" };
+    return { id, status: organiser ? "published" : "proposed" };
   });
 }
 

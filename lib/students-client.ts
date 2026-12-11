@@ -29,7 +29,7 @@ export const fetchStudent = (id: string) => api<StudentDetails>(at(id));
 
 /** Ask to see a student's telephone and emergency contact. The reason is recorded and the student can read it. */
 export const showContact = async (id: string, reason: string) =>
-  (await api<{ contact: { phone: string | null; emergency: EmergencyContact | null } }>(at(id, "/contact"), { method: "POST", body: { reason } })).contact;
+  (await api<{ contact: { phone: string | null; emergency: EmergencyContact | null; moreContacts: EmergencyContact[]; homeAddress: string | null } }>(at(id, "/contact"), { method: "POST", body: { reason } })).contact;
 
 export const saveNote = async (id: string, text: string) => (await api<{ note: NoteView }>(at(id, "/notes"), { method: "POST", body: { text } })).note;
 /** "Message student": the student reads the text under Notifications; it is kept on the student's page as an internal note. */

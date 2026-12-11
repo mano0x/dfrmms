@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { EventsBoard } from "@/components/EventsBoard";
+import { OfficeCommunityRoles } from "@/components/CommunityRoles";
 import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
 import { AppShell, LoadingScreen } from "@/components/ui";
@@ -18,6 +19,8 @@ export default function AdminEventsScreen() {
   return (
     <AppShell role="admin" name={user.name || user.email} onSignOut={() => signOut().then(() => router.push("/"))}>
       <EventsBoard role="admin" />
+      {/* Community roles (docs/community-roles.md): an approved event organiser publishes without a review. */}
+      <OfficeCommunityRoles />
     </AppShell>
   );
 }

@@ -54,6 +54,8 @@ export const TABLES = {
   residenceConfirmations: "residence_confirmations",
   cleaningRequests: "cleaning_requests",
   fines: "fines",
+  // The "partly" rows of 11 December 2026 (docs/partly-plan.md).
+  communityRoles: "community_roles",
   securityEvents: "security_events",
   limitPlaces: "rate_limit_places",
   visitCodes: "visit_codes",

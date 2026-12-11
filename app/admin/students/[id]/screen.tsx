@@ -10,6 +10,7 @@ import { errorMessage } from "@/lib/reports";
 import { ANONYMISE_REASON_MAX, ANONYMISE_REASON_MIN, type AnonymiseState } from "@/lib/retention";
 import { fetchAccommodation, type Accommodation } from "@/lib/rooms";
 import { STUDENT_MESSAGE_MAX, STUDENT_MESSAGE_MIN, changedFields, dayLabel, studentEditSchema, type EmergencyContact } from "@/lib/students";
+import { slotsLabel } from "@/lib/visit-slots";
 import { editStudent, fetchStudent, inviteStudent, messageStudent, moveStudent, saveNote, setStartingPassword, showContact, suspendStudent, type StudentDetails } from "@/lib/students-client";
 import { ConfirmAsk } from "@/components/ConfirmAsk";
 import { Alert, AppShell, Card, Field, LoadingScreen, Spinner, StatusBadge, btn, categoryLabel, cx, inputCls, selectCls } from "@/components/ui";
@@ -56,14 +57,14 @@ export default function StudentScreen() {
   const { user, role, loading, signOut } = useAuth();
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  const { t, locale } = useWords();
+  const { t, locale, messages } = useWords();
   const dates = dateLocaleOf(locale);
   const [data, setData] = useState<StudentDetails | null>(null);
   const [missing, setMissing] = useState(false);
   const [note, setNote] = useState<Note>(null);
   const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
-  const [contact, setContact] = useState<{ phone: string | null; emergency: EmergencyContact | null } | null>(null);
+  const [contact, setContact] = useState<{ phone: string | null; emergency: EmergencyContact | null; moreContacts: EmergencyContact[]; homeAddress: string | null } | null>(null);
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState("");
   const [noteText, setNoteText] = useState("");
@@ -374,9 +375,14 @@ export default function StudentScreen() {
                 <Row label={t("student.row.emergency")}>
                   {contact ? (contact.emergency ? `${contact.emergency.name}, ${contact.emergency.phone}${contact.emergency.relation ? ` (${contact.emergency.relation})` : ""}` : none) : data.contact.hasEmergency ? hidden : none}
                 </Row>
+                {/* docs/partly-plan.md, item 4: the further contacts and the home address, shown in the same look. */}
+                <Row label={t("student.row.moreContacts")}>
+                  {contact ? (contact.moreContacts.length ? contact.moreContacts.map((c) => `${c.name}, ${c.phone}${c.relation ? ` (${c.relation})` : ""}`).join("; ") : none) : data.contact.hasMoreContacts ? hidden : none}
+                </Row>
+                <Row label={t("student.row.homeAddress")}>{contact ? contact.homeAddress ?? none : data.contact.hasHomeAddress ? hidden : none}</Row>
               </dl>
               {contact && <p className="mt-2 text-xs text-muted">{t("student.shown.note")}</p>}
-              {!contact && (data.contact.hasPhone || data.contact.hasEmergency) && (
+              {!contact && (data.contact.hasPhone || data.contact.hasEmergency || data.contact.hasMoreContacts || data.contact.hasHomeAddress) && (
                 <div className="mt-3">
                   {!asking ? (
                     <button type="button" className={btn.secondary} onClick={() => setAsking(true)}>{t("student.show")}</button>
@@ -426,6 +432,7 @@ export default function StudentScreen() {
               <dl className={cx(!stay && "mt-3")}>
                 <Row label={t("student.row.enter")}>{visit.entryWhenOut ? t("student.yes") : t("student.no")}</Row>
                 <Row label={t("student.row.bestTime")}>{visit.bestVisitTime ?? none}</Row>
+                <Row label={t("slots.row")}>{slotsLabel(visit.visitSlots, messages) || none}</Row>
                 <Row label={t("student.row.notify")}>{visit.visitNotify ? t(`student.notify.${visit.visitNotify}`) : none}</Row>
               </dl>
             </Card>

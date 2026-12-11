@@ -171,6 +171,15 @@ describe("merging", () => {
     // student4 sent the kept report and a merged one: the message about the repair of their own report is the only one.
     expect((await about(student4)).filter((n) => n.type === "fault-duplicate-repaired")).toHaveLength(0);
   });
+  it("FR-UX-12: the student of a merged report was also told when the kept report got a technician, with the title of their own report only", async () => {
+    // The kept report was given to a technician in the test above (the "partly" rows of 11 December 2026, item 8).
+    const told = (await about(student3)).filter((n) => n.type === "fault-duplicate-assigned");
+    expect(told).toHaveLength(1);
+    expect(told[0].body).toContain(`${WORD} water drips from the tap`);
+    expect(told[0].body).not.toContain(`${WORD} tap drips`);
+    // Nothing more was sent for the start of the work: only a technician, a planned visit and a closing are told.
+    expect((await about(student3)).filter((n) => n.type.startsWith("fault-duplicate-")).map((n) => n.type).sort()).toEqual(["fault-duplicate-assigned", "fault-duplicate-repaired"]);
+  });
   it("FR-REP-30: a merged report that is opened again is a report of its own again", async () => {
     const res = await patch(admin, later, { action: "status", status: "open" });
     expect(res.status).toBe(200);

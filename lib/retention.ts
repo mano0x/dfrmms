@@ -13,10 +13,18 @@
  *   - an administrator can anonymise one student who has left with a button,
  *     a reason and a question "are you sure".
  *
- * What is never removed by these rules: fault reports with their history,
- * messages and photos, the stays, and every row about money (rent charges
- * and key fees). When a student is anonymised these rows stay; only what
- * names the person goes.
+ * What is never removed by these rules: the stays, and every row about
+ * money (rent charges and key fees). When a student is anonymised these
+ * rows and the student's fault reports stay; only what names the person
+ * goes.
+ *
+ * Since 11 December 2026 (docs/partly-plan.md, item 2; FR-34; D132) two
+ * rules are about fault reports. The owner of the system chose the periods
+ * ("Photos 12, reports 36 months"): the photos of a report go 12 months
+ * after it was closed, and the closed report itself, with its history, its
+ * messages and its followers, 36 months after it was closed. A report that
+ * is not closed is never touched, and a report closed before the time of
+ * closing was stored (8 December 2026) has no such moment and is kept.
  */
 import { z } from "zod";
 import { holdsPlace, today, type Day } from "./accommodation";
@@ -56,8 +64,9 @@ export const RETENTION_MAX_STUDENTS_PER_RUN = 10;
 
 export const RETENTION_MONTHS = SETTINGS.retentionMonths;
 
-export type RetentionAction = "delete" | "anonymise";
-export const RETENTION_RULE_IDS = ["security-events", "notifications", "applications", "guest-visits", "former-students"] as const;
+/** "remove-photos": the files go and the row stays, marked. "delete-report": the row goes with the rows that belong to it. */
+export type RetentionAction = "delete" | "anonymise" | "remove-photos" | "delete-report";
+export const RETENTION_RULE_IDS = ["security-events", "notifications", "applications", "guest-visits", "former-students", "report-photos", "closed-reports"] as const;
 export type RetentionRuleId = (typeof RETENTION_RULE_IDS)[number];
 
 /** What a rule looks at: the stored moments of one row. */
@@ -87,11 +96,14 @@ export type RetentionRule = {
 
 /**
  * One question to the database: the rows whose `column` is before `before`.
- * With `whereEmpty`, only rows in which that other column holds nothing.
+ * With `whereEmpty`, only rows in which that other column holds nothing;
+ * with `whereFilled`, only rows in which that other column holds something.
  */
-export type DueSelection = { column: string; before: string; whereEmpty?: string };
+export type DueSelection = { column: string; before: string; whereEmpty?: string; whereFilled?: string };
 
 const textOf = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value : null);
+/** The moment a fault report was closed, or null: not closed now, or closed before that moment was stored. */
+const closedMoment = (row: RetentionFacts): string | null => (row.status === "closed" ? textOf(row.closedAt) : null);
 
 /** The moment so many months before `now`, as the database stores a moment. */
 const momentBefore = (now: Date, months: number): string => monthsBefore(now, months).toISOString();
@@ -173,7 +185,43 @@ export const RETENTION_RULES: readonly RetentionRule[] = [
     },
     selections: () => [],
   },
+  {
+    id: "report-photos",
+    table: "fault_reports",
+    what: "The photos of a closed fault report (the photo of the fault and the photo of the repair)",
+    action: "remove-photos",
+    periods: [{ months: RETENTION_MONTHS.reportPhotos, countsFrom: "the moment the report was closed" }],
+    // Only a closed report that still has a photo. A report that was opened again has no time of closing.
+    startOf: (row) => {
+      const closed = closedMoment(row);
+      return closed && (textOf(row.photoFileId) || textOf(row.completionPhotoId)) ? { at: closed, months: RETENTION_MONTHS.reportPhotos } : null;
+    },
+    // Two questions that no report answers twice: one with a photo of the fault, one with only a photo of the repair.
+    selections: (now) => [
+      { column: "closedAt", before: momentBefore(now, RETENTION_MONTHS.reportPhotos), whereFilled: "photoFileId" },
+      { column: "closedAt", before: momentBefore(now, RETENTION_MONTHS.reportPhotos), whereFilled: "completionPhotoId", whereEmpty: "photoFileId" },
+    ],
+  },
+  {
+    id: "closed-reports",
+    table: "fault_reports",
+    what: "Closed fault reports, with their history, messages and followers",
+    action: "delete-report",
+    periods: [{ months: RETENTION_MONTHS.closedReports, countsFrom: "the moment the report was closed" }],
+    startOf: (row) => {
+      const closed = closedMoment(row);
+      return closed ? { at: closed, months: RETENTION_MONTHS.closedReports } : null;
+    },
+    selections: (now) => [{ column: "closedAt", before: momentBefore(now, RETENTION_MONTHS.closedReports) }],
+  },
 ];
+
+/** The tables whose rows belong to one fault report and go with it: the history, the messages and the followers. Each has the column "reportId". */
+export const REPORT_PART_TABLES = ["status_log", "report_messages", "report_followers"] as const;
+/** EXACTLY what removing the photos writes into the report: the two photos are gone, and the report says since when. */
+export const photosRemovedFields = (at: Date) => ({ photoFileId: null, completionPhotoId: null, photosRemovedAt: at.toISOString() }) as const;
+/** The most reports one of the two rules about reports works through in one run: each report means several requests to the database and the file store. */
+export const RETENTION_MAX_REPORTS_PER_RUN = 25;
 
 /**
  * Does this row answer the question? The same comparison the database makes,
@@ -184,6 +232,7 @@ export function matchesSelection(selection: DueSelection, row: RetentionFacts): 
   const value = textOf(row[selection.column]);
   if (!value) return false;
   if (selection.whereEmpty && textOf(row[selection.whereEmpty])) return false;
+  if (selection.whereFilled && !textOf(row[selection.whereFilled])) return false;
   // Two days are compared as days; two moments as moments.
   if (DAY.test(value) && DAY.test(selection.before)) return value < selection.before;
   const [a, b] = [Date.parse(value), Date.parse(selection.before)];
@@ -334,6 +383,10 @@ export function anonymisedFields(studentId: string, at: Date, byId: string) {
     studentNumber: null,
     university: null,
     bestVisitTime: null,
+    // The ticks for visits, the home address and the further emergency contacts (docs/partly-plan.md, items 4 and 7).
+    visitSlots: null,
+    homeAddressEnc: null,
+    emergencyMoreEnc: null,
     // The old text columns for the dormitory and the room. Where the student lived stays in the stays themselves.
     dormitory: null,
     roomNumber: null,
@@ -413,6 +466,8 @@ const SHORT_NAME: Record<RetentionRuleId, string> = {
   applications: "applications",
   "guest-visits": "guest visits",
   "former-students": "former students",
+  "report-photos": "report photos",
+  "closed-reports": "closed reports",
 };
 
 /** The one log line of a run: the mode and two numbers per rule. No row, no name. */
@@ -432,7 +487,7 @@ export type RetentionOverview = {
   /** The owner of the system chose the periods on 2026-12-09 (the developer's proposal). No dormitory has confirmed them. */
   confirmed: false;
   rules: RetentionRuleView[];
-  caps: { rowsPerRule: number; studentsPerRun: number };
+  caps: { rowsPerRule: number; studentsPerRun: number; reportsPerRun: number };
 };
 
 /** The rules as the page lists them, with how many rows are due now (null when they were not counted). */
@@ -441,7 +496,7 @@ export function retentionOverview(mode: RetentionMode, due: ReadonlyMap<Retentio
     mode,
     confirmed: false,
     rules: RETENTION_RULES.map((rule) => ({ id: rule.id, what: rule.what, action: rule.action, periods: [...rule.periods], due: due ? due.get(rule.id) ?? 0 : null })),
-    caps: { rowsPerRule: RETENTION_MAX_ROWS_PER_RULE, studentsPerRun: RETENTION_MAX_STUDENTS_PER_RUN },
+    caps: { rowsPerRule: RETENTION_MAX_ROWS_PER_RULE, studentsPerRun: RETENTION_MAX_STUDENTS_PER_RUN, reportsPerRun: RETENTION_MAX_REPORTS_PER_RUN },
   };
 }
 

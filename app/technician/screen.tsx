@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { PhotosRemovedNote } from "@/components/PhotosRemovedNote";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
@@ -14,6 +15,7 @@ import { changeStatus, errorMessage, photoUrl, saveResolutionNote, type Report }
 import { completionPhotoOpen } from "@/lib/completion-photo";
 import { RepairPhoto, RepairPhotoView } from "@/components/RepairPhoto";
 import { useReportList } from "@/lib/useReportList";
+import { slotsLabel } from "@/lib/visit-slots";
 import { planObstacle, visitState } from "@/lib/visit-time";
 import { ReportMessages } from "@/components/ReportMessages";
 import { CallStudent } from "@/components/CallStudent";
@@ -213,6 +215,7 @@ export default function TechnicianJobs() {
             </div>
 
             <div className="px-5 py-5 sm:px-6">
+              <PhotosRemovedNote at={selected.photosRemovedAt} />
               {selected.photoFileId && (
                 <a href={photoUrl(selected.photoFileId)} target="_blank" rel="noreferrer" className="mb-4 block rounded-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-ring">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -228,6 +231,7 @@ export default function TechnicianJobs() {
                 <div className={fact}><dt className="text-ink-2">{t("queue.col.status")}</dt><dd className="font-medium text-ink">{word("status.staff", shownStatus(selected))}</dd></div>
                 <div className={fact}><dt className="text-ink-2">{t("queue.mayEnter")}</dt><dd className="font-medium text-ink">{selected.entryAllowed ? t("queue.yes") : t("queue.no")}</dd></div>
                 <div className={fact}><dt className="text-ink-2">{t("job.bestTime")}</dt><dd className="break-words text-right font-medium text-ink">{selected.bestVisitTime || t("job.bestTime.none")}</dd></div>
+                {selected.visitSlots.length > 0 && <div className={fact}><dt className="text-ink-2">{t("slots.row")}</dt><dd className="break-words text-right font-medium text-ink">{slotsLabel(selected.visitSlots, messages)}</dd></div>}
                 <div className={fact}><dt className="text-ink-2">{t("queue.submitted")}</dt><dd className="font-medium text-ink">{momentLabel(selected.createdAt, dates)}</dd></div>
               </dl>
 

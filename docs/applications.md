@@ -208,3 +208,41 @@ address reads one row by the hash of a code and never lists.
 **What stops a robot from filling the table?** Three per network address
 in 24 hours and thirty from everybody in an hour. This is weaker than a
 CAPTCHA and is said so in section 7.
+
+## Added on 11 December 2026: waiting list, withdrawing, accept and add (FR-A-01 to FR-A-03)
+
+One of the rows that were "Partly" (`docs/partly-plan.md`, item 5; decision
+D131). On the branch `dfrmms-upgrade`. Not published.
+
+- **Waiting list (FR-A-01).** On an application that waits, an administrator
+  presses "Put on the waiting list", with an optional note, after a question.
+  The application still waits and can still be accepted or rejected. The
+  applicant reads "on the waiting list" with the code. The office's list
+  shows new applications first, then the waiting list by the time of listing,
+  then what is over.
+- **Withdrawing (FR-A-02).** Under the answer on `/apply` the applicant
+  presses "Withdraw my application", after a question. The code is the only
+  key. The state becomes "withdrawn"; nothing is deleted. Every administrator
+  is told with the dormitory and the day, not the name. A withdrawn
+  application cannot be decided, listed or accepted.
+- **Accept and add the student (FR-A-03).** The administrator types a student
+  ID and presses the button. The server reads the name, the e-mail address,
+  the telephone and the language from the stored application, makes the
+  account with the same function as "Add student" and sends the invitation
+  e-mail, then marks the application as accepted with the new account's ID.
+  **The room is given afterwards** on the student's page, which the answer
+  links to.
+- Routes: `app/api/applications/[id]/list` (POST, administrators),
+  `app/api/applications/withdraw` (POST, anybody, from this site only),
+  `app/api/applications/[id]/student` (POST, administrators). Pages:
+  `components/ApplicationMore.tsx`.
+- Columns added on 11 December 2026: `listedAt`, `listedById`,
+  `withdrawnAt`, `studentId`. Log lines: `room-application-listed`,
+  `room-application-withdrawn`; neither holds a name.
+- Tests: `tests/unit/applications-more.test.ts` (14); three tests in
+  `tests/api/partly.test.ts`. **Making the account with the invitation e-mail
+  was not run** (it runs only with `DFRMMS_SEND_TEST_INVITES=yes`); its
+  refusals were.
+- Not built: an account for applicants, e-mail verification, a draft, the
+  room in the same step. The retention rule counts a withdrawn application
+  as "never decided".

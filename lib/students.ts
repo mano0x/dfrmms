@@ -15,6 +15,7 @@
  *     D61).
  */
 import { z } from "zod";
+import { VISIT_SLOTS_MAX, isVisitSlot } from "./visit-slots";
 import type { Actor } from "./access";
 import { passwordSchema } from "./auth-rules";
 import { SETTINGS } from "./settings";
@@ -51,6 +52,14 @@ const emptyToNull = <T extends z.ZodTypeAny>(schema: T) => z.preprocess((value) 
 export const VISIT_NOTIFY_VALUES = ["app", "phone"] as const;
 export type VisitNotify = (typeof VISIT_NOTIFY_VALUES)[number];
 
+/** A home address is at most this long, and a student has at most this many emergency contacts besides the first. */
+export const HOME_ADDRESS_MAX = 200;
+export const MORE_CONTACTS_MAX = 2;
+/** The length of the two encrypted columns (scripts/appwrite-setup.mjs). A value that would not fit is refused, not cut. */
+export const HOME_ADDRESS_STORED_MAX = 1400;
+export const MORE_CONTACTS_STORED_MAX = 1200;
+export const TOO_LONG_TO_STORE = "This is too long to be stored. Please shorten it.";
+
 export const emergencyContactSchema = z.object({
   name: z.string().trim().min(2, "Enter the name of your emergency contact.").max(80, "The name must be at most 80 characters."),
   phone: phoneSchema,
@@ -71,6 +80,11 @@ export const ownProfileInputSchema = z.object({
   entryWhenOut: z.boolean({ message: "Say whether staff may enter when you are out." }).optional(),
   bestVisitTime: emptyToNull(z.string().trim().max(80, "The best time must be at most 80 characters.")).optional(),
   visitNotify: z.enum(VISIT_NOTIFY_VALUES, { message: "Choose how you want to be told about a visit." }).optional(),
+  // The "partly" rows of 11 December 2026 (docs/partly-plan.md), items 7 and 4: when the student is usually in the
+  // room; a home address; and a second and third emergency contact.
+  visitSlots: z.array(z.string().refine(isVisitSlot, "Choose the times from the list.")).max(VISIT_SLOTS_MAX, "Choose the times from the list.").optional(),
+  homeAddress: emptyToNull(z.string().trim().max(HOME_ADDRESS_MAX, `The home address must be at most ${HOME_ADDRESS_MAX} characters.`)).optional(),
+  moreContacts: z.array(emergencyContactSchema).max(MORE_CONTACTS_MAX, `At most ${MORE_CONTACTS_MAX + 1} emergency contacts can be stored.`).optional(),
 });
 export type OwnProfileInput = z.infer<typeof ownProfileInputSchema>;
 

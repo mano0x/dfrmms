@@ -152,7 +152,8 @@ describe("what a job shows", () => {
     expect(best).toContain("tableId: TABLES.users");
     // Since the second part of Step B the same look-up also says whether "Call student" is offered (tests/unit/technician-parts.test.ts).
     expect(best).toContain("if (!wish || !canViewReport(viewer, r)) return r;");
-    expect(best).toContain("return { ...r, bestVisitTime: wish.best, canCall: canCallStudent(viewer, r, wish.call) };");
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, items 4 and 7): the ticks for visits, the home address and the further emergency contacts.
+    expect(best).toContain("return { ...r, bestVisitTime: wish.best, visitSlots: wish.slots, canCall: canCallStudent(viewer, r, wish.call) };");
     // If the profiles cannot be read the jobs are still shown, without the time, and nothing personal is logged.
     expect(best).toContain("return reports;\n  }");
     expect(best).toContain("(err as { type?: string })?.type ?? \"connection failure\");");

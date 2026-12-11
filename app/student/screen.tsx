@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { PhotosRemovedNote } from "@/components/PhotosRemovedNote";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
@@ -667,6 +668,7 @@ export default function StudentDashboard() {
                     <Timeline reportId={selectedReport.id} refreshKey={new Date(selectedReport.updatedAt).getTime()} reader="student" />
                   </div>
 
+                  <PhotosRemovedNote at={selectedReport.photosRemovedAt} />
                   {selectedReport.photoFileId && (
                     <div className="mt-6">
                       <p className="text-xs font-medium uppercase tracking-wide text-muted">{t("mine.photo")}</p>

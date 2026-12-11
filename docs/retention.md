@@ -253,3 +253,35 @@ Not checked in the Appwrite library:
 - that the number of matching rows (`total`) is exact above 5000;
 - how "not equal" treats an empty value;
 - that removing a sign-in account removes its sessions at once.
+
+## Added on 11 December 2026: old photos and closed reports (FR-34)
+
+One of the rows that were "Partly" (`docs/partly-plan.md`, item 2; decision
+D132). On the branch `dfrmms-upgrade`. Not published. **Switched off like
+every rule: the job only counts.**
+
+- **The owner's periods (11 December 2026):** photos 12 months, closed
+  reports 36 months, both counted from the moment the report was closed. No
+  dormitory has confirmed them (`lib/settings.ts`, `retentionMonths`).
+- **Rule "report-photos".** For a report that is closed, has a stored time of
+  closing more than 12 months ago and still has a photo: the report is
+  written first (both photo fields emptied, `photosRemovedAt` set), then the
+  files are deleted. The report stays, and its pages say since when the
+  photos are gone.
+- **Rule "closed-reports".** For a report closed more than 36 months ago: its
+  photos, then its history, its messages and its followers, then the pointer
+  of a cleaning round that made it, and the report last. If a part cannot be
+  removed, the report stays for the next run.
+- At most 25 reports in one run for each of the two rules. Every row is
+  checked once more against the rule before anything happens to it.
+- **Never touched:** a report that is not closed, however old; a report
+  without a stored time of closing (those closed before about 8 December
+  2026).
+- The page "Data retention" lists both rules with their numbers, and says who
+  chose the periods.
+- Tests: 10 unit tests with the number FR-34 in `tests/unit/retention.test.ts`
+  (68 in the file). The older tests that name the list of rules were changed
+  on purpose, each with a dated comment. The server test reads both rules
+  from the page's route. **The removal itself was never run against a
+  database.**
+- A weakness: a period for the eight tables of Group G is still not decided.

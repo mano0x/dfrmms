@@ -5,12 +5,16 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
 import { useWords } from "@/lib/LanguageContext";
 import { errorMessage } from "@/lib/reports";
-import { VISIT_NOTIFY_VALUES, ownProfileInputSchema, type VisitNotify } from "@/lib/students";
+import { HOME_ADDRESS_MAX, MORE_CONTACTS_MAX, VISIT_NOTIFY_VALUES, ownProfileInputSchema, type EmergencyContact, type VisitNotify } from "@/lib/students";
+import { VISIT_DAYS, VISIT_PARTS, slotOf } from "@/lib/visit-slots";
 import { fetchProfile, saveProfile, type OwnProfile } from "@/lib/students-client";
 import { Alert, AppShell, Card, Field, LoadingScreen, PageHeader, Spinner, btn, inputCls, selectCls } from "@/components/ui";
 import { MoveOutCard } from "@/components/MoveOut";
+import { MyCommunityRoles } from "@/components/CommunityRoles";
 
 const checkCls = "h-5 w-5 accent-black";
+type Contact = EmergencyContact;
+const EMPTY_CONTACT: Contact = { name: "", phone: "", relation: "" };
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -43,6 +47,10 @@ export default function ProfileScreen() {
   const [relation, setRelation] = useState("");
   const [enter, setEnter] = useState(false);
   const [bestTime, setBestTime] = useState("");
+  // The "partly" rows of 11 December 2026 (docs/partly-plan.md), items 7 and 4.
+  const [slots, setSlots] = useState<string[]>([]);
+  const [homeAddress, setHomeAddress] = useState("");
+  const [more, setMore] = useState<Contact[]>([EMPTY_CONTACT, EMPTY_CONTACT]);
   const [notify, setNotify] = useState<VisitNotify>("app");
 
   useEffect(() => {
@@ -59,6 +67,9 @@ export default function ProfileScreen() {
     setEnter(value.visit.entryWhenOut);
     setBestTime(value.visit.bestVisitTime ?? "");
     setNotify(value.visit.visitNotify ?? "app");
+    setSlots(value.visit.visitSlots);
+    setHomeAddress(value.homeAddress ?? "");
+    setMore(Array.from({ length: MORE_CONTACTS_MAX }, (_, i) => value.moreContacts[i] ?? EMPTY_CONTACT));
   };
 
   useEffect(() => {
@@ -76,6 +87,10 @@ export default function ProfileScreen() {
       entryWhenOut: enter,
       bestVisitTime: bestTime.trim() || null,
       visitNotify: notify,
+      visitSlots: slots,
+      homeAddress: homeAddress.trim() || null,
+      // A further contact counts when anything is typed into it; the server checks each like the first one.
+      moreContacts: more.filter((c) => c.name.trim() || c.phone.trim() || c.relation.trim()),
     };
     // The same rules as on the server, so a slip is shown before anything is sent.
     const parsed = ownProfileInputSchema.safeParse(input);
@@ -95,6 +110,7 @@ export default function ProfileScreen() {
     }
   };
 
+  const setContact = (index: number, key: keyof Contact, value: string) => setMore((now) => now.map((c, i) => (i === index ? { ...c, [key]: value } : c)));
   const none = <span className="font-normal text-muted">{t("student.none")}</span>;
 
   return (
@@ -134,6 +150,9 @@ export default function ProfileScreen() {
 
             {/* "I am moving out": the student gives the day, the office confirms or refuses (lib/move-out.ts). Shown only to a student with a room. */}
             <MoveOutCard />
+
+            {/* Community roles (docs/community-roles.md): what the student holds or asked for, and a form to ask. */}
+            <MyCommunityRoles />
 
             {/* What the warden recorded about the student (Group D, item 13). The page has no tab: it is opened from here and from a notification. */}
             <Card className="p-5">
@@ -180,6 +199,23 @@ export default function ProfileScreen() {
                     <input id="em-relation" value={relation} onChange={(e) => setRelation(e.target.value)} maxLength={40} className={inputCls} />
                   </Field>
                 </fieldset>
+                {more.map((contact, i) => (
+                  <fieldset key={i} className="space-y-4">
+                    <legend className="text-sm font-semibold text-ink">{t("profile.emergency.more", { n: i + 2 })}</legend>
+                    <Field label={t("profile.emergency.name")} htmlFor={`em-name-${i}`}>
+                      <input id={`em-name-${i}`} value={contact.name} onChange={(e) => setContact(i, "name", e.target.value)} maxLength={80} className={inputCls} />
+                    </Field>
+                    <Field label={t("profile.emergency.phone")} htmlFor={`em-phone-${i}`}>
+                      <input id={`em-phone-${i}`} type="tel" value={contact.phone} onChange={(e) => setContact(i, "phone", e.target.value)} maxLength={24} className={inputCls} />
+                    </Field>
+                    <Field label={t("profile.emergency.relation")} htmlFor={`em-relation-${i}`}>
+                      <input id={`em-relation-${i}`} value={contact.relation} onChange={(e) => setContact(i, "relation", e.target.value)} maxLength={40} className={inputCls} />
+                    </Field>
+                  </fieldset>
+                ))}
+                <Field label={t("profile.homeAddress")} htmlFor="home-address" hint={t("profile.homeAddress.hint")}>
+                  <input id="home-address" value={homeAddress} onChange={(e) => setHomeAddress(e.target.value)} maxLength={HOME_ADDRESS_MAX} autoComplete="street-address" className={inputCls} />
+                </Field>
                 <p className="rounded-lg border border-line-strong bg-surface-2 px-3.5 py-2.5 text-sm text-ink-2">{t("profile.privacy")}</p>
               </section>
 
@@ -192,6 +228,34 @@ export default function ProfileScreen() {
                 <Field label={t("profile.visit.bestTime")} htmlFor="visit-time" hint={t("profile.visit.bestTime.hint")}>
                   <input id="visit-time" value={bestTime} onChange={(e) => setBestTime(e.target.value)} maxLength={80} className={inputCls} />
                 </Field>
+                <fieldset>
+                  <legend className="text-sm font-medium text-ink">{t("slots.title")}</legend>
+                  <p className="mt-1 text-xs text-muted">{t("slots.hint")}</p>
+                  <div className="mt-2 overflow-x-auto">
+                    <table className="text-sm">
+                      <thead>
+                        <tr><th className="pr-3 text-left font-medium text-ink-2"><span className="sr-only">{t("slots.day")}</span></th>{VISIT_PARTS.map((part) => <th key={part} className="px-2 pb-1 text-center text-xs font-medium text-ink-2">{t(`slots.part.${part}`)}</th>)}</tr>
+                      </thead>
+                      <tbody>
+                        {VISIT_DAYS.map((day) => (
+                          <tr key={day}>
+                            <th scope="row" className="pr-3 text-left font-medium text-ink">{t(`cleaning.day.${day}`)}</th>
+                            {VISIT_PARTS.map((part) => {
+                              const slot = slotOf(day, part);
+                              return (
+                                <td key={part} className="px-2 text-center">
+                                  <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                                    <input type="checkbox" className={checkCls} checked={slots.includes(slot)} onChange={(e) => setSlots((now) => (e.target.checked ? [...now, slot] : now.filter((s) => s !== slot)))} aria-label={`${t(`cleaning.day.${day}`)}, ${t(`slots.part.${part}`)}`} />
+                                  </label>
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </fieldset>
                 <Field label={t("profile.visit.notify")} htmlFor="visit-notify" hint={t("profile.visit.notify.hint")}>
                   <select id="visit-notify" value={notify} onChange={(e) => setNotify(e.target.value as VisitNotify)} className={selectCls}>
                     {VISIT_NOTIFY_VALUES.map((value) => <option key={value} value={value}>{t(`student.notify.${value}`)}</option>)}

@@ -491,3 +491,29 @@ the transaction for the profile and the log fails, sets the old name again.
 If the server stopped exactly between the two steps, the account would
 have the new name and the profile the old one; pages show the account's
 name, and saving the form again repairs the copy.
+
+## Added on 11 December 2026: the times in the room, a home address, more emergency contacts (FR-UX-08, FR-E-01, FR-E-02)
+
+Three of the rows that were "Partly" (`docs/partly-plan.md`, items 7 and 4;
+decision D129). On the branch `dfrmms-upgrade`. Not published.
+
+- **When the student is usually in the room (FR-UX-08).** On "My profile" the
+  student ticks morning, afternoon or evening for each day of the week
+  (`lib/visit-slots.ts`). The ticks are kept as one short text in
+  `users.visitSlots`. An administrator sees them on the student's page; the
+  technician of a job sees them with the job. They are a wish: the visit time
+  is set as before.
+- **A home address (FR-E-01).** At most 200 characters, optional, stored
+  encrypted in `users.homeAddressEnc`.
+- **A second and a third emergency contact (FR-E-02).** Name, telephone and
+  relationship each; stored encrypted in `users.emergencyMoreEnc`. These are
+  data about other people: the page asks the student to tell them.
+- The student's page of the administrator says only that an address or more
+  contacts are stored. "Show" asks for a reason and shows the telephone, the
+  contacts and the address in one look, with one line in the security event
+  log; the student can see that it happened.
+- Anonymising a student empties the three columns.
+- Tests: `tests/unit/partly-profile.test.ts` (13 tests); five tests in
+  `tests/api/partly.test.ts` with test student 4, whose three columns are put
+  back afterwards. That the technician of a job is sent the ticks is
+  unit-tested only. Not opened in a browser.

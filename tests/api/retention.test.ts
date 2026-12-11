@@ -19,6 +19,7 @@
  * ("report") the job removes nothing.
  */
 import { Query } from "node-appwrite";
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { RETENTION_MODES, RETENTION_RULE_IDS } from "../../lib/retention";
 import { SETTINGS } from "../../lib/settings";
@@ -75,6 +76,9 @@ beforeAll(async () => {
 afterAll(async () => {
   let ids: string[] = [];
   await persistently(async () => { ids = await cleanUp(); });
+  // Added on 2026-12-11: the refused sign-in of the anonymised made-up student leaves one row of the sign-in limit, under a
+  // key made from the made-up address (lib/server/throttle.ts). Exactly that row is removed, so a run leaves nothing behind.
+  await tablesDB.deleteRow({ databaseId: DB, tableId: "auth_attempts", rowId: createHash("sha256").update(emailOf("gone")).digest("hex").slice(0, 32) }).catch(() => {});
   await removeTestEvents(RUN_STARTED, ids);
 });
 
@@ -88,11 +92,12 @@ describe("the rules, as an administrator reads them", () => {
     expect(res.status).toBe(200);
     expect(RETENTION_MODES).toContain(res.data.mode);
     expect(res.data.confirmed).toBe(false);
-    expect(res.data.caps).toEqual({ rowsPerRule: 200, studentsPerRun: 10 });
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, item 2; FR-34): two more rules, about the photos of closed reports and closed reports.
+    expect(res.data.caps).toEqual({ rowsPerRule: 200, studentsPerRun: 10, reportsPerRun: 25 });
     expect(res.data.rules.map((rule: { id: string }) => rule.id)).toEqual([...RETENTION_RULE_IDS]);
     const months = SETTINGS.retentionMonths;
     expect(res.data.rules.map((rule: { periods: { months: number }[] }) => rule.periods.map((period) => period.months))).toEqual([
-      [months.securityEvents], [months.notifications], [months.applicationsDecided, months.applicationsUndecided], [months.registeredVisits], [months.formerStudents],
+      [months.securityEvents], [months.notifications], [months.applicationsDecided, months.applicationsUndecided], [months.registeredVisits], [months.formerStudents], [months.reportPhotos], [months.closedReports],
     ]);
     for (const rule of res.data.rules) expect(rule.due === null || (Number.isInteger(rule.due) && rule.due >= 0), rule.id).toBe(true);
     // Numbers only: no row, no account ID and no address.
@@ -177,7 +182,8 @@ describe("anonymising a student who has left", () => {
     const page = await call(`/api/students/${gone}`, { cookie: admin });
     expect(page.status).toBe(200);
     expect(page.data.student).toMatchObject({ name: "Former resident", studentNumber: null, university: null });
-    expect(page.data.contact).toEqual({ hasPhone: false, hasEmergency: false });
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, items 4 and 7): two more marks, for the further contacts and the home address. An anonymised student has neither.
+    expect(page.data.contact).toEqual({ hasPhone: false, hasEmergency: false, hasMoreContacts: false, hasHomeAddress: false });
     const state = await call(`/api/students/${gone}/anonymise`, { cookie: admin });
     expect(state.data.state).toBe("done");
     const again = await post(`/api/students/${gone}/anonymise`, admin, { reason: REASON });

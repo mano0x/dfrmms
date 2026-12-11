@@ -19,6 +19,8 @@ const COUNTS_FROM: Record<RetentionRuleId, MessageKey[]> = {
   applications: ["retention.from.decided", "retention.from.neverDecided"],
   "guest-visits": ["retention.from.visit"],
   "former-students": ["retention.from.lastStay"],
+  "report-photos": ["retention.from.closed"],
+  "closed-reports": ["retention.from.closed"],
 };
 
 /**
@@ -62,6 +64,8 @@ export default function RetentionScreen() {
       <PageHeader title={t("retention.title")} subtitle={t("retention.subtitle")} />
 
       <Alert tone="info">{t("retention.proposed")}</Alert>
+      {/* The two periods for fault reports were chosen two days later (FR-34, D132). */}
+      <div className="mt-3"><Alert tone="info">{t("retention.proposed.reports")}</Alert></div>
 
       {failed && <div className="mt-4"><Alert tone="error">{t("retention.error")}</Alert></div>}
       {!overview && !failed && <p className="mt-4 text-sm text-muted">{t("retention.loading")}</p>}
@@ -73,6 +77,7 @@ export default function RetentionScreen() {
             <p className="mt-2 text-sm font-medium text-ink">
               {overview.mode === "on" ? t("retention.mode.on", { rows: overview.caps.rowsPerRule, students: overview.caps.studentsPerRun }) : t(`retention.mode.${overview.mode}`)}
             </p>
+            {overview.mode === "on" && <p className="mt-1 text-sm font-medium text-ink">{t("retention.mode.on.reports", { reports: overview.caps.reportsPerRun })}</p>}
             <p className="mt-1 text-sm text-muted">{t("retention.mode.how")}</p>
           </Card>
 

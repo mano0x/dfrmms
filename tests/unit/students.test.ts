@@ -176,7 +176,8 @@ describe("who may see students and profiles", () => {
 describe("the telephone and the emergency contact", () => {
   it("FR-STU-06: a student's page says only whether they are stored; it never reads the values", () => {
     const body = between(server, "export async function getStudent", "\n}\n");
-    expect(body).toContain("contact: { hasPhone: !!row.phoneEnc, hasEmergency: !!row.emergencyEnc }");
+    // Changed on purpose on 2026-12-11 (docs/partly-plan.md, items 4 and 7): the ticks for visits, the home address and the further emergency contacts.
+    expect(body).toContain("contact: { hasPhone: !!row.phoneEnc, hasEmergency: !!row.emergencyEnc, hasMoreContacts: !!row.emergencyMoreEnc, hasHomeAddress: !!row.homeAddressEnc },");
     expect(body).not.toMatch(/readSecret|readEmergency|decryptField/);
   });
   it("FR-STU-06: an administrator must give a reason of at least 10 characters to see them", () => {

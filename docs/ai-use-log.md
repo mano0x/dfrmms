@@ -2889,3 +2889,15 @@ removed 6 notifications addressed to test accounts that were there before.
 **Module:** `docs/requirements.md` only; no code. Asked what else is missing, the AI found that sixteen rows of the oldest tables still said "To build" for parts that were built later under other numbers, and told the owner; the owner: "Yes, fix them".
 
 **What the AI changed and how it was checked.** Each row was compared with the code and with the newer rows before its state was changed: for example the mark for a starting password is set for every role (so FR-05 is built under FR-STU-04 and FR-STU-14), while FR-34 is only partly met (the retention rules keep fault reports). Five rows stay "To build": FR-27, FR-I, FR-UX-06, FR-UX-07, FR-UX-17. `npm run trace` and `npm test` (1611 of 1611) afterwards.
+
+## 2026-12-11: the rows marked "Partly"
+
+**Module:** seven requirement rows that said "Partly" (`docs/partly-plan.md`). The owner: "Now marked as \"partly\" make it". Before any code the AI wrote a plan of at most ten lines for each row and asked three questions; the owner chose: reminders stay out, photos 12 and closed reports 36 months, and one table and eight columns may be added to the database.
+
+**What the AI wrote.** The rules, the server parts, the routes, the pages and the texts in three languages for: more notices to the students of merged reports; ticks for the times in the room; a home address and two more emergency contacts; community roles; a waiting list, withdrawing and "Accept and add the student" for applications; two retention rules for old photos and closed reports; and the new points of the privacy notice. 51 new unit tests and 14 new server tests (one of them needs the invitation switch and was not run).
+
+**How it was checked.** Unit tests, the type check, the lint and a production build; the server tests with the test accounts against a fresh build, with the rows of all 44 tables counted before and after. Older tests that pinned a line the change replaced were updated on purpose, each with a dated comment; none was removed.
+
+**What went wrong and was corrected.** Three of the first thirteen server tests failed because the tests compared two spellings of the same moment and read the wrong field of an answer: the tests were corrected, not the code. Three older test files stopped once each on a time-out and passed on a second run; one of them left 18 test rows behind, which were listed for the owner and not removed by hand. A comment in the settings file that held a date was read by an older test as a telephone number and was reworded.
+
+**What the AI could not do.** Check the privacy notice as a lawyer; open the new pages in a browser while signed in; run "Accept and add the student" with its e-mail; try the removal of old reports against a database. The Lithuanian and Russian texts are drafts that nobody has read.

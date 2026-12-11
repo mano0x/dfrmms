@@ -131,6 +131,12 @@ const TABLES = [
       // Group G, item 33 (welcome cards): when a student pressed "Skip" or "Done" on the welcome cards. Empty: the
       // cards are shown at the next sign-in.
       date("welcomeDoneAt"),
+      // The "partly" rows of 11 December 2026 (docs/partly-plan.md), items 4 and 7. A student's home address and their
+      // second and third emergency contact, stored encrypted like the first contact; and when the student is usually
+      // in the room: codes of a day (1 to 7) and a part of the day (m, a, e) with commas, for example "1m,1e,3a".
+      text("homeAddressEnc", 1400),
+      text("emergencyMoreEnc", 1200),
+      text("visitSlots", 80),
       date("createdAt"),
     ],
     indexes: [
@@ -207,6 +213,8 @@ const TABLES = [
       text("assignedTo", 80),
       text("assignedToId", 36),
       text("resolutionNote", 1000),
+      // docs/partly-plan.md, item 2: when the retention job removed the photos of this report. Empty: not removed.
+      date("photosRemovedAt"),
       date("createdAt", true),
       date("updatedAt", true),
     ],
@@ -911,6 +919,12 @@ const TABLES = [
       text("decidedById", 36),
       // A keyed hash of the address the form was sent from, for the limit per address. Never the address itself.
       text("addressHash", 32),
+      // docs/partly-plan.md, item 5: the student account an accepted application became; when the applicant withdrew
+      // it with their code; and when and by whom it was put on the waiting list.
+      text("studentId", 36),
+      date("withdrawnAt"),
+      date("listedAt"),
+      text("listedById", 36),
       date("createdAt", true),
     ],
     indexes: [
@@ -1125,6 +1139,29 @@ const TABLES = [
     indexes: [
       { key: "studentId_createdAt", type: TablesDBIndexType.Key, columns: ["studentId", "createdAt"] },
       { key: "createdAt", type: TablesDBIndexType.Key, columns: ["createdAt"] },
+    ],
+  },
+  {
+    // docs/partly-plan.md, item 3 (community roles): a student asks for a role; an administrator approves it or
+    // refuses it with a reason, and can end it. Rows are only added and decided once more when a role ends; never deleted.
+    id: "community_roles",
+    name: "Community roles",
+    columns: [
+      text("studentId", 36, true),
+      // "event-organiser", "floor-representative" or "council-member".
+      text("role", 24, true),
+      // "waiting", "approved", "refused" or "ended".
+      text("status", 12, true),
+      text("reason", 200),
+      date("decidedAt"),
+      text("decidedById", 36),
+      date("endedAt"),
+      text("endedById", 36),
+      date("createdAt", true),
+    ],
+    indexes: [
+      { key: "studentId_createdAt", type: TablesDBIndexType.Key, columns: ["studentId", "createdAt"] },
+      { key: "status_createdAt", type: TablesDBIndexType.Key, columns: ["status", "createdAt"] },
     ],
   },
   {

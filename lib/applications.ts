@@ -19,9 +19,10 @@
 import { z } from "zod";
 import type { Actor } from "./access";
 import { isDay, type Day } from "./accommodation";
-import { phoneSchema } from "./students";
+import { phoneSchema, studentNumberSchema } from "./students";
 
-export const APPLICATION_STATUSES = ["waiting", "accepted", "rejected"] as const;
+// "withdrawn" since 11 December 2026 (docs/partly-plan.md, item 5): the applicant took the application back with the code.
+export const APPLICATION_STATUSES = ["waiting", "accepted", "rejected", "withdrawn"] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 export const APPLICATION_NAME_MIN = 3;
@@ -144,7 +145,38 @@ export const decisionLimitProblem = (decidedInLastHour: number): string | null =
 
 /** Why this application cannot be decided, or null. An application is decided once. */
 export const decisionProblem = (application: { status: string }): string | null =>
-  application.status === "waiting" ? null : "This application is already decided.";
+  application.status === "waiting" ? null : application.status === "withdrawn" ? "The applicant has withdrawn this application." : "This application is already decided.";
+
+/*
+ * The "partly" rows of 11 December 2026 (docs/partly-plan.md, item 5;
+ * FR-A-01 to FR-A-03). Three things more, and still no account for an
+ * applicant: the code stays their key.
+ *   - The office puts an application that waits on the waiting list. It
+ *     still waits and is decided later; the applicant reads "on the waiting
+ *     list" with the code.
+ *   - The applicant withdraws an application that waits, with the code.
+ *   - "Accept and add the student" accepts it and makes the student's
+ *     account from it, with an invitation e-mail, in one step.
+ */
+const note = z.string().trim().max(APPLICATION_ANSWER_MAX, `The note must be at most ${APPLICATION_ANSWER_MAX} characters.`).optional().transform((value) => value || null);
+/** Putting an application on the waiting list: a note to the applicant may go with it. */
+export const applicationListSchema = z.strictObject({ text: note }, { message: "The form has a field the system does not know." });
+/** "Accept and add the student": the student ID the office gives, and a note to the applicant. The name and the address come from the stored application, never from this request. */
+export const applicationAddSchema = z.strictObject({ studentNumber: studentNumberSchema, text: note }, { message: "The form has a field the system does not know." });
+
+type Listable = { status: string; listedAt?: string | null };
+/** Why this application cannot be put on the waiting list, or null. */
+export const listProblem = (application: Listable): string | null =>
+  decisionProblem(application) ?? (application.listedAt ? "This application is already on the waiting list." : null);
+/** Why the applicant cannot withdraw this application, or null. Only one that still waits, on the list or not. */
+export const withdrawProblem = (application: { status: string }): string | null =>
+  application.status === "waiting" ? null : application.status === "withdrawn" ? "This application is already withdrawn." : "This application is already decided. It cannot be withdrawn.";
+/** True while an application waits on the waiting list. */
+export const isOnList = (application: Listable): boolean => application.status === "waiting" && !!application.listedAt;
+
+export const listedDetail = (): string => "Application for a room put on the waiting list.";
+export const withdrawnDetail = (): string => "Application for a room withdrawn by the applicant with the code.";
+export const acceptedAddedDetail = (): string => "Application for a room accepted and the student's account made from it.";
 
 /** What the security event log says. Never the name, the address or the text: the log is not the place for what a person wrote. */
 export const sentDetail = (dormitoryName: string | null): string => `Application for a room sent (${dormitoryName ? `for ${dormitoryName}` : "any dormitory"}).`;
@@ -155,11 +187,16 @@ export const decidedDetail = (action: "accept" | "reject"): string => `Applicati
  * one that has waited longest on top; then the decided ones, the newest
  * decision first.
  */
-export function sortForOffice<T extends { status: string; createdAt: string; decidedAt: string | null }>(applications: readonly T[]): T[] {
+export function sortForOffice<T extends { status: string; createdAt: string; decidedAt: string | null; listedAt?: string | null; withdrawnAt?: string | null }>(applications: readonly T[]): T[] {
+  // Since 11 December 2026: the new ones first, then the waiting list in the order it was filled, then what is over.
+  const group = (a: T): number => (a.status !== "waiting" ? 2 : a.listedAt ? 1 : 0);
+  const ended = (a: T): string => a.decidedAt ?? a.withdrawnAt ?? "";
   return [...applications].sort((a, b) => {
     const waitA = a.status === "waiting", waitB = b.status === "waiting";
     if (waitA !== waitB) return waitA ? -1 : 1;
-    return waitA ? a.createdAt.localeCompare(b.createdAt) : (b.decidedAt ?? "").localeCompare(a.decidedAt ?? "");
+    if (group(a) !== group(b)) return group(a) - group(b);
+    if (group(a) === 1) return (a.listedAt ?? "").localeCompare(b.listedAt ?? "");
+    return waitA ? a.createdAt.localeCompare(b.createdAt) : ended(b).localeCompare(ended(a));
   });
 }
 
@@ -171,6 +208,8 @@ export function sortForOffice<T extends { status: string; createdAt: string; dec
 export type ApplicationAnswer = {
   status: ApplicationStatus; sentAt: string; moveInDate: string; dormitoryName: string | null;
   answer: string | null; decidedAt: string | null;
+  /** When the office put it on the waiting list, and when the applicant withdrew it. */
+  listedAt: string | null; withdrawnAt: string | null;
 };
 
 /** An application as the office sees it: with the contact details, which the office needs to reach the applicant. */
@@ -178,6 +217,8 @@ export type OfficeApplication = {
   id: string; fullName: string; email: string; phone: string | null; dormitoryName: string | null;
   moveInDate: string; message: string | null; language: string; createdAt: string;
   status: ApplicationStatus; answer: string | null; decidedAt: string | null; decidedByName: string | null;
+  /** When it was put on the waiting list and when it was withdrawn; and the student it became, for the link to that student's page. */
+  listedAt: string | null; withdrawnAt: string | null; studentId: string | null;
 };
 export type ApplicationsBoard = { applications: OfficeApplication[]; waiting: number };
 /** The dormitories the form offers: the open ones, by name. */

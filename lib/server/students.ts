@@ -22,7 +22,7 @@ import { allocationState, holdsPlace, today, type Allocation } from "../accommod
 import { isActiveStatus } from "../maintenance";
 import {
   MUST_CHANGE_LABEL, STUDENT_LIMITS, STUDENT_LIMIT_WINDOW_MS, accountStatusOf, canManageStudents, canUseOwnProfile, changedFields, contactReasonSchema, correctionNotice, editDetail, editProblem,
-  asksInvitation, invitedStudentSchema, messageNoteText, newStudentSchema, noteInputSchema, officeMessageNotice, ownProfileInputSchema, placementProblem, startingPasswordSchema, studentEditSchema, studentLimitProblem, studentMessageSchema, suspendInputSchema,
+  HOME_ADDRESS_STORED_MAX, MORE_CONTACTS_MAX, MORE_CONTACTS_STORED_MAX, TOO_LONG_TO_STORE, asksInvitation, invitedStudentSchema, messageNoteText, newStudentSchema, noteInputSchema, officeMessageNotice, ownProfileInputSchema, placementProblem, startingPasswordSchema, studentEditSchema, studentLimitProblem, studentMessageSchema, suspendInputSchema,
   type AccountStatus, type EditableField, type EditableValues, type EmergencyContact, type InvitedStudentInput, type NewStudentInput, type OwnProfileInput, type StudentEditInput, type StudentLimitKind,
   type StudentRow, type VisitNotify,
 } from "../students";
@@ -33,6 +33,7 @@ import { HttpError, siteOrigin } from "./http";
 import { currentNames } from "./names";
 import { notify } from "./notifications";
 import { roleFromLabels } from "./session";
+import { slotsFromText, slotsToText } from "../visit-slots";
 import { INVITES_PER_HOUR, invitationDetail } from "../student-import";
 import { inTransaction } from "./transaction";
 
@@ -118,6 +119,8 @@ function stayOf<S extends Allocation>(stays: readonly S[], on: string): S | null
 
 const phoneContext = (studentId: string) => `users.phone.${studentId}`;
 const emergencyContext = (studentId: string) => `users.emergency.${studentId}`;
+const moreContactsContext = (studentId: string) => `users.emergencyMore.${studentId}`;
+const homeContext = (studentId: string) => `users.homeAddress.${studentId}`;
 
 /** A stored value that cannot be read (a changed key, a damaged value) is treated as "none", and said so in the server log without the value. */
 function readSecret(stored: string | null | undefined, context: string): string | null {
@@ -140,6 +143,24 @@ const readEmergency = (row: Row): EmergencyContact | null => {
     return { name: String(value.name ?? ""), phone: String(value.phone ?? ""), relation: String(value.relation ?? "") };
   } catch {
     return null;
+  }
+};
+
+/** An encrypted value that fits its column, or a refusal the student can read. Unusual letters take more room than the count of characters says. */
+const fitting = (stored: string, max: number): string => {
+  if (stored.length > max) throw new HttpError(400, TOO_LONG_TO_STORE);
+  return stored;
+};
+
+/** The second and third emergency contact of a student (docs/partly-plan.md, item 4), or none. A value that cannot be read is none. */
+const readMoreContacts = (row: Row): EmergencyContact[] => {
+  const text = readSecret(row.emergencyMoreEnc, moreContactsContext(row.$id));
+  if (!text) return [];
+  try {
+    const list = JSON.parse(text) as EmergencyContact[];
+    return Array.isArray(list) ? list.slice(0, MORE_CONTACTS_MAX).map((value) => ({ name: String(value.name ?? ""), phone: String(value.phone ?? ""), relation: String(value.relation ?? "") })) : [];
+  } catch {
+    return [];
   }
 };
 
@@ -203,9 +224,9 @@ export type StudentDetails = {
     status: AccountStatus; suspendedReason: string | null; mustChangePassword: boolean; registeredAt: string | null; lastSignInAt: string | null;
   };
   stay: StayView | null;
-  /** Whether a telephone and an emergency contact are stored. The values themselves are not here. */
-  contact: { hasPhone: boolean; hasEmergency: boolean };
-  visit: { entryWhenOut: boolean; bestVisitTime: string | null; visitNotify: VisitNotify | null };
+  /** Whether a telephone, emergency contacts and a home address are stored. The values themselves are not here. */
+  contact: { hasPhone: boolean; hasEmergency: boolean; hasMoreContacts: boolean; hasHomeAddress: boolean };
+  visit: { entryWhenOut: boolean; bestVisitTime: string | null; visitNotify: VisitNotify | null; visitSlots: string[] };
   reports: StudentReportView[];
   reportCounts: { total: number; inProgress: number; resolved: number; closed: number };
   notes: NoteView[];
@@ -272,8 +293,8 @@ export async function getStudent(actor: Actor, studentId: string): Promise<Stude
       lastSignInAt: account?.accessedAt || null,
     },
     stay: place.view,
-    contact: { hasPhone: !!row.phoneEnc, hasEmergency: !!row.emergencyEnc },
-    visit: { entryWhenOut: row.entryWhenOut === true, bestVisitTime: row.bestVisitTime ?? null, visitNotify: row.visitNotify ?? null },
+    contact: { hasPhone: !!row.phoneEnc, hasEmergency: !!row.emergencyEnc, hasMoreContacts: !!row.emergencyMoreEnc, hasHomeAddress: !!row.homeAddressEnc },
+    visit: { entryWhenOut: row.entryWhenOut === true, bestVisitTime: row.bestVisitTime ?? null, visitNotify: row.visitNotify ?? null, visitSlots: slotsFromText(row.visitSlots) },
     reports: list.slice(0, 50),
     reportCounts: {
       total: list.length,
@@ -291,7 +312,7 @@ export async function getStudent(actor: Actor, studentId: string): Promise<Stude
  * reason, and the student can read that entry (without the administrator's
  * name) under "Access to your data".
  */
-export async function revealContact(actor: Actor, studentId: string, body: unknown, request?: Request): Promise<{ phone: string | null; emergency: EmergencyContact | null }> {
+export async function revealContact(actor: Actor, studentId: string, body: unknown, request?: Request): Promise<{ phone: string | null; emergency: EmergencyContact | null; moreContacts: EmergencyContact[]; homeAddress: string | null }> {
   requireAdmin(actor);
   const { reason } = parse<{ reason: string }>(contactReasonSchema, body);
   const row = await studentRow(studentId);
@@ -303,7 +324,8 @@ export async function revealContact(actor: Actor, studentId: string, body: unkno
       targetType: "account", targetId: row.$id, detail: `Reason given: ${reason}`,
     }, request, transactionId);
   });
-  return { phone: readSecret(row.phoneEnc, phoneContext(row.$id)), emergency: readEmergency(row) };
+  // The further contacts and the home address are shown in the same look, with the same reason and the same line in the log.
+  return { phone: readSecret(row.phoneEnc, phoneContext(row.$id)), emergency: readEmergency(row), moreContacts: readMoreContacts(row), homeAddress: readSecret(row.homeAddressEnc, homeContext(row.$id)) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -563,8 +585,8 @@ export async function setStartingPassword(actor: Actor, studentId: string, body:
 
 export type OwnProfile = {
   name: string; email: string; studentNumber: string | null; university: string | null;
-  phone: string | null; emergency: EmergencyContact | null;
-  visit: { entryWhenOut: boolean; bestVisitTime: string | null; visitNotify: VisitNotify | null };
+  phone: string | null; emergency: EmergencyContact | null; moreContacts: EmergencyContact[]; homeAddress: string | null;
+  visit: { entryWhenOut: boolean; bestVisitTime: string | null; visitNotify: VisitNotify | null; visitSlots: string[] };
   home: { dormitoryName: string; roomNumber: string; roomTypeName: string; bedLetter: string | null; roommates: string[] } | null;
   reports: { total: number; unfinished: number; finished: number };
 };
@@ -578,8 +600,8 @@ export async function getOwnProfile(actor: Actor): Promise<OwnProfile> {
   const stay = place.view?.current ? place.view : null;
   return {
     name: names.get(row.$id) || row.name, email: row.email, studentNumber: row.studentNumber ?? null, university: row.university ?? null,
-    phone: readSecret(row.phoneEnc, phoneContext(row.$id)), emergency: readEmergency(row),
-    visit: { entryWhenOut: row.entryWhenOut === true, bestVisitTime: row.bestVisitTime ?? null, visitNotify: row.visitNotify ?? null },
+    phone: readSecret(row.phoneEnc, phoneContext(row.$id)), emergency: readEmergency(row), moreContacts: readMoreContacts(row), homeAddress: readSecret(row.homeAddressEnc, homeContext(row.$id)),
+    visit: { entryWhenOut: row.entryWhenOut === true, bestVisitTime: row.bestVisitTime ?? null, visitNotify: row.visitNotify ?? null, visitSlots: slotsFromText(row.visitSlots) },
     // A roommate is a name and nothing else.
     home: stay ? { dormitoryName: stay.dormitoryName, roomNumber: stay.roomNumber, roomTypeName: stay.roomTypeName, bedLetter: stay.bedLetter, roommates: stay.roommates.map((r) => r.name) } : null,
     reports: {
@@ -604,6 +626,10 @@ export async function updateOwnProfile(actor: Actor, body: unknown): Promise<Own
   if (input.emergency !== undefined) data.emergencyEnc = input.emergency ? encryptField(JSON.stringify(input.emergency), emergencyContext(row.$id)) : null;
   if (input.entryWhenOut !== undefined) data.entryWhenOut = input.entryWhenOut;
   if (input.bestVisitTime !== undefined) data.bestVisitTime = input.bestVisitTime;
+  // docs/partly-plan.md, items 7 and 4. The ticks are stored as short codes; the address and the further contacts encrypted.
+  if (input.visitSlots !== undefined) data.visitSlots = slotsToText(input.visitSlots) || null;
+  if (input.homeAddress !== undefined) data.homeAddressEnc = input.homeAddress ? fitting(encryptField(input.homeAddress, homeContext(row.$id)), HOME_ADDRESS_STORED_MAX) : null;
+  if (input.moreContacts !== undefined) data.emergencyMoreEnc = input.moreContacts.length ? fitting(encryptField(JSON.stringify(input.moreContacts), moreContactsContext(row.$id)), MORE_CONTACTS_STORED_MAX) : null;
   if (input.visitNotify !== undefined) data.visitNotify = input.visitNotify;
   if (Object.keys(data).length) await adminServices().tablesDB.updateRow({ ...profiles, rowId: row.$id, data });
   return getOwnProfile(actor);

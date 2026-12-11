@@ -98,3 +98,11 @@ not among the retention rules of `docs/retention.md`).
 - The reminder comes with the daily job, early in the morning of the day
   before, not a fixed number of hours before the event.
 - The Lithuanian text is a draft (D44).
+
+## Added on 11 December 2026: the event organiser (FR-P-04)
+
+A student whose role "event organiser" was approved (`docs/community-roles.md`)
+proposes an event with the same form, and the server stores it as published
+at once. The staff who answer proposals are told ("An event organiser
+published an event") and can cancel it with a reason. For every other
+student nothing changed: the event waits for the warden or an administrator.
