@@ -2883,3 +2883,9 @@ removed 6 notifications addressed to test accounts that were there before.
 **Module:** the third language of item 36. The owner, after asking what "UK" on the switch was: "take out ukrainian and put russian istead of that".
 
 **What the AI generated.** `lib/messages/ru.ts` (2,925 texts), written by eight helper agents of the same AI tool from a Russian glossary the AI wrote; a script checked every part for the same keys and placeholders. `lib/messages/uk.ts` and its test were removed; `lib/locale.ts`, the language tests and the documents now name Russian. The text is an unchecked draft; nobody who reads Russian has read it.
+
+## 2026-12-11: the oldest requirement tables corrected
+
+**Module:** `docs/requirements.md` only; no code. Asked what else is missing, the AI found that sixteen rows of the oldest tables still said "To build" for parts that were built later under other numbers, and told the owner; the owner: "Yes, fix them".
+
+**What the AI changed and how it was checked.** Each row was compared with the code and with the newer rows before its state was changed: for example the mark for a starting password is set for every role (so FR-05 is built under FR-STU-04 and FR-STU-14), while FR-34 is only partly met (the retention rules keep fault reports). Five rows stay "To build": FR-27, FR-I, FR-UX-06, FR-UX-07, FR-UX-17. `npm run trace` and `npm test` (1611 of 1611) afterwards.

@@ -22,14 +22,14 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 
 | State | Requirements | With a test of their identifier | Without |
 |---|---|---|---|
-| Built | 292 | 273 | 19 |
-| Partly | 12 | 7 | 5 |
-| To build | 11 | 0 | 11 |
+| Built | 295 | 273 | 22 |
+| Partly | 16 | 7 | 9 |
+| To build | 4 | 0 | 4 |
 | Not verified | 4 | 2 | 2 |
 | Replaced | 1 | 1 | 0 |
 | **All** | **320** | **283** | **37** |
 
-Built requirements without a test of their identifier (19): FR-01, FR-02, FR-03, FR-07, FR-15, FR-16, FR-19, FR-24, FR-30, FR-31, FR-UX-11, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
+Built requirements without a test of their identifier (22): FR-01, FR-02, FR-03, FR-05, FR-07, FR-15, FR-16, FR-19, FR-22, FR-23, FR-24, FR-30, FR-31, FR-UX-11, FR-UX-33, FR-UX-34, FR-UX-35, FR-BED-15, SEC-01, SEC-03, SEC-10, NFR-05.
 What this means is said in section 5.
 
 ## 2. Every requirement
@@ -43,7 +43,7 @@ full text and the note on its state are in that file.
 | FR-02 | Reset a forgotten password through an e-mailed link | Built | 0 | 0 | – |
 | FR-03 | Administrator creates an account with a role and profile | Built | 0 | 0 | – |
 | FR-04 | Administrator edits a profile, deactivates or reactivates an account, triggers a password reset | Partly | 0 | 0 | – |
-| FR-05 | User changes own password; a starting password must be changed at first sign-in | To build | 0 | 0 | – |
+| FR-05 | User changes own password; a starting password must be changed at first sign-in | Built | 0 | 0 | – |
 | FR-06 | Second step at sign-in for staff accounts (administrator, technician, warden, cleaner): after the password, a … | Built | 6 | 5 | second-step (6 unit, 5 server) |
 | FR-07 | Resident submits a fault: title, category, classification, description, optional photo | Built | 0 | 0 | – |
 | FR-08 | Resident chooses the location: own room or a shared area | Built | 6 | 2 | fault-location (6 unit, 2 server) |
@@ -60,8 +60,8 @@ full text and the note on its state are in that file.
 | FR-19 | Administrator overrides priority with a recorded reason | Built | 0 | 0 | – |
 | FR-20 | Administrator closes, reopens or returns a report | Built | 4 | 0 | access (1 unit); maintenance (3 unit) |
 | FR-21 | The system suggests a technician by specialisation and open workload | Partly | 0 | 0 | – |
-| FR-22 | Management dashboard | To build | 0 | 0 | – |
-| FR-23 | CSV export of the filtered report list | To build | 0 | 0 | – |
+| FR-22 | Management dashboard | Built | 0 | 0 | – |
+| FR-23 | CSV export of the filtered report list | Built | 0 | 0 | – |
 | FR-24 | Dormitories and rooms are reference data | Built | 0 | 0 | – |
 | FR-25 | Every report change goes to an append-only history in the same transaction | Built | 0 | 3 | confirmation (2 server); visits (1 server) |
 | FR-26 | In-app notifications for fault events | Built | 12 | 16 | report-notifications (12 unit, 9 server); confirmation (3 server); fault-location (2 server); visits (2 server) |
@@ -70,9 +70,9 @@ full text and the note on its state are in that file.
 | FR-29 | Security event log | Built | 6 | 12 | platform (6 unit); events (7 server); jobs (2 server); limits (2 server); retention (1 server) |
 | FR-30 | Confidential neighbour notices | Built | 0 | 0 | – |
 | FR-31 | Free-item sharing | Built | 0 | 0 | – |
-| FR-32 | Privacy notice | To build | 0 | 0 | – |
+| FR-32 | Privacy notice | Partly | 0 | 0 | – |
 | FR-33 | Anonymise a departed resident and keep the fault history | Built | 3 | 0 | retention (3 unit) |
-| FR-34 | Remove old photos and closed reports after a set period | To build | 0 | 0 | – |
+| FR-34 | Remove old photos and closed reports after a set period | Partly | 0 | 0 | – |
 | FR-24.1 | An administrator manages dormitories: name, address, coordinates, active | Built | 2 | 5 | accommodation (2 unit, 5 server) |
 | FR-24.2 | Room types are data an administrator manages | Built | 1 | 1 | accommodation (1 unit, 1 server) |
 | FR-24.3 | An administrator manages rooms: number unique in its dormitory, floor, type, capacity, active | Built | 4 | 5 | accommodation (4 unit, 5 server) |
@@ -91,11 +91,11 @@ full text and the note on its state are in that file.
 | FR-UX-05 | "New here?" (/new-here) without signing in: how to get a place, and for each dormitory in use its name, … | Built | 2 | 1 | onboarding (2 unit, 1 server) |
 | FR-UX-06 | Choose the fault by picture: no heating, no hot water, water leak, no electricity, broken lock or door, … | To build | 0 | 0 | – |
 | FR-UX-07 | "What to do right now" tip after the fault type is chosen; written by administrators; two or three seeded … | To build | 0 | 0 | – |
-| FR-UX-08 | The resident marks when they are in the room (morning, afternoon, evening, by day); the technician sees it … | To build | 0 | 0 | – |
+| FR-UX-08 | The resident marks when they are in the room (morning, afternoon, evening, by day); the technician sees it … | Partly | 0 | 0 | – |
 | FR-UX-09 | First-week checklist: an administrator writes the items of a dormitory as a versioned dormitory text (one per … | Built | 2 | 1 | onboarding (2 unit, 1 server) |
 | FR-UX-10 | "Today" screen for administrators: emergencies, new reports, reports without a technician and overdue reports … | Built | 3 | 2 | admin-today (3 unit, 2 server) |
 | FR-UX-11 | Announcements by an administrator for one dormitory or all, with a start and an end time; residents see them … | Built | 0 | 0 | – |
-| FR-UX-12 | An administrator links reports as the same problem as one main report; when the main report changes every … | To build | 0 | 0 | – |
+| FR-UX-12 | An administrator links reports as the same problem as one main report; when the main report changes every … | Partly | 0 | 0 | – |
 | FR-UX-13 | An administrator adds students from a CSV file ("Add from a file" on the Students page): a first line of … | Built | 5 | 3 | student-import (5 unit, 3 server) |
 | FR-UX-14 | Technician phone screen: today's jobs, most urgent first, big buttons; a photo before and after the repair | Partly | 0 | 0 | – |
 | FR-UX-15 | Monthly summary an administrator can print: repair times, reports per category, rooms with repeated faults; … | Built | 6 | 1 | poster (6 unit); emergency (1 server) |
@@ -370,16 +370,16 @@ are numbered in the document of their module, or not written yet.
 | FR-N | Neighbour notices (15 requirements) | Built | 26 | 34 | neighbour (26 unit); neighbour (34 server); most of these titles carry no identifier |
 | FR-F | Free-item sharing (18 requirements) | Built | 42 | 57 | sharing (42 unit); sharing (57 server); most of these titles carry no identifier |
 | FR-V | Technician visit verification with a one-time code | Built | 39 | 31 | access (1 unit); fault-location (2 unit, 4 server); maintenance (3 unit); report-notifications (5 unit, 1 server); visit (28 unit); visits (26 server) |
-| FR-P | Profile and community roles | To build | 0 | 0 | – |
+| FR-P | Profile and community roles | Partly | 0 | 0 | – |
 | FR-I | Citizenship and identity documents | To build | 0 | 0 | – |
-| FR-E | Emergency information and helplines | To build | 0 | 0 | – |
-| FR-R | Dormitory rules | To build | 0 | 0 | – |
-| FR-A | Applications for a place | To build | 0 | 0 | – |
-| FR-G | Agreements and residence declaration | To build | 0 | 0 | – |
-| FR-C | Rent, reminders, fines and appeals | To build | 0 | 0 | – |
-| FR-GU | Guests | To build | 0 | 0 | – |
-| FR-EV | Events | To build | 0 | 0 | – |
-| FR-LO | Dormitory location | To build | 0 | 0 | – |
+| FR-E | Emergency information and helplines | Partly | 0 | 0 | – |
+| FR-R | Dormitory rules | Built | 0 | 0 | – |
+| FR-A | Applications for a place | Partly | 0 | 0 | – |
+| FR-G | Agreements and residence declaration | Built | 0 | 0 | – |
+| FR-C | Rent, reminders, fines and appeals | Partly | 0 | 0 | – |
+| FR-GU | Guests | Built | 0 | 0 | – |
+| FR-EV | Events | Built | 0 | 0 | – |
+| FR-LO | Dormitory location | Built | 0 | 0 | – |
 
 ## 4. Tests without an identifier in the title
 
