@@ -112,10 +112,11 @@ and item 36 waits for the owner's choice of language, so they come last.
 - Item 32: the graphs already existed (FR-STA-08, 2026-12-05). Only the
   printed or PDF report was built (FR-STA-11). The graph of reports per week
   was not built (docs/later.md, section 20).
-- Item 36: the owner chose Ukrainian. Its value in
+- Item 36: the owner chose Ukrainian, and on 11 December 2026 asked for
+  Russian in its place (D128). Its value in
   `users.preferredLanguage` was not added (not in the approved list), so the
   language a student gives in the profile stays English or Lithuanian; the
-  switch of the pages offers Ukrainian.
+  switch of the pages offers Russian.
 - Item 30: invitations are for students only; the part of its server test
   that sends e-mails waits for the owner's word (D45).
 - Decisions D120 to D127 in docs/build-plan.md.

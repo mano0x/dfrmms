@@ -480,8 +480,9 @@ What the simplest versions of Group G left out, so that it is not forgotten:
 - Import and invitation: invitations for staff; the words of the invitation
   e-mail (Appwrite's recovery template; the owner can change it in the
   Appwrite console); importing other things than students.
-- Languages: the Ukrainian draft read by a native speaker; the nine pages
-  and the server texts that are English only, also in Ukrainian; "uk" as a
+- Languages: the Russian draft (since 11 December 2026, in place of the
+  Ukrainian one) read by a native speaker; the nine pages and the server
+  texts that are English only, also in Russian; "ru" as a
   value of the student's preferred language (needs a database addition).
 - Retention: periods for the eight new tables of Group G (they are not among
   the rules of D118).

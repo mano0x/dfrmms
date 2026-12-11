@@ -356,7 +356,7 @@ full text and the note on its state are in that file.
 | NFR-06 | Rules in pure modules with unit tests; lint, type-check and tests pass in CI | Built | 14 | 0 | requirements-tests (8 unit); threat-model (6 unit) |
 | NFR-07 | Lists are paged and filtered on the server | Built | 8 | 5 | maintenance (1 unit); platform (4 unit); reports-queue (3 unit); events (1 server); report-list (4 server) |
 | NFR-08 | Data can be exported and restored with a documented script | Partly | 39 | 0 | backup (5 unit); restore (34 unit) |
-| NFR-09 | Interface in English, Lithuanian as an option | Partly | 16 | 0 | locale (2 unit); plain-words (4 unit); platform (3 unit); reports-queue (3 unit); second-step (1 unit); ukrainian (3 unit) |
+| NFR-09 | Interface in English, Lithuanian as an option | Partly | 16 | 0 | locale (2 unit); plain-words (4 unit); platform (3 unit); reports-queue (3 unit); russian (3 unit); second-step (1 unit) |
 | NFR-10 | A report that cannot be read from the database is answered "try again" (503), not "not found". Only a report … | Built | 2 | 1 | queue-extras (2 unit, 1 server) |
 | NFR-11 | The server tests can run against a separate test project, and they refuse to run when the server and the … | Built | 15 | 0 | test-project (15 unit) |
 

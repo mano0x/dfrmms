@@ -2877,3 +2877,9 @@ removed 6 notifications addressed to test accounts that were there before.
 **What the owner decided and what was not done.** Nothing was published and `main` was not touched. Not built on purpose: QR codes, check-in photos, deposits and payment reminders (DO NOT BUILD); a graph per week; invitations for staff; `uk` as a profile language (not in the approved database list). The texts of the dormitories are not written by the tool (no invented legal wording).
 
 **On 11 December 2026: the invitation e-mail.** Asked "Run the 2 tests that send an invitation e-mail to a made-up address?", the owner answered "Yes, run them". The AI ran `tests/api/student-import.test.ts` with `DFRMMS_SEND_TEST_INVITES=yes` against the build on port 3200: 5 of 5 passed. In the same minutes 5 failed sign-ins to a real account were sent to a local server on this computer (the AI's tests sign in test accounts only); the clean-up of the test file removed 2 of those log lines, a known limit of the helper that removes test log lines; the AI reported this to the owner and wrote it into `docs/limitations.md`, section 1.1.
+
+## 2026-12-11: Russian in place of Ukrainian (D128)
+
+**Module:** the third language of item 36. The owner, after asking what "UK" on the switch was: "take out ukrainian and put russian istead of that".
+
+**What the AI generated.** `lib/messages/ru.ts` (2,925 texts), written by eight helper agents of the same AI tool from a Russian glossary the AI wrote; a script checked every part for the same keys and placeholders. `lib/messages/uk.ts` and its test were removed; `lib/locale.ts`, the language tests and the documents now name Russian. The text is an unchecked draft; nobody who reads Russian has read it.
