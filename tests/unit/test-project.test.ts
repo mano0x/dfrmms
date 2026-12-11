@@ -136,7 +136,10 @@ describe("the local server for tests", () => {
   it("NFR-11: it builds into its own folder, and the site accepts only that one other folder", () => {
     expect(refusalForTestServer({ ...good(), DFRMMS_DIST_DIR: ".next" }, LIVE)).toContain(TEST_DIST_DIR);
     const config = read("next.config.ts");
-    expect(config).toContain(`const distDir = process.env.DFRMMS_DIST_DIR === "${TEST_DIST_DIR}" ? "${TEST_DIST_DIR}" : ".next";`);
+    // Changed on purpose on 2026-12-11: the usual server no longer names ".next" (that made the development server watch its own
+    // log file and reload the page several times a second); only the folder for tests is named.
+    expect(config).toContain(`const distDir = process.env.DFRMMS_DIST_DIR === "${TEST_DIST_DIR}" ? "${TEST_DIST_DIR}" : undefined;`);
+    expect(config).toContain("...(distDir ? { distDir } : {}),");
     expect(read(".gitignore")).toContain(`/${TEST_DIST_DIR}/`);
     expect(portOf(TEST_BASE_URL)).toBe(3100);
     expect(portOf("not an address")).toBe(3100);

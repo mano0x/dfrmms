@@ -45,10 +45,12 @@ const securityHeaders = [
  * so that it can run beside the usual one. Only that one other name is
  * accepted; anything else means the usual folder.
  */
-const distDir = process.env.DFRMMS_DIST_DIR === ".next-test" ? ".next-test" : ".next";
+const distDir = process.env.DFRMMS_DIST_DIR === ".next-test" ? ".next-test" : undefined;
 
 const nextConfig: NextConfig = {
-  distDir,
+  // The usual server keeps the default of Next.js: naming ".next" here made the development server watch its own
+  // log file and reload the page several times a second (found on 11 December 2026).
+  ...(distDir ? { distDir } : {}),
   // Do not advertise the framework in responses.
   poweredByHeader: false,
   async headers() {
