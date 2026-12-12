@@ -499,3 +499,11 @@ Left out on purpose when the rows were built (`docs/partly-plan.md`); not asked 
 - **Privacy notice:** the three parts only the organisation can write; a reader for the Lithuanian and Russian drafts.
 - **User manual and user guides:** the new buttons (waiting list, withdraw, community roles, the ticks, the home address) are not in `lib/manual.ts` and not in `docs/user-guide/` yet.
 - **Server tests:** "Accept and add the student" with the invitation e-mail was not run; that the technician of a job is sent the ticks is unit-tested only; no page of this work was opened in a browser while signed in.
+
+## 22. The check before publishing (2026-12-12)
+
+Seen while the server tests ran on 12 December 2026; not built, not asked about.
+
+- **A time limit of our own on calls to the database.** The server waits for an answer of the database service as long as the network package waits (five minutes). On 12 December some answers started and never finished, on this computer's connection; the request of the person then waited with them. A limit of some seconds with one more try, and a plain "try again" answer, would be better. On the public address the hosting platform ends a request after its own time limit; how long that is was not checked.
+- **The account service's limit on sign-in codes** (about ten code checks for one account in an hour) cannot be changed from this system. A word about it on My profile, next to the sign-in code, is not written.
+- **The server tests need a steady connection.** A test stops after 60 seconds; one slow answer of the database fails it and often the tests after it. A separate test project on the same computer would not change that; running the tests from a computer with a wired connection might.

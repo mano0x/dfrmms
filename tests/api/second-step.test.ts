@@ -2,17 +2,22 @@
  * A second step at sign-in for staff (item 26 of the order of 2026-12-07;
  * FR-06, SEC-18), over HTTP against a running server.
  *
- * WRITTEN ON 2026-12-09 AND NOT RUN YET. It needs the separate test project
- * (npm run tp:dev and npm run tp:test-api -- tests/api/second-step.test.ts).
- * The test makes one staff account of its own (a made-up technician) and
- * removes it at the end, so no shared test account is ever left with a
- * second step that the other test files cannot pass.
+ * Written on 2026-12-09 and first run on 2026-12-12 (no separate test
+ * project exists yet). The test makes staff accounts of its own (made-up
+ * technicians) and removes them at the end, so no shared test account is
+ * ever left with a second step that the other test files cannot pass.
+ *
+ * What the first runs showed: the identity service has a limit of its own
+ * on how often a code may be asked for one account in an hour. The tests
+ * before the last one use most of it up, so the last test (five wrong
+ * codes) has an account of its own. Reaching the limit of the service is
+ * answered "429", not "500" (lib/second-step.ts, isServiceLimit).
  *
  * The codes of the "app" are calculated here from the key, as a phone app
  * does (RFC 6238: SHA-1, 30 seconds, 6 digits). A code is used once: the
  * test waits for the next 30 seconds before it needs another.
  */
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Query } from "node-appwrite";
 import { MAX_FAILED_ATTEMPTS } from "../../lib/auth-rules";
@@ -23,6 +28,9 @@ const suffix = Date.now().toString(36);
 const STAFF_ID = `test-2step-${suffix}`.slice(0, 36);
 const EMAIL = `dfrmms.test.second-step-${suffix}@example.com`;
 const PASSWORD = `second-step-${suffix}-password`;
+// The account of the last test only (see the note at the top).
+const STAFF2_ID = `test-2stepb-${suffix}`.slice(0, 36);
+const EMAIL2 = `dfrmms.test.second-step-b-${suffix}@example.com`;
 
 /* ---------------- the "app" ---------------- */
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -56,8 +64,8 @@ const wrongCode = (key: string) => {
 /* ---------------- sign-in by hand ---------------- */
 const cookiesOf = (res: Response) => res.headers.getSetCookie();
 const cookieNamed = (res: Response, name: string) => cookiesOf(res).find((c) => c.startsWith(`${name}=`)) ?? null;
-const login = (password = PASSWORD) =>
-  fetch(`${BASE}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json", Origin: BASE }, body: JSON.stringify({ email: EMAIL, password }) });
+const login = (password = PASSWORD, email = EMAIL) =>
+  fetch(`${BASE}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json", Origin: BASE }, body: JSON.stringify({ email, password }) });
 const sendCode = (pending: string | null, code: string, origin: string = BASE) =>
   fetch(`${BASE}/api/auth/second-step`, { method: "POST", headers: { "Content-Type": "application/json", Origin: origin, ...(pending ? { Cookie: pending } : {}) }, body: JSON.stringify({ code }) });
 
@@ -68,10 +76,15 @@ let key = "";
 let recoveryCodes: string[] = [];
 const own = (body: Record<string, unknown>, cookie = staffCookie) => call("/api/auth/second-factor", { method: "POST", cookie, body });
 
+/** A made-up technician: the sign-in account and its record. */
+async function makeStaff(id: string, email: string) {
+  await users.create({ userId: id, email, password: PASSWORD, name: "Test Second Step" });
+  await users.updateLabels({ userId: id, labels: ["technician"] });
+  await tablesDB.createRow({ databaseId: DB, tableId: "users", rowId: id, permissions: [], data: { name: "Test Second Step", email, role: "technician", createdAt: new Date().toISOString() } });
+}
+
 beforeAll(async () => {
-  await users.create({ userId: STAFF_ID, email: EMAIL, password: PASSWORD, name: "Test Second Step" });
-  await users.updateLabels({ userId: STAFF_ID, labels: ["technician"] });
-  await tablesDB.createRow({ databaseId: DB, tableId: "users", rowId: STAFF_ID, permissions: [], data: { name: "Test Second Step", email: EMAIL, role: "technician", createdAt: new Date().toISOString() } });
+  await makeStaff(STAFF_ID, EMAIL);
   const res = await login();
   expect(res.status).toBe(200);
   staffCookie = (cookieNamed(res, "dfrmms_session") ?? "").split(";")[0];
@@ -80,12 +93,16 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await tablesDB.deleteRow({ databaseId: DB, tableId: "users", rowId: STAFF_ID }).catch(() => {});
-  await users.delete({ userId: STAFF_ID }).catch(() => {});
-  // Lines about the made-up account, also those with the administrator as the actor.
-  const about = await tablesDB.listRows({ databaseId: DB, tableId: "security_events", queries: [Query.equal("subjectId", STAFF_ID), Query.limit(100)] });
-  for (const row of about.rows) await tablesDB.deleteRow({ databaseId: DB, tableId: "security_events", rowId: row.$id }).catch(() => {});
-  await removeTestEvents(RUN_STARTED, [STAFF_ID]);
+  for (const [id, email] of [[STAFF_ID, EMAIL], [STAFF2_ID, EMAIL2]]) {
+    await tablesDB.deleteRow({ databaseId: DB, tableId: "users", rowId: id }).catch(() => {});
+    await users.delete({ userId: id }).catch(() => {});
+    // The count of failed sign-ins of the made-up address (wrong codes are counted there).
+    await tablesDB.deleteRow({ databaseId: DB, tableId: "auth_attempts", rowId: createHash("sha256").update(email).digest("hex").slice(0, 32) }).catch(() => {});
+    // Lines about the made-up account, also those with the administrator as the actor.
+    const about = await tablesDB.listRows({ databaseId: DB, tableId: "security_events", queries: [Query.equal("subjectId", id), Query.limit(100)] });
+    for (const row of about.rows) await tablesDB.deleteRow({ databaseId: DB, tableId: "security_events", rowId: row.$id }).catch(() => {});
+  }
+  await removeTestEvents(RUN_STARTED, [STAFF_ID, STAFF2_ID]);
 });
 
 describe("who can have a second step", () => {
@@ -227,18 +244,24 @@ describe("switching it off oneself, and wrong codes at sign-in", () => {
   });
   it("SEC-18: five wrong codes block the sign-in of that account, as wrong passwords do", async () => {
     expect(MAX_FAILED_ATTEMPTS).toBe(5);
-    key = (await own({ action: "start" })).data.key;
-    await own({ action: "confirm", code: await freshCode(key) });
-    expect((await own({ action: "on" })).status).toBe(200);
-    let last = 0;
+    // An account of its own: the tests above have used most of what the identity service allows the first account in an hour.
+    await makeStaff(STAFF2_ID, EMAIL2);
+    const first = await login(PASSWORD, EMAIL2);
+    expect(first.status).toBe(200);
+    const cookie = (cookieNamed(first, "dfrmms_session") ?? "").split(";")[0];
+    key = (await own({ action: "start" }, cookie)).data.key;
+    expect((await own({ action: "confirm", code: await freshCode(key) }, cookie)).status).toBe(200);
+    expect((await own({ action: "on" }, cookie)).status).toBe(200);
+    const statuses: number[] = [];
     for (let i = 0; i < MAX_FAILED_ATTEMPTS; i++) {
-      const res = await login();
-      if (res.status === 429) { last = 429; break; }
+      const res = await login(PASSWORD, EMAIL2);
+      if (res.status === 429) { statuses.push(429); break; }
       const waiting = cookieNamed(res, "dfrmms_second_step")!.split(";")[0];
-      last = (await sendCode(waiting, wrongCode(key))).status;
+      statuses.push((await sendCode(waiting, wrongCode(key))).status);
     }
-    expect(last).toBe(429);
+    // Four times "wrong code", and the fifth blocks: the block of this system, not the limit of the service.
+    expect(statuses).toEqual([401, 401, 401, 401, 429]);
     // Now even the right password is answered "blocked", before any code is asked.
-    expect((await login()).status).toBe(429);
+    expect((await login(PASSWORD, EMAIL2)).status).toBe(429);
   });
 });

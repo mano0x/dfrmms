@@ -3,10 +3,11 @@
 Written on 2026-12-09. Group F of the owner's order of 2026-12-07, item 26
 ("A second factor for staff sign-in."). Decision D116.
 
-**State: built and unit-tested (22 unit tests). The server tests are
-written and were NOT run: they need the separate test project
-(`docs/test-project.md`). Nothing of this was tried against the real
-identity service. Section 7 lists what is therefore not known.**
+**State: built and unit-tested (23 unit tests). The server tests ran for
+the first time on 12 December 2026 against the real identity service,
+with made-up staff accounts (12 of 12 in the last run). The pages were
+not opened in a browser, and it is not published. Section 7 lists what
+the runs showed and what is still not known.**
 
 ## 1. What it is
 
@@ -76,6 +77,7 @@ the request.
 | The administrator's address is for administrators; a student's ID is "not found" | `app/api/staff/[id]/second-step/route.ts` |
 | Bodies are checked by Zod schemas: a code of a limited form, a reason of 5 to 200 characters | `lib/second-step.ts` |
 | Ten wrong codes in an hour stop a signed-in person | `underCodeLimit` |
+| The identity service's own limit on codes is answered "429, too many attempts"; it is not a wrong code and is not counted | `isServiceLimit` in `lib/second-step.ts`, used at the four places that ask the service about a code |
 | A request from another site is refused | same-origin check |
 | No code, key or recovery code is logged or stored | unit test "no code and no key is written to the log" |
 
@@ -89,13 +91,33 @@ of the app and the recovery codes with the account. The log lines hold the
 account ID, the role and, for a reset, the administrator's reason
 (`docs/personal-data.md`).
 
-## 7. Not checked (needs the test project)
+## 7. Checked on 12 December 2026, and not checked
+
+The server tests ran for the first time on 12 December 2026, on the local
+server against the live project (there is no test project yet), with
+made-up staff accounts that the tests remove again. Result of the last
+run: 12 of 12.
+
+What the runs showed:
+
+- A wrong code is refused with "401" and counted; the fifth blocks the
+  sign-in of that account, and then the right password is refused too.
+- **The identity service has a limit of its own.** After about ten code
+  checks for one account within an hour it answers "too many requests".
+  The server used to turn that answer into "500, something went wrong".
+  Since 12 December it answers "429, Too many attempts. Try again later."
+  and counts nothing. The exact number and period of the service were
+  seen in the test only; they were not looked up in the service's
+  documentation.
+- For a staff member this means: about ten sign-ins with a code in an
+  hour, then a wait. Not changeable from this system.
+- The last test (five wrong codes) has a made-up account of its own,
+  because the tests before it use up most of the first account's hour.
+
+Still not checked:
 
 - Whether the session that switched the second step on stays usable
   without a code right after.
-- Which exact error the identity service gives for a wrong code. The code
-  treats every "400" and "401" answer to a code as "wrong code".
-- The identity service's own limits on wrong codes.
 - The pages in a browser: switching on would write to the live project,
   so it was not done there.
 - The Lithuanian words are a draft, like all Lithuanian text.
@@ -117,5 +139,6 @@ in `docs/later.md`, section 18.
 `components/SecondStepCard.tsx`, `components/StaffSecondStep.tsx`,
 `app/page.tsx`, `app/profile/screen.tsx`, `app/admin/staff/screen.tsx`.
 
-Unit tests: `tests/unit/second-step.test.ts` (22 tests). Server tests:
-`tests/api/second-step.test.ts` (written, not run).
+Unit tests: `tests/unit/second-step.test.ts` (23 tests). Server tests:
+`tests/api/second-step.test.ts` (12 tests; first run on 12 December 2026,
+12 of 12 in the last run).

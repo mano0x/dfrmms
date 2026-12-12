@@ -81,6 +81,20 @@ export function isWrongCode(err: unknown): boolean {
   return e?.code === 400 || e?.code === 401;
 }
 
+/**
+ * The identity service has a limit of its own on how often a code may be
+ * asked for or checked, and answers 429 when it is reached. That is not a
+ * wrong code, so nothing is counted; the person is told to try again later
+ * instead of getting a plain error (found on 12 December 2026, when the
+ * server test of five wrong codes first ran against the real service).
+ */
+export function isServiceLimit(err: unknown): boolean {
+  const e = err as { type?: unknown; code?: unknown } | null;
+  return e?.code === 429 || e?.type === "general_rate_limit_exceeded";
+}
+
+export const SERVICE_LIMIT_MESSAGE = "Too many attempts. Try again later.";
+
 /** A signed-in person who types wrong codes again and again is stopped for a while (lib/server/second-step.ts). */
 export const WRONG_CODES_PER_HOUR = 10;
 export const wrongCodeLimitProblem = (wrongInTheLastHour: number): string | null =>

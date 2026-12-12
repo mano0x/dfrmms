@@ -16,7 +16,7 @@ section 1. To list the tests of one requirement: `npm run trace -- FR-REP-25`.
 ## 1. In numbers
 
 - Requirements with a number: **329**. A test carries the identifier of **296** of them; **33** have no test with their identifier.
-- Tests: **2546**. Unit tests: 1662 in 88 files, 1532 with an identifier in the title. Server tests: 884 in 54 files, 752 with an identifier.
+- Tests: **2547**. Unit tests: 1663 in 88 files, 1533 with an identifier in the title. Server tests: 884 in 54 files, 752 with an identifier.
 - 11 tests carry two identifiers and are counted for both requirements.
 - Identifiers in titles that the requirements file does not hold: none.
 
@@ -355,7 +355,7 @@ full text and the note on its state are in that file.
 | SEC-15 | Secrets only in server settings; dependency audit and secret scan in CI | Built | 5 | 0 | platform (3 unit); threat-model (1 unit); user-guides (1 unit) |
 | SEC-16 | A deactivated account cannot sign in and loses its sessions; starting passwords must be changed | Built | 0 | 1 | students (1 server) |
 | SEC-17 | Minimal personal data in responses; privacy notice; retention and erasure; processing in the EU | Partly | 28 | 11 | profile-page (1 unit); public-pages (5 unit); report-notifications (1 unit, 1 server); retention (21 unit, 8 server); admin-today (1 server); report-list (1 server) |
-| SEC-18 | Second factor for staff | Built | 15 | 7 | second-step (15 unit, 7 server) |
+| SEC-18 | Second factor for staff | Built | 16 | 7 | second-step (16 unit, 7 server) |
 | SEC-19 | Sensitive fields are encrypted with authenticated encryption, bound to their record; keys can be replaced … | Built | 8 | 2 | platform (8 unit); students (2 server) |
 | NFR-01 | A page of 25 rows is answered within 1 second at the 95th percentile with 5,000 reports stored | Not verified | 0 | 0 | – |
 | NFR-02 | A first-time resident submits a report in under 2 minutes | Not verified | 0 | 0 | – |

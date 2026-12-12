@@ -5,7 +5,7 @@ import { lt } from "../../lib/messages/lt";
 import { SECURITY_EVENT_LABEL, SECURITY_EVENT_TYPES } from "../../lib/security-events";
 import {
   APP_CODE, MORE_FACTORS_TYPE, SECOND_STEP_ROLES, SECOND_STEP_WAIT_SECONDS, WRONG_CODES_PER_HOUR, appCodeSchema, canUseSecondStep, codeSchema,
-  isWrongCode, keyInGroups, kindOfCode, needsSecondStep, resetProblem, resetSchema, tidyCode, wrongCodeLimitProblem,
+  SERVICE_LIMIT_MESSAGE, isServiceLimit, isWrongCode, keyInGroups, kindOfCode, needsSecondStep, resetProblem, resetSchema, tidyCode, wrongCodeLimitProblem,
 } from "../../lib/second-step";
 
 /**
@@ -134,6 +134,25 @@ describe("the sign-in with a second step, as it is wired", () => {
     expect(fn).toContain("const next = await recordFailedAttempt(user.email, attempts);");
     expect(fn).toContain("type: \"second-step-failed\"");
     expect(fn).toContain("if (!isWrongCode(err)) throw err;");
+  });
+  // Added on 2026-12-12: the server test of five wrong codes, run against the real service for the first time,
+  // got "500" where the service itself had answered "too many requests".
+  it("SEC-18: the service's own limit on codes is answered as \"too many attempts\"; it is not a wrong code and is not counted", () => {
+    expect(isServiceLimit({ code: 429 })).toBe(true);
+    expect(isServiceLimit({ type: "general_rate_limit_exceeded", code: 429 })).toBe(true);
+    for (const other of [{ code: 400 }, { code: 401 }, { code: 500 }, { code: 503 }, { type: "user_invalid_token", code: 401 }, null, new Error("network")]) {
+      expect(isServiceLimit(other)).toBe(false);
+      expect(isWrongCode({ code: 429 })).toBe(false);
+    }
+    expect(SERVICE_LIMIT_MESSAGE).toBe("Too many attempts. Try again later.");
+    // Looked at in each of the four places that ask the service about a code: twice at sign-in, once while switching on, once while switching off.
+    const check = "if (isServiceLimit(err)) throw new HttpError(429, SERVICE_LIMIT_MESSAGE);";
+    expect(server.split(check)).toHaveLength(5);
+    const fn = server.slice(server.indexOf("export async function finishSecondStep"), server.indexOf("function requireStaff"));
+    expect(fn.split(check)).toHaveLength(3);
+    // Before "wrong code" is decided, so that the limit of the service never counts as a failed sign-in.
+    expect(fn.lastIndexOf(check)).toBeLessThan(fn.indexOf("if (!isWrongCode(err)) throw err;"));
+    expect(fn.lastIndexOf(check)).toBeLessThan(fn.indexOf("recordFailedAttempt("));
   });
   it("SEC-18: no code and no key is written to the log or kept by this system", () => {
     for (const file of ["lib/server/second-step.ts", "app/api/auth/second-step/route.ts", "app/api/auth/second-factor/route.ts", "app/api/staff/[id]/second-step/route.ts"]) {

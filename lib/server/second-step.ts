@@ -14,7 +14,8 @@ import { adminServices, sessionServices } from "../appwrite/server";
 import { isLockedOut, lockoutMinutesLeft } from "../auth-rules";
 import { ROLES } from "../roles";
 import {
-  SECOND_STEP_WAIT_SECONDS, WRONG_CODES_PER_HOUR, appCodeSchema, canUseSecondStep, codeSchema, isWrongCode, kindOfCode, resetProblem, resetSchema, wrongCodeLimitProblem,
+  SECOND_STEP_WAIT_SECONDS, SERVICE_LIMIT_MESSAGE, WRONG_CODES_PER_HOUR, appCodeSchema, canUseSecondStep, codeSchema, isServiceLimit, isWrongCode, kindOfCode, resetProblem, resetSchema,
+  wrongCodeLimitProblem,
   type SecondStepState,
 } from "../second-step";
 import { recordEvent } from "./events";
@@ -86,6 +87,8 @@ export async function finishSecondStep(request: Request, body: unknown): Promise
       await clearPendingCookie();
       throw new HttpError(401, START_AGAIN);
     }
+    // The service's own limit on asking for a code: not a wrong code, nothing is counted.
+    if (isServiceLimit(err)) throw new HttpError(429, SERVICE_LIMIT_MESSAGE);
     throw err;
   }
 
@@ -102,6 +105,7 @@ export async function finishSecondStep(request: Request, body: unknown): Promise
   try {
     await account.updateMFAChallenge({ challengeId: challenge.$id, otp: code });
   } catch (err) {
+    if (isServiceLimit(err)) throw new HttpError(429, SERVICE_LIMIT_MESSAGE);
     if (!isWrongCode(err)) throw err;
     const next = await recordFailedAttempt(user.email, attempts);
     await recordEvent({ type: "second-step-failed", outcome: "refused", actorId: user.$id, actorRole: role ?? undefined, detail: isLockedOut(next) ? "Wrong sign-in code. Sign-in is now blocked for a while." : "Wrong sign-in code." }, request);
@@ -187,6 +191,7 @@ export async function confirmSecondStepApp(caller: Caller, body: unknown, reques
   try {
     await account.updateMFAAuthenticator({ type: AuthenticatorType.Totp, otp: parsed.data.code });
   } catch (err) {
+    if (isServiceLimit(err)) throw new HttpError(429, SERVICE_LIMIT_MESSAGE);
     if (!isWrongCode(err)) throw err;
     await recordEvent({ type: "second-step-failed", outcome: "refused", actorId: caller.id, actorRole: caller.role, detail: "Wrong code while switching the sign-in code on." }, request);
     throw new HttpError(400, WRONG_CODE);
@@ -220,6 +225,7 @@ export async function switchOffSecondStep(caller: Caller, body: unknown, request
     const challenge = await account.createMFAChallenge({ factor: kindOfCode(code) === "recovery" ? AuthenticationFactor.Recoverycode : AuthenticationFactor.Totp });
     await account.updateMFAChallenge({ challengeId: challenge.$id, otp: code });
   } catch (err) {
+    if (isServiceLimit(err)) throw new HttpError(429, SERVICE_LIMIT_MESSAGE);
     if (!isWrongCode(err)) throw err;
     await recordEvent({ type: "second-step-failed", outcome: "refused", actorId: caller.id, actorRole: caller.role, detail: "Wrong code while switching the sign-in code off." }, request);
     throw new HttpError(400, WRONG_CODE);
