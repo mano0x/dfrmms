@@ -3,9 +3,11 @@
  * anonymising a student who left. HTTP-level tests against a running site
  * (see tests/api/auth.test.ts for how to run them).
  *
- * WRITTEN ON 2026-12-09 AND NOT RUN YET. They need the two new columns of
- * the table "users" (`anonymisedAt`, `anonymisedById`), which are added by
- * `npm run appwrite:setup` after the owner approved them.
+ * Written on 2026-12-09. They need the two columns `anonymisedAt` and
+ * `anonymisedById` of the table "users", which are in the database since
+ * 2026-12-10. They passed on 2026-12-11 and in the full run of 2026-12-12
+ * (docs/retention.md, section 10). This comment was corrected on
+ * 2026-12-13: until then it said that the tests were not run yet.
  *
  * The tests add two made-up students without a room (e-mail addresses that
  * start with dfrmms.rettest.), anonymise one of them, and remove all of it

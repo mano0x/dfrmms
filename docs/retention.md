@@ -20,10 +20,11 @@ Requirements: FR-33, SEC-17, and three new ones:
   values that no dormitory has confirmed.
 - **Nothing is removed by default.** The setting `RETENTION_MODE` is empty.
   Empty means "report": the daily job counts and removes nothing.
-- **The two new columns are not in the database yet.** They are written in
-  `scripts/appwrite-setup.mjs` and wait for the owner's approval (section 7).
-  Until then nobody can be anonymised: the button is refused, and the job
-  counts no students.
+- **The two new columns are in the database since 10 December 2026**
+  (section 7). Outside the server tests, which use made-up students, nobody
+  was anonymised: on 13 December 2026 no profile in the live project carried
+  the mark. (Corrected on 13 December 2026: until then this line said that
+  the columns were missing and that nobody could be anonymised.)
 
 ## 2. The rules
 
@@ -187,7 +188,7 @@ Routes:
 | `GET /api/students/[id]/anonymise` | administrator | done, possible, or why not |
 | `POST /api/students/[id]/anonymise` | administrator | anonymise; body `{ reason }` |
 
-## 7. Database additions (not made yet)
+## 7. Database additions (made on 10 December 2026)
 
 Two columns in the table `users`, written into `scripts/appwrite-setup.mjs`:
 
@@ -203,8 +204,11 @@ new types of log line need no change: the column `type` is a text.
 
 1. The periods: chosen by the owner on 2026-12-09 (done). A dormitory that
    uses the system confirms them, or changes them in `lib/settings.ts`.
-2. The owner approves the two columns; `npm run appwrite:setup` adds them.
-3. Run the server tests (`tests/api/retention.test.ts`) against the test project.
+2. The two columns: in the database since 10 December 2026 (done).
+3. Run the server tests (`tests/api/retention.test.ts`) against the test
+   project with the mode "on". With the setting empty they passed on 11 and
+   12 December 2026 against the live database (section 10); the mode "on"
+   was never run against a real database.
 4. Look at the numbers on the page "Data retention".
 5. Set `RETENTION_MODE=on` on the server and deploy.
 
@@ -244,7 +248,9 @@ new types of log line need no change: the column `type` is a text.
   test file. No project is contacted.
 - `tests/api/retention.test.ts`: passed in the full run of the server tests of
   12 December 2026 (live database, made-up students; `docs/limitations.md`,
-  section 5). The two columns are in the database since 10 December 2026.
+  section 5). They had passed on 11 December 2026 as well
+  (`docs/dfrmms-progress.md`, the row of that day). The two columns are in
+  the database since 10 December 2026.
 - The data retention page was opened in a browser on 11 December 2026, on
   the local site. The rules were never switched on.
 

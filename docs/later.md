@@ -422,8 +422,10 @@ The second step at sign-in (item 26):
 
 Retention (item 25):
 
-- `RETENTION_MODE=on`, after the two columns exist and the server tests
-  have passed on the test project. (The owner chose the periods on
+- `RETENTION_MODE=on`, after the server tests have passed with that mode
+  on the test project. The two columns exist since 2026-12-10, and with the
+  setting empty the tests passed on 2026-12-11 and 2026-12-12 against the
+  live database. (The owner chose the periods on
   2026-12-09; a dormitory that uses the system should confirm them.)
 - A link to the page "Data retention" in the administrator's menu.
 - Rules for the tables that have none: requests to the office, requests
