@@ -1,7 +1,7 @@
 # Community roles (FR-P-01 to FR-P-04)
 
 One of the rows that were "Partly" until 11 December 2026 (`docs/partly-plan.md`,
-item 3; decision D130). Built on the branch `dfrmms-upgrade`. Not published.
+item 3; decision D130). Built on the branch `dfrmms-upgrade`. Published on 12 December 2026.
 
 ## 1. What it does
 

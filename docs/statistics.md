@@ -10,8 +10,8 @@ new in the database. On the live site since 2026-12-02.
 **Added on 2026-12-08 (Group E of the owner's order of 2026-12-07, item
 18):** a period between two typed days, the numbers of one dormitory, and
 the reports behind a number. Requirements FR-STA-09 and FR-STA-10,
-decision D108, section 12 below. On the working branch, not on the live
-site. The monthly summary to print is described in `docs/poster.md`.
+decision D108, section 12 below. On the public address since 9 December
+2026. The monthly summary to print is described in `docs/poster.md`.
 
 ## 1. What the owner asked for
 

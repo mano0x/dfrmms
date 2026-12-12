@@ -212,7 +212,7 @@ CAPTCHA and is said so in section 7.
 ## Added on 11 December 2026: waiting list, withdrawing, accept and add (FR-A-01 to FR-A-03)
 
 One of the rows that were "Partly" (`docs/partly-plan.md`, item 5; decision
-D131). On the branch `dfrmms-upgrade`. Not published.
+D131). On the branch `dfrmms-upgrade`. Published on 12 December 2026.
 
 - **Waiting list (FR-A-01).** On an application that waits, an administrator
   presses "Put on the waiting list", with an optional note, after a question.

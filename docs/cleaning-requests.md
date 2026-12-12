@@ -2,7 +2,7 @@
 
 Group G of the owner's order of 2026-12-07, item 31: "Cleaning: supplies,
 student complaints, the schedule shown to students." Built on 10 December
-2026 on the branch `dfrmms-upgrade` (decision D123). Not published. The
+2026 on the branch `dfrmms-upgrade` (decision D123). Published on 12 December 2026. The
 cleaning areas and rounds of fast mode, section 7, are in `docs/cleaning.md`.
 
 ## 1. What it does

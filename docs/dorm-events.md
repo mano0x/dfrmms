@@ -2,7 +2,7 @@
 
 Group G of the owner's order of 2026-12-07, item 28: "Events for students:
 propose, publish, places, reminders." Built on 10 December 2026 on the
-branch `dfrmms-upgrade` (decision D120). Not published.
+branch `dfrmms-upgrade` (decision D120). Published on 12 December 2026.
 
 ## 1. What the owner asked for
 

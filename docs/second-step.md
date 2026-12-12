@@ -6,7 +6,7 @@ Written on 2026-12-09. Group F of the owner's order of 2026-12-07, item 26
 **State: built and unit-tested (23 unit tests). The server tests ran for
 the first time on 12 December 2026 against the real identity service,
 with made-up staff accounts (12 of 12 in the last run). The pages were
-not opened in a browser, and it is not published. Section 7 lists what
+not opened in a browser. Published on 12 December 2026. Section 7 lists what
 the runs showed and what is still not known.**
 
 ## 1. What it is

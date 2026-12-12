@@ -2,7 +2,7 @@
 
 Group G of the owner's order of 2026-12-07, item 35: "Fines and appeals."
 Built on 10 December 2026 on the branch `dfrmms-upgrade` (decision D122).
-Not published.
+Published on 12 December 2026.
 
 ## 1. What it does
 

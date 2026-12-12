@@ -495,7 +495,7 @@ name, and saving the form again repairs the copy.
 ## Added on 11 December 2026: the times in the room, a home address, more emergency contacts (FR-UX-08, FR-E-01, FR-E-02)
 
 Three of the rows that were "Partly" (`docs/partly-plan.md`, items 7 and 4;
-decision D129). On the branch `dfrmms-upgrade`. Not published.
+decision D129). On the branch `dfrmms-upgrade`. Published on 12 December 2026.
 
 - **When the student is usually in the room (FR-UX-08).** On "My profile" the
   student ticks morning, afternoon or evening for each day of the week

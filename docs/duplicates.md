@@ -161,7 +161,7 @@ unfinished and is refused.
 ## Added on 11 December 2026: more changes are told (FR-UX-12)
 
 One of the rows that were "Partly" (`docs/partly-plan.md`, item 8; decision
-D129). On the branch `dfrmms-upgrade`. Not published.
+D129). On the branch `dfrmms-upgrade`. Published on 12 December 2026.
 
 The students of the merged reports were told only when the kept report was
 repaired. Now they are told at four changes of the kept report: it gets a

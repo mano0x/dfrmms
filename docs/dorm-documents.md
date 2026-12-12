@@ -3,7 +3,7 @@
 Group G of the owner's order of 2026-12-07, item 29 ("Dormitory rules with
 versions, which students must acknowledge") and the second half of item 34
 ("agreements and residence confirmation"). Built on 10 December 2026 on the
-branch `dfrmms-upgrade` (decision D121). Not published. The same table of
+branch `dfrmms-upgrade` (decision D121). Published on 12 December 2026. The same table of
 texts also holds the welcome text and the first-week checklist of item 33.
 
 ## 1. One table of texts with versions

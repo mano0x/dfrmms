@@ -3,7 +3,7 @@
 Group G of the owner's order of 2026-12-07, item 33: "Onboarding: a 'New
 here?' page, welcome cards, a first-week checklist, a 'See how it works'
 walk-through." Built on 10 December 2026 on the branch `dfrmms-upgrade`
-(decision D124). Not published.
+(decision D124). Published on 12 December 2026.
 
 ## 1. "New here?" (FR-UX-05)
 

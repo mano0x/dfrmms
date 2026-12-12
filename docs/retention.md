@@ -242,8 +242,11 @@ new types of log line need no change: the column `type` is a text.
 - `tests/unit/retention.test.ts`: the rules, and the daily job and the
   button run against a small stand-in for the database that lives in the
   test file. No project is contacted.
-- `tests/api/retention.test.ts`: written, **not run**. It needs the two new columns.
-- Nothing was run against Appwrite. The pages were not opened in a browser.
+- `tests/api/retention.test.ts`: passed in the full run of the server tests of
+  12 December 2026 (live database, made-up students; `docs/limitations.md`,
+  section 5). The two columns are in the database since 10 December 2026.
+- The data retention page was opened in a browser on 11 December 2026, on
+  the local site. The rules were never switched on.
 
 Not checked in the Appwrite library:
 
@@ -257,7 +260,7 @@ Not checked in the Appwrite library:
 ## Added on 11 December 2026: old photos and closed reports (FR-34)
 
 One of the rows that were "Partly" (`docs/partly-plan.md`, item 2; decision
-D132). On the branch `dfrmms-upgrade`. Not published. **Switched off like
+D132). On the branch `dfrmms-upgrade`. Published on 12 December 2026. **Switched off like
 every rule: the job only counts.**
 
 - **The owner's periods (11 December 2026):** photos 12 months, closed
