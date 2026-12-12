@@ -2917,3 +2917,9 @@ removed 6 notifications addressed to test accounts that were there before.
 **What the AI changed in the documents.** The lines that said "not published" now give the day of the publication; rows of the history were kept as they were written. Three out-of-date lines were corrected on the way, each from what the runs of 12 December showed: the row FR-06 still said that the server tests of the second step were not run, and the rows on anonymising and on the retention rules still said that two columns were missing and that their server tests were not run.
 
 **What the AI could not do.** Sign in on the public address (it types no password there), so nothing behind the sign-in was tried there; get a clean run of all server tests before the publication; remove the rows that the test runs of 12 December left in the live project without the owner's word.
+
+## 2026-12-12: the test leftovers removed
+
+**What the AI did.** Asked "Remove the test leftovers from the live database now?", the owner answered "Yes, remove them". The AI wrote a script with two steps. The first only reads: it proves for each thing that a test made it, and it stopped once, because the AI had named the wrong test file as the maker of one account; the proof was corrected, not loosened. The second deletes exactly the listed things and would have stopped before the first delete if the list had differed. Removed: 2 made-up accounts, their 2 profile rows, 3 rows of the sign-in limit and 98 log lines.
+
+**How it was checked.** None of the 105 things can be read any more; the 14 standing test accounts are there; the row counts of all tables and of the accounts are the ones from before the test runs, plus the one line of the daily job, which was kept. The public address answered as before.
