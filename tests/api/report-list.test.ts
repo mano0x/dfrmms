@@ -14,6 +14,8 @@ import { RUN_STARTED, call, removeReport, removeTestEvents, signIn, tablesDB } f
 const DB = "dfrmms";
 const WORD = `Zyxlamp${Date.now().toString(36)}`; // a word no other report contains
 let student1 = "", student2 = "", tech1 = "", tech2 = "", admin = "";
+/** The technicians' own counts before this file made its reports (see the FR-13 test of the counts). */
+let tech1Before: Record<string, number> = {}, tech2Before: Record<string, number> = {};
 const created: string[] = [];
 let lamp = "", tap = "", door = "", other = "";
 
@@ -36,6 +38,8 @@ beforeAll(async () => {
   [student1, student2, tech1, tech2, admin] = await Promise.all([
     signIn("student1", "student"), signIn("student2", "student"), signIn("tech1", "technician"), signIn("tech2", "technician"), signIn("admin", "admin"),
   ]);
+  tech1Before = (await summary(tech1)).mine ?? {};
+  tech2Before = (await summary(tech2)).mine ?? {};
   lamp = await submit(student1, `${WORD} ceiling light flickers`, "emergency");
   tap = await submit(student1, `${WORD} tap drips`);
   door = await submit(student1, `${WORD} door does not close`);
@@ -172,8 +176,13 @@ describe("counts for staff", () => {
     expect(counts.mine).toBeNull();
   });
   it("FR-13: a technician also gets the counts of their own assignments", async () => {
-    expect((await summary(tech1)).mine).toEqual({ total: 2, open: 0, assigned: 0, inProgress: 1, resolved: 1, overdue: 0 });
-    expect((await summary(tech2)).mine).toEqual({ total: 0, open: 0, assigned: 0, inProgress: 0, resolved: 0, overdue: 0 });
+    // Changed on purpose on 2026-12-18 (the supervisor asked for it): the counts are compared with those read before this
+    // file made its reports. Before, the test expected exact numbers and failed whenever a report that no test made was
+    // assigned to a test technician (the live project had one). What the server counts did not change.
+    const grown = (after: Record<string, number>, before: Record<string, number>) =>
+      Object.fromEntries(Object.entries(after).map(([key, value]) => [key, value - (before[key] ?? 0)]));
+    expect(grown((await summary(tech1)).mine ?? {}, tech1Before)).toEqual({ total: 2, open: 0, assigned: 0, inProgress: 1, resolved: 1, overdue: 0 });
+    expect(grown((await summary(tech2)).mine ?? {}, tech2Before)).toEqual({ total: 0, open: 0, assigned: 0, inProgress: 0, resolved: 0, overdue: 0 });
   });
   it("SEC-17: the list contains no e-mail address", async () => {
     expect(JSON.stringify((await list(admin, "?limit=50")).data)).not.toContain("@");
